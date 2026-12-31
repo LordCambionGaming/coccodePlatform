@@ -15,6 +15,15 @@ namespace pp = pig_puzzle;
 
 namespace
 {
+    Col colorFromHex(const std::string& value)
+    {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    }
+
     constexpr int T = 32;                // tile 16x16 disegnato x2
     // Livello a scorrimento, y verso il basso. Salite di mezzo
     // tile per tile, cosi' i tile combaciano.
