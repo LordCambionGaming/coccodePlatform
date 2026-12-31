@@ -114,6 +114,8 @@ PorcileScene::PorcileScene()
     : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
       _levelData(PorcileLevelData::load("assets/levels/porcile.json"))
 {
+    _x = _levelData.spawnX;
+    _y = _levelData.spawnFeetY;
     setBlocking(true);
     say("COCCODE", "Il porcile di Sora Setola... che parapiglia!", "Sara' meglio guardarsi in giro. E chiedere.");
 }
