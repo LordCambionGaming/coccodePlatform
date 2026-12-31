@@ -1086,7 +1086,7 @@ void PlatformLevelScene::puzzleMouseDown(float mx, float my, int)
             else toastConfigured("toast_need_feather");
             return;
         }
-    float best = 36.0f;
+    float best = board->interactionRange;
     for (int i = 0; i < 4; i++)
     {
         const LevelObjectData* slot = findPuzzleSlot(_puzzle.at[i]);
@@ -1103,7 +1103,7 @@ void PlatformLevelScene::puzzleMouseUp(float mx, float my)
     const LevelObjectData* board = findObject("puzzle_board");
     if (!board) throw std::runtime_error("puzzle_board mancante nel JSON");
     int target = -1;
-    float best = 70.0f;
+    float best = board->interactionVerticalRange;
     for (int i = 0; i < puzzleSlotCount(); i++)
     {
         const LevelObjectData* slot = findPuzzleSlot(i);
