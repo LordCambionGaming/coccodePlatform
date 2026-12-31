@@ -31,8 +31,11 @@ struct LevelObjectData
     std::string color;
     std::string color2;
     std::string color3;
+    std::string borderColor, innerColor, shadowColor;
+    std::string destinationType, destinationId;
     float x = 0.0f;
     float y = 0.0f;
+    float x1 = 0.0f, y1 = 0.0f, x2 = 0.0f, y2 = 0.0f;
     float interactionX = 0.0f;
     float offsetX = 0.0f;
     float offsetY = 0.0f;
@@ -49,6 +52,7 @@ struct LevelObjectData
     float promptHeight = 0.0f;
     float scale = 1.0f;
     float opacity = 1.0f;
+    float shadowOpacity = 0.0f, innerOpacity = 0.0f;
     float shadowSize = 0.0f;
     float shadowWidth = 0.56f, shadowHeight = 0.14f;
     float shadowOffsetX = -0.28f, shadowOffsetY = -0.07f;
