@@ -831,6 +831,18 @@ const LevelObjectData* PlatformLevelScene::hotspotAt(int index) const
     return nullptr;
 }
 
+float PlatformLevelScene::houseObjectX(const std::string& id, float fallback) const
+{
+    const LevelObjectData* object = findObject(id);
+    return object ? object->x : fallback;
+}
+
+float PlatformLevelScene::houseObjectY(const std::string& id, float fallback) const
+{
+    const LevelObjectData* object = findObject(id);
+    return object ? object->y : fallback;
+}
+
 bool PlatformLevelScene::nearPuzzleStation() const
 {
     const LevelObjectData* station = findObject("puzzle_station");
@@ -1062,11 +1074,12 @@ void PlatformLevelScene::puzzleMouseUp(float mx, float my)
 
 bool PlatformLevelScene::nearHouseDoor() const
 {
+    const LevelObjectData* door = findObject("house_door_anchor");
+    if (!door) return false;
     const b2Vec2 pos = b2Body_GetPosition(_player);
     return !_insideHouse && !_puzzleOpen &&
-           std::fabs(pos.x - HOUSE_DOOR_X) < 0.55f &&
-           std::fabs((pos.y - formSpec(_animal).halfH) -
-                     HOUSE_DOOR_FEET_Y) < 0.45f;
+           std::fabs(pos.x - door->x) < door->width &&
+           std::fabs((pos.y - formSpec(_animal).halfH) - door->y) < door->height;
 }
 
 void PlatformLevelScene::enterHouse()
