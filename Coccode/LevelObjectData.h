@@ -8,6 +8,7 @@ struct LevelObjectData
 {
     std::string id;
     std::string type;
+    std::string scope = "world";
     std::string asset;
     std::string animation;
     std::string interaction;
