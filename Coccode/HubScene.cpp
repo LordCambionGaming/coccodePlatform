@@ -76,6 +76,29 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
     _px = _levelData.spawnX;
     _py = _levelData.spawnFeetY - 52.0f;
     for (const auto& object : _levelData.objects)
+    {
+        if (object.id == "hub_dog")
+        {
+            _dogX = object.x; _dogY = object.y;
+            _dogTx = object.targetX; _dogTy = object.targetY;
+            _dogIntroX = object.offsetX; _dogIntroY = object.offsetY;
+            _dogRangeX = object.range; _dogRangeY = object.rangeY;
+        }
+        else if (object.id == "hub_cat")
+        {
+            _catX = _catCenterX = object.x; _catY = _catCenterY = object.y;
+            _catRangeX = object.range; _catRangeY = object.rangeY;
+            _catSpeedX = object.speed; _catSpeedY = object.speedY;
+        }
+        else if (object.id == "hub_duck")
+        {
+            _duckX = _duckCenterX = object.x; _duckY = _duckCenterY = object.y;
+            _duckRangeX = object.range; _duckRangeY = object.rangeY;
+            _duckSpeedX = object.speed; _duckSpeedY = object.speedY;
+            _duckDir = object.direction;
+        }
+    }
+    for (const auto& object : _levelData.objects)
         if (object.scope == "world" && object.type == "npc")
         {
             Npc npc;
@@ -118,7 +141,7 @@ void HubScene::update(float dt)
     if (!progress.introSeen)
     {
         _introT += dt;
-        _dogX = 600.0f; _dogY = 480.0f; _dogDir = -1;
+        _dogX = _dogIntroX; _dogY = _dogIntroY; _dogDir = -1;
         _dogBarking = _dogWalking = false;
         if (_introT > 17.0f)
         {
@@ -258,15 +281,15 @@ void HubScene::update(float dt)
         {
             _dogPause = 2.5f;
             _dogWalking = false;
-            _dogTx = 880.0f + float(int(_time * 37) % 240);
-            _dogTy = 500.0f + float(int(_time * 53) % 110);
+            _dogTx = 880.0f + float(int(_time * 37) % int(std::max(1.0f, _dogRangeX)));
+            _dogTy = 500.0f + float(int(_time * 53) % int(std::max(1.0f, _dogRangeY)));
         }
     }
     const float oldCatX = _catX, oldDuckX = _duckX;
-    _catX = 430.0f + std::sin(_time * 0.35f) * 55.0f;
-    _catY = 580.0f + std::cos(_time * 0.28f) * 12.0f;
-    _duckX = 660.0f + std::sin(_time * 0.5f + 2.0f) * 45.0f;
-    _duckY = 430.0f + std::cos(_time * 0.4f) * 18.0f;
+    _catX = _catCenterX + std::sin(_time * _catSpeedX) * _catRangeX;
+    _catY = _catCenterY + std::cos(_time * _catSpeedY) * _catRangeY;
+    _duckX = _duckCenterX + std::sin(_time * _duckSpeedX + 2.0f) * _duckRangeX;
+    _duckY = _duckCenterY + std::cos(_time * _duckSpeedY) * _duckRangeY;
     if (std::fabs(_catX - oldCatX) > 0.01f) _catDir = _catX > oldCatX ? 1 : -1;
     if (std::fabs(_duckX - oldDuckX) > 0.01f) _duckDir = _duckX > oldDuckX ? 1 : -1;
 }
