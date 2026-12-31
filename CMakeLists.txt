@@ -65,6 +65,8 @@ add_executable(Coccode
     Coccode/WorldMapScene.h
     Coccode/LevelData.cpp
     Coccode/LevelData.h
+    Coccode/LevelObjectData.cpp
+    Coccode/LevelObjectData.h
     Coccode/PlatformLevelScene.cpp
     Coccode/PlatformLevelScene.h
     Coccode/Draw.h
