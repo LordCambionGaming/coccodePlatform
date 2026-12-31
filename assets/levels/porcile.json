@@ -976,7 +976,7 @@
       "behavior": "drift",
       "speed": 8,
       "parallax": 0.05,
-      "depth": -50
+      "depth": -95
     },
     {
       "id": "cloud_2",
@@ -988,7 +988,7 @@
       "behavior": "drift",
       "speed": 11,
       "parallax": 0.05,
-      "depth": -50
+      "depth": -95
     },
     {
       "id": "cloud_3",
@@ -1000,7 +1000,7 @@
       "behavior": "drift",
       "speed": 14,
       "parallax": 0.05,
-      "depth": -50
+      "depth": -95
     },
     {
       "id": "cloud_4",
@@ -1012,7 +1012,7 @@
       "behavior": "drift",
       "speed": 17,
       "parallax": 0.05,
-      "depth": -50
+      "depth": -95
     },
     {
       "id": "bird_1",
@@ -1025,7 +1025,7 @@
       "speed": 18,
       "parallax": 0.08,
       "phase": 0,
-      "depth": -40
+      "depth": -94
     },
     {
       "id": "bird_2",
@@ -1038,7 +1038,7 @@
       "speed": 21,
       "parallax": 0.08,
       "phase": 1,
-      "depth": -40
+      "depth": -94
     },
     {
       "id": "bird_3",
@@ -1051,7 +1051,7 @@
       "speed": 24,
       "parallax": 0.08,
       "phase": 2,
-      "depth": -40
+      "depth": -94
     },
     {
       "id": "bird_4",
@@ -1064,7 +1064,7 @@
       "speed": 27,
       "parallax": 0.08,
       "phase": 3,
-      "depth": -40
+      "depth": -94
     },
     {
       "id": "bird_5",
@@ -1077,7 +1077,7 @@
       "speed": 30,
       "parallax": 0.08,
       "phase": 4,
-      "depth": -40
+      "depth": -94
     },
     {
       "id": "mountains_parallax",
@@ -1131,7 +1131,7 @@
       "id": "distant_tree_1",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 0,
+      "x": 24,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1142,7 +1142,7 @@
       "id": "distant_tree_2",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 190,
+      "x": 214,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1153,7 +1153,7 @@
       "id": "distant_tree_3",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 380,
+      "x": 404,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1164,7 +1164,7 @@
       "id": "distant_tree_4",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 570,
+      "x": 594,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1175,7 +1175,7 @@
       "id": "distant_tree_5",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 760,
+      "x": 784,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1186,7 +1186,7 @@
       "id": "distant_tree_6",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 950,
+      "x": 974,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1197,7 +1197,7 @@
       "id": "distant_tree_7",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 1140,
+      "x": 1164,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1208,7 +1208,7 @@
       "id": "distant_tree_8",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 1330,
+      "x": 1354,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1219,7 +1219,7 @@
       "id": "distant_tree_9",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 1520,
+      "x": 1544,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1230,7 +1230,7 @@
       "id": "distant_tree_10",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 1710,
+      "x": 1734,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1241,7 +1241,7 @@
       "id": "distant_tree_11",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 1900,
+      "x": 1924,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1252,7 +1252,7 @@
       "id": "distant_tree_12",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 2090,
+      "x": 2114,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1263,7 +1263,7 @@
       "id": "distant_tree_13",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 2280,
+      "x": 2304,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1274,7 +1274,7 @@
       "id": "distant_tree_14",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 2470,
+      "x": 2494,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1285,7 +1285,7 @@
       "id": "distant_tree_15",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 2660,
+      "x": 2684,
       "y": 480,
       "width": 48,
       "height": 64,
@@ -1296,7 +1296,7 @@
       "id": "distant_tree_16",
       "type": "image",
       "asset": "fx/tree_far",
-      "x": 2850,
+      "x": 2874,
       "y": 480,
       "width": 48,
       "height": 64,
