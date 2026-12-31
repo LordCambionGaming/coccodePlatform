@@ -6,7 +6,7 @@ I livelli platform vengono descritti da file JSON in questa cartella. Il motore 
 
 - `formatVersion`, `id`: versione e identificatore stabile.
 - `width`, `height`, `tileMeters`: dimensioni della griglia.
-- `spawn`, `checkpoint`, `egg`: dati di gameplay e coordinate iniziali.
+- `objects`: include gli anchor `player_spawn` e `checkpoint`, oltre agli oggetti premio come l'uovo.
 - `layers`: griglie numeriche `background`, `decor`, `scene`, `front`, `terrain` e `collision`.
 - `ground`: profilo del terreno nei livelli che usano una superficie procedurale.
 - `terrainStyle`: materiali, colori, dimensione tile e parametri visivi del terreno.
@@ -26,9 +26,9 @@ Ogni elemento dell'array `objects` possiede un `id` stabile e un `type`. Le prop
 - `condition`: condizione di visualizzazione, ad esempio un premio non ancora raccolto.
 - `repeatX`, `spacing`: istanze ripetute.
 
-I tipi gia' supportati comprendono sprite e immagini (`pix`, `art`, `fx`, `image`), personaggi (`animal`), elementi ambientali (`bird`, `parallax-layer`, `parallax-fx`, `gradient`, `rect`), geometrie (`platform`, `collision-box`, `bridge`, `bridge-support`, `fence`, `tile-strip`), interazioni (`hotspot`, `interaction`, `anchor`, `pickup`) e oggetti interni (`repeat-pix`, `line`).
+I tipi gia' supportati comprendono sprite e immagini (`pix`, `art`, `fx`, `image`), personaggi (`animal`), elementi ambientali (`bird`, `parallax-layer`, `parallax-fx`, `gradient`, `rect`), geometrie (`platform`, `collision-box`, `bridge`, `bridge-support`, `fence`, `tile-strip`, `tile-grid`, `post`, `viewport`), interazioni (`hotspot`, `interaction`, `anchor`, `pickup`) e oggetti interni (`repeat-pix`, `line`).
 
-Il loader comune valida gli oggetti e li rende disponibili sia a `PlatformLevelScene` sia a `PorcileScene`. Il JSON definisce istanze e parametri; il C++ mantiene i sistemi che le disegnano, simulano o fanno interagire.
+Un solo `LevelData::load` carica sia i livelli a griglia sia quelli a profilo terreno. Il loader comune valida gli oggetti e li rende disponibili sia a `PlatformLevelScene` sia a `PorcileScene`. Il JSON definisce istanze e parametri; il C++ mantiene i sistemi che le disegnano, simulano o fanno interagire.
 
 ## Stato della migrazione
 
