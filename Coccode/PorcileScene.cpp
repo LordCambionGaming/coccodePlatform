@@ -453,6 +453,22 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
             fence(r, worldX - cam, object.y,
                   worldX + object.width - cam, object.y + object.height);
         }
+        else if (object.type == "tile-strip")
+        {
+            const int columns = std::max(1, static_cast<int>(std::ceil(object.width / T)));
+            const int rows = std::max(1, static_cast<int>(std::ceil(object.height / T)));
+            tiles(r, object.asset, worldX - cam, object.y, columns, rows);
+        }
+        else if (object.type == "platform")
+        {
+            for (float offset = 0.0f; offset < object.width; offset += T)
+            {
+                const float drawWidth = std::min(T, object.width - offset);
+                image(r, "art/" + object.asset, worldX - cam + offset,
+                      object.y, drawWidth, object.height);
+            }
+        }
+
     };
     for (const LevelObjectData* object : orderedObjects)
         if (object->depth < 0.0f) renderLevelObject(*object);
@@ -476,19 +492,6 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     }
     for (const LevelObjectData* object : orderedObjects)
         if (object->depth >= 0.0f) renderLevelObject(*object);
-
-    // Le piattaforme fisiche sono ancora lette da ledges nel JSON;
-    // il prossimo passaggio le converte nel catalogo oggetti universale.
-    for (const auto& ledge : _levelData.ledges)
-    {
-        for (int i = 0; i * T < ledge[1]; i++)
-        {
-            if (ledge[0] > 2000)
-                image(r, "art/porcile/balla", ledge[0] - cam + i * T, ledge[2], T, 34);
-            else
-                image(r, "art/porcile/asse", ledge[0] - cam + i * T, ledge[2], T, 20);
-        }
-    }
 
     coccode_actor::State actor;
     actor.time = _time; actor.walk = _walk; actor.dir = _dir; actor.animal = _animal;
