@@ -140,6 +140,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.interactionY = numberField(entry, "interactionY", object.y, false);
         object.width = numberField(entry, "width", 0.0f, false);
         object.height = numberField(entry, "height", 0.0f, false);
+        object.promptHeight = numberField(entry, "promptHeight", 0.0f, false);
         object.scale = numberField(entry, "scale", 1.0f, false);
         object.rotation = numberField(entry, "rotation", 0.0f, false);
         object.depth = numberField(entry, "depth", 0.0f, false);
