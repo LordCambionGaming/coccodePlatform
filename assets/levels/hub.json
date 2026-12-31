@@ -832,7 +832,7 @@
       "height": 64
     },
     {
-      "id": "npc_non­na",
+      "id": "npc_nonna_chioccia",
       "type": "npc",
       "scope": "world",
       "asset": "chicken",
