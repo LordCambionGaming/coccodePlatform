@@ -2052,17 +2052,21 @@ void PlatformLevelScene::update(float dt)
     refreshGroundState(pos, vel);
     _prevVelY = std::min(vel.y, fastestFallY);
     for (int i = 0; i < 2; i++)
-        if (!_matchFound[i] && std::fabs(pos.x - MATCH_X[i]) < 0.35f &&
-            std::fabs(pos.y - formSpec(_animal).halfH - groundY(MATCH_X[i])) < 0.4f)
+    {
+        const LevelObjectData* pickup = findObject(
+            i == 0 ? "matchstick_pickup_1" : "matchstick_pickup_2");
+        if (!pickup || _matchFound[i] ||
+            std::fabs(pos.x - pickup->x) >= 0.35f ||
+            std::fabs(pos.y - formSpec(_animal).halfH - groundY(pickup->x)) >= 0.4f)
+            continue;
+        if (!_animal) // l'enigma avanza solo da pollo
         {
-            if (!_animal) // l'enigma avanza solo da pollo
-            {
-                toast("DA POLLO PUOI PRENDERLO (T)");
-                continue;
-            }
-            _matchFound[i] = true;
-            toast("FIAMMIFERO PRESO!");
+            toast("DA POLLO PUOI PRENDERLO (T)");
+            continue;
         }
+        _matchFound[i] = true;
+        toast("FIAMMIFERO PRESO!");
+    }
     if (!_checkpointActive && pos.x >= _levelData.checkpointX)
     {
         _checkpointActive = true;
