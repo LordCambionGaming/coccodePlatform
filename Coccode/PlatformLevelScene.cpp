@@ -2582,7 +2582,13 @@ void PlatformLevelScene::render()
         actor.time = _time * 0.5f;
     coccode_actor::drawCoccode(r, px, feetY, SPRITE_H * _zoom, actor);
     if (_eggCollected)
-        art(r, "egg", 0, 1, px - 9 * _zoom, feetY - 56 * _zoom, 18 * _zoom, 24 * _zoom);
+    {
+        const LevelObjectData* carriedEgg = findObject("carried_egg_visual");
+        if (carriedEgg)
+            art(r, carriedEgg->asset, carriedEgg->scale, carriedEgg->rotation,
+                px + carriedEgg->offsetX * _zoom, feetY + carriedEgg->offsetY * _zoom,
+                carriedEgg->width * _zoom, carriedEgg->height * _zoom);
+    }
     {
         const LevelObjectData* gate = nullptr;
         const LevelObjectData* lock = nullptr;
