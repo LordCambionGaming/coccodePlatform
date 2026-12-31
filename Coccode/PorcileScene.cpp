@@ -136,7 +136,7 @@ namespace
 
 PorcileScene::PorcileScene()
     : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
-      _levelData(LevelData::load("assets/levels/porcile.json"))
+      _levelData(LevelData::loadById("porcile"))
 {
     _x = _levelData.spawnX;
     _y = _levelData.spawnFeetY;
