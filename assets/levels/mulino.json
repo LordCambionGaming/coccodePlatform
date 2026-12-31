@@ -8007,6 +8007,15 @@
       "width": 618,
       "height": 0,
       "depth": -19
+    },
+    {
+      "id": "house_nest",
+      "type": "anchor",
+      "scope": "house_interior",
+      "asset": "",
+      "x": -999,
+      "y": 0,
+      "depth": 0
     }
   ],
   "terrainStyle": {
