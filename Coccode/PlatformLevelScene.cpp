@@ -176,6 +176,11 @@ PlatformLevelScene::PlatformLevelScene(int levelIndex)
 {
     setBlocking(true);
 
+    // La camera deve partire centrata sullo spawn reale. Il valore
+    // predefinito 10.0 mostrava il personaggio vicino al bordo sinistro
+    // e inquadrava in anticipo una porzione molto piu' avanti del livello.
+    _camX = SPAWN_X;
+
     b2WorldDef worldDef = b2DefaultWorldDef();
     worldDef.gravity = { 0.0f, -28.0f };
     _world = b2CreateWorld(&worldDef);
@@ -648,7 +653,7 @@ void PlatformLevelScene::respawn(const char* why)
                         b2Body_GetRotation(_player));
     b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
     b2Body_SetAngularVelocity(_player, 0.0f);
-    _camX = std::clamp(_respawnX + 4.0f, 10.0f, 22.0f);
+    _camX = std::clamp(_respawnX, 0.0f, 22.0f);
     _camY = 4.5f;
     _gliding = false;
     _airBlend = 0.0f;
@@ -1857,7 +1862,7 @@ void PlatformLevelScene::update(float dt)
         _runBlend = 0.5f;
         _airBlend = _glideBlend = _squash = 0.0f;
         _walk += dt * 5.0f;
-        _camX += (std::clamp(x, 10.0f, 22.0f) - _camX) * (1.0f - std::exp(-5.0f * dt));
+        _camX += (std::clamp(x, 0.0f, 22.0f) - _camX) * (1.0f - std::exp(-5.0f * dt));
         if (x <= RETURN_END_X)
         {
             auto& progress = CoccodeGame::game()->progress;
@@ -2054,12 +2059,12 @@ void PlatformLevelScene::update(float dt)
         if (k[SDL_SCANCODE_RIGHT]) _camX += camSpeed * dt;
         if (k[SDL_SCANCODE_UP])    _camY += camSpeed * dt;
         if (k[SDL_SCANCODE_DOWN])  _camY -= camSpeed * dt;
-        _camX = std::clamp(_camX, 4.0f, 28.0f);
+        _camX = std::clamp(_camX, 0.0f, 22.0f);
         _camY = std::clamp(_camY, 1.5f, 7.5f);
     }
     else
     {
-        const float wantX = std::clamp(pos.x + vel.x * 0.35f, 10.0f, 22.0f);
+        const float wantX = std::clamp(pos.x + vel.x * 0.35f, 0.0f, 22.0f);
         const float wantY = 4.5f;
         const float lerp = 1.0f - std::exp(-5.0f * dt);
         _camX += (wantX - _camX) * lerp;

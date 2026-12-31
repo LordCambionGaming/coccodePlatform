@@ -105,7 +105,8 @@ void Game::dispatchEvent(SDL_Event& evt)
 	// Gli eventi finestra vanno a tutte le scene, per adattare le viste.
 	if (evt.type == SDL_WINDOWEVENT)
 	{
-		if (evt.window.event == SDL_WINDOWEVENT_RESIZED)
+		if (evt.window.event == SDL_WINDOWEVENT_RESIZED ||
+		    evt.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
 			_window->resize(evt.window.data1, evt.window.data2);
 
 		for (auto& scene : _scenes)

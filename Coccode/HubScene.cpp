@@ -649,7 +649,12 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     }
     // Da qui in giu' tutto scende con la camera.
     const SDL_Rect ground{ 0, down, 1280, 720 };
-    SDL_RenderSetViewport(r, &ground);
+    // Nel villaggio normale down e' zero: non impostare una viewport
+    // personalizzata, perche' SDL puo' sostituire quella logica centrata
+    // e far apparire gli sprite spostati verso sinistra in fullscreen.
+    // La viewport serve soltanto durante la discesa della cutscene.
+    if (down != 0)
+        SDL_RenderSetViewport(r, &ground);
     // Prato a tinta piatta con il bordo nero, come il livello.
     draw::rect(r, 0, 336, 1280, 384, Col{ 24, 18, 14, 255 });
     draw::rect(r, 0, 340, 1280, 380, Col{ 126, 211, 33, 255 });
@@ -801,13 +806,20 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
         const SDL_Rect where{ 0, down, 1280, 720 };
         SDL_RenderCopy(r, layer, nullptr, nullptr);
         lowFog(r, _time, down);
-        // Le scritte sopra il mondo scendono insieme a lui.
-        SDL_RenderSetViewport(r, &where);
+        // Le scritte sopra il mondo scendono insieme a lui soltanto
+        // durante la cutscene; a down == 0 si conserva la viewport SDL.
+        if (down != 0)
+            SDL_RenderSetViewport(r, &where);
         snore(r, 228, 180, _time);
         if (dogAsleep)
             snore(r, _dogX + 30, _dogY - 50, _time + 0.4f);
     }
-    SDL_RenderSetViewport(r, nullptr);
+    // Ripristina la viewport logica centrata (1280x720), non quella
+    // fisica dell'intera finestra. SDL_RenderSetViewport(nullptr) qui
+    // annullava il viewport calcolato da SDL_RenderSetLogicalSize e
+    // spostava HUD e dialoghi verso il bordo sinistro in fullscreen.
+    SDL_RenderSetLogicalSize(r, 1280, 720);
+    SDL_RenderSetIntegerScale(r, SDL_FALSE);
     if (_collidersVisible)
     {
         for (const Box& b : COLLIDERS)

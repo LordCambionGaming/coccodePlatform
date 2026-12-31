@@ -91,8 +91,13 @@ void View::updateViewport()
 {
 	SDL_Renderer* renderer = Game::instance()->window()->renderer();
 
-	int rendWidth, rendHeight;
-	SDL_GetRendererOutputSize(renderer, &rendWidth, &rendHeight);
+	int rendWidth = 0, rendHeight = 0;
+	// Con una logical size SDL trasforma gia' le coordinate di disegno.
+	// Viewport e clip devono quindi essere calcolati nello stesso spazio
+	// logico, non usando la risoluzione fisica del monitor.
+	SDL_RenderGetLogicalSize(renderer, &rendWidth, &rendHeight);
+	if (rendWidth <= 0 || rendHeight <= 0)
+		SDL_GetRendererOutputSize(renderer, &rendWidth, &rendHeight);
 
 	_viewportAbs = RectF(
 		_viewport.pos.x * rendWidth,

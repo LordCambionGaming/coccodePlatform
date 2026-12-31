@@ -27,6 +27,19 @@ namespace save_game
         SDL_RWclose(f);
     }
 
+    inline bool exists()
+    {
+        SDL_RWops* f = SDL_RWFromFile(path().c_str(), "r");
+        if (!f) return false;
+        char buf[96] = {};
+        SDL_RWread(f, buf, 1, sizeof(buf) - 1);
+        SDL_RWclose(f);
+        int v = 0, stage = 0, eggs = 0, done = 0, intro = 0;
+        return std::sscanf(buf, "%d %d %d %d %d", &v, &stage, &eggs, &done, &intro) == 5 &&
+               v == 1 && stage >= 0 && stage <= 3 && eggs >= 0 && eggs <= 16 &&
+               (done == 0 || done == 1) && (intro == 0 || intro == 1);
+    }
+
     inline void load(Progress& g)
     {
         SDL_RWops* f = SDL_RWFromFile(path().c_str(), "r");

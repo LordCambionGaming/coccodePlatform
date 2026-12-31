@@ -77,6 +77,11 @@ void Window::applyLogicalSize()
 		return;
 	SDL_RenderSetLogicalSize(_renderer, 1280, 720);
 	SDL_RenderSetIntegerScale(_renderer, SDL_FALSE);
+	// NON azzerare la viewport dopo SetLogicalSize: SDL calcola e centra
+	// automaticamente il viewport logico per mantenere il rapporto 16:9.
+	// SDL_RenderSetViewport(nullptr) annullerebbe quel centraggio e in
+	// fullscreen gli elementi apparirebbero spostati verso il bordo sinistro.
+	SDL_RenderSetClipRect(_renderer, nullptr);
 }
 
 void Window::toggleFullscreen()
@@ -87,8 +92,17 @@ void Window::toggleFullscreen()
 	const bool fullscreen =
 		(flags & (SDL_WINDOW_FULLSCREEN |
 		          SDL_WINDOW_FULLSCREEN_DESKTOP)) != 0;
-	SDL_SetWindowFullscreen(
-		_window, fullscreen ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+	if (SDL_SetWindowFullscreen(
+		_window, fullscreen ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP) != 0)
+		return;
+
+	// SDL puo' inviare SIZE_CHANGED dopo il cambio modalita'.
+	// Aggiorna subito la dimensione effettiva e riapplica la
+	// risoluzione logica 1280x720, senza usare le dimensioni
+	// fisiche come coordinate di disegno.
+	int width = 0, height = 0;
+	SDL_GetWindowSize(_window, &width, &height);
+	resize(width, height);
 	applyLogicalSize();
 }
 
@@ -99,7 +113,13 @@ void Window::render(const std::vector<Scene*>& scenes)
 	SDL_RenderClear(_renderer);
 
 	for (auto scene : scenes)
+	{
+		// Ogni scena parte sempre dallo stesso spazio logico centrato.
+		// Una scena precedente puo' aver usato una viewport temporanea
+		// per il mondo: non deve influenzare HUD, dialoghi o scene successive.
+		applyLogicalSize();
 		scene->render();
+	}
 
 	SDL_RenderPresent(_renderer);
 }

@@ -13,10 +13,18 @@ namespace {
 void spr(SDL_Renderer* r,const std::string& id,float x,float y,float w,float h){
  Sprite* s=coccode_actor::sprite(id); if(s)s->render(r,RectF(x,y,w,h),[](const Vec2Df&p){return p;},Point(1,1),0,SDL_FLIP_NONE);}
 bool in(float x,float y,float a,float b,float w,float h){return x>=a&&x<=a+w&&y>=b&&y<=b+h;}
-void button(SDL_Renderer*r,float x,float y,const std::string&s,bool hover){
- roundedRect(r,x,y,340,64,14,hover?PETROL:Col{248,232,196,255});
- rectOutline(r,x,y,340,64,DBROWN,4);
- textCenter(r,x+170,y+20,s,hover?WHITE:DBROWN,3);}
+void button(SDL_Renderer*r,float x,float y,const std::string&s,bool hover,bool enabled=true){
+ const Col fill = !enabled ? Col{190,184,169,255}
+                  : hover ? PETROL : Col{248,232,196,255};
+ roundedRect(r,x,y,340,64,14,fill);
+ rectOutline(r,x,y,340,64,enabled?DBROWN:Col{125,119,108,255},4);
+ textCenter(r,x+170,y+20,s,enabled?(hover?WHITE:DBROWN):Col{112,106,96,255},3);}
+void startNewGame(){
+ auto* game=CoccodeGame::game();
+ game->progress=Progress{};
+ save_game::write(game->progress);
+ Game::instance()->pushScene(new HubScene());
+}
 }
 MenuScene::MenuScene():Scene(RectF(0,0,1280,720),Point(1,1)){setBlocking(true);}
 void MenuScene::update(float dt){_time+=dt;}
@@ -28,24 +36,23 @@ void MenuScene::event(SDL_Event& evt){
  if(evt.type==SDL_MOUSEBUTTONDOWN&&evt.button.button==SDL_BUTTON_LEFT){
   float x,y;draw::mouseLogical(Game::instance()->window()->renderer(),evt.button.x,evt.button.y,&x,&y);_mx=x;_my=y;
   if(_page==0){
-   if(in(x,y,470,400,340,64)) Game::instance()->pushScene(new HubScene());
-   else if(in(x,y,470,476,340,64)) _page=1;
-   else if(in(x,y,470,552,340,64)) _page=2;
-   else if(in(x,y,470,628,340,64)) PauseMenu::quit();
+   if(in(x,y,470,330,340,64)) startNewGame();
+   else if(in(x,y,470,400,340,64) && save_game::exists())
+    Game::instance()->pushScene(new HubScene());
+   else if(in(x,y,470,470,340,64)) _page=1;
+   else if(in(x,y,470,540,340,64)) _page=2;
+   else if(in(x,y,470,610,340,64)) PauseMenu::quit();
   }else if(_page==1){
    if(in(x,y,470,300,340,22)) game->sfxVolume=int(std::clamp((x-470)/340.0f,0.0f,1.0f)*100);
    else if(in(x,y,470,380,340,64)) game->muted=!game->muted;
    else if(in(x,y,470,474,340,64)) _page=0;
-   else if(in(x,y,470,558,340,64)){ // due click per sicurezza
-    static Uint32 armed=0;
-    if(armed&&SDL_GetTicks()-armed<3000){game->progress=Progress{};save_game::write(game->progress);_page=0;armed=0;}
-    else armed=SDL_GetTicks();
-   }
   }else if(in(x,y,470,558,340,64)) _page=0;
  }
  if(evt.type==SDL_KEYDOWN&&!evt.key.repeat){
   if(evt.key.keysym.sym==SDLK_ESCAPE&&_page) _page=0;
-  else if(_page==0&&(evt.key.keysym.sym==SDLK_RETURN||evt.key.keysym.sym==SDLK_e)) Game::instance()->pushScene(new HubScene());
+  else if(_page==0&&(evt.key.keysym.sym==SDLK_RETURN||evt.key.keysym.sym==SDLK_e) && save_game::exists())
+   Game::instance()->pushScene(new HubScene());
+  else if(_page==0&&evt.key.keysym.sym==SDLK_n) startNewGame();
   else if(_page==1&&evt.key.keysym.sym==SDLK_LEFT) game->sfxVolume=std::max(0,game->sfxVolume-5);
   else if(_page==1&&evt.key.keysym.sym==SDLK_RIGHT) game->sfxVolume=std::min(100,game->sfxVolume+5);
   else if(_page==1&&evt.key.keysym.sym==SDLK_m) game->muted=!game->muted;
@@ -65,10 +72,12 @@ void MenuScene::render(){
  textCenter(r,640,92,"COCCODE",DBROWN,7);
  textCenter(r,640,164,"LE UOVA RUBATE",PETROL,3);
  if(_page==0){
-  button(r,470,400,CoccodeGame::game()->progress.introSeen?"CONTINUA":"GIOCA",in(_mx,_my,470,400,340,64));
-  button(r,470,476,"OPZIONI",in(_mx,_my,470,476,340,64));
-  button(r,470,552,"CREDITI",in(_mx,_my,470,552,340,64));
-  button(r,470,628,"ESCI",in(_mx,_my,470,628,340,64));
+  const bool hasSave = save_game::exists();
+  button(r,470,330,"NUOVA PARTITA",in(_mx,_my,470,330,340,64));
+  button(r,470,400,"CONTINUA",hasSave&&in(_mx,_my,470,400,340,64),hasSave);
+  button(r,470,470,"OPZIONI",in(_mx,_my,470,470,340,64));
+  button(r,470,540,"CREDITI",in(_mx,_my,470,540,340,64));
+  button(r,470,610,"ESCI",in(_mx,_my,470,610,340,64));
  }else if(_page==1){
   auto*game=CoccodeGame::game();
   roundedRect(r,390,240,500,400,18,Col{248,232,196,245});rectOutline(r,390,240,500,400,DBROWN,4);
@@ -79,8 +88,6 @@ void MenuScene::render(){
   textCenter(r,640,330,std::to_string(game->sfxVolume)+"%",DBROWN,2);
   button(r,470,380,game->muted?"AUDIO: MUTO":"AUDIO: ON",in(_mx,_my,470,380,340,64));
   button(r,470,474,"INDIETRO",in(_mx,_my,470,474,340,64));
-  button(r,470,558,"NUOVA PARTITA",in(_mx,_my,470,558,340,64));
-  textCenter(r,640,626,"CLICCA DUE VOLTE",DBROWN,1.2f);
  }else{
   roundedRect(r,390,390,500,150,18,Col{248,232,196,245});rectOutline(r,390,390,500,150,DBROWN,4);
   textCenter(r,640,420,"UN GIOCO DI LORDCAMBION",DBROWN,2);
