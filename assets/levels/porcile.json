@@ -2188,6 +2188,53 @@
       "x": 640,
       "y": 340,
       "behavior": "runtime-message"
+    },
+    {
+      "id": "world_title_panel",
+      "type": "ui-panel",
+      "scope": "world_ui",
+      "asset": "pannello",
+      "x": 390,
+      "y": 12,
+      "width": 500,
+      "height": 46,
+      "label": "DIVIDI IL PORCILE",
+      "offsetY": 15,
+      "behavior": "center-label"
+    },
+    {
+      "id": "world_controls_hint",
+      "type": "ui-text",
+      "scope": "world_ui",
+      "asset": "",
+      "x": 640,
+      "y": 698,
+      "label": "A/D MUOVI   SPAZIO SALTA E PLANA   T FORMA   E AGISCI",
+      "behavior": "center-label"
+    },
+    {
+      "id": "world_interaction_panel",
+      "type": "ui-panel",
+      "scope": "world_ui",
+      "asset": "etichetta",
+      "x": 0,
+      "y": 0,
+      "width": 48,
+      "height": 36,
+      "offsetX": -24,
+      "offsetY": -130,
+      "behavior": "interaction-prompt"
+    },
+    {
+      "id": "world_interaction_key",
+      "type": "ui-text",
+      "scope": "world_ui",
+      "asset": "",
+      "x": 0,
+      "y": 0,
+      "label": "E",
+      "offsetY": -119,
+      "behavior": "interaction-key"
     }
   ],
   "terrainStyle": {
