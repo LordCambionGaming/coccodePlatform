@@ -7466,7 +7466,8 @@
       "y": 610,
       "depth": 4,
       "scale": 3,
-      "height": 132
+      "height": 132,
+      "promptHeight": 132
     },
     {
       "id": "house_window",
@@ -7477,7 +7478,8 @@
       "y": 505,
       "depth": 4,
       "scale": 3,
-      "height": 183
+      "height": 183,
+      "promptHeight": 183
     },
     {
       "id": "house_picture",
@@ -7508,7 +7510,9 @@
       "y": 610,
       "depth": 5,
       "scale": 3,
-      "height": 93
+      "height": 64,
+      "promptHeight": 93,
+      "width": 200
     },
     {
       "id": "house_note",
@@ -7540,7 +7544,8 @@
       "y": 610,
       "depth": 5,
       "scale": 3,
-      "height": 168
+      "height": 168,
+      "promptHeight": 168
     },
     {
       "id": "house_fire",
@@ -7990,6 +7995,17 @@
       "width": 230,
       "color": "#78AAFF",
       "depth": 3
+    },
+    {
+      "id": "house_room_bounds",
+      "type": "anchor",
+      "scope": "house_interior",
+      "asset": "",
+      "x": 250,
+      "y": 610,
+      "width": 618,
+      "height": 0,
+      "depth": -19
     }
   ],
   "terrainStyle": {
