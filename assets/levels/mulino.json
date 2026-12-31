@@ -9387,7 +9387,9 @@
       "phase": 0.1,
       "spacing": 0.1,
       "thickness": 3,
-      "color": "#A89470"
+      "color": "#A89470",
+      "x": 0,
+      "y": 0
     },
     {
       "id": "puzzle_match_style",
@@ -9402,7 +9404,9 @@
       "range": 9,
       "thickness": 12,
       "color": "#D6A25C",
-      "color2": "#BE3428"
+      "color2": "#BE3428",
+      "x": 0,
+      "y": 0
     }
   ],
   "terrainStyle": {
