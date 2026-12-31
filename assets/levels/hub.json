@@ -271,7 +271,9 @@
       "exitOffsetX": 13,
       "exitWidth": 62,
       "exitY": 640,
-      "exitNightY": 598
+      "exitNightY": 598,
+      "speed": 2.5,
+      "interactionOffsetY": 48
     },
     {
       "id": "hub_gate_collision",
