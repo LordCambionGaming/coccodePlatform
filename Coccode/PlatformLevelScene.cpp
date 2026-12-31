@@ -1860,7 +1860,7 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
                  colorFromHex(object.color), object.scale);
 
     // Tutte le posizioni possibili, tratteggiate.
-    for (int i = 0; i < match_puzzle::SLOTS; i++)
+    for (int i = 0; i < puzzleSlotCount(); i++)
     {
         const LevelObjectData* slot = findObject("puzzle_slot_" + std::to_string(i));
         if (!slot) continue;
