@@ -73,14 +73,26 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
     _levelData(LevelData::load("assets/levels/hub.json"))
 {
     setBlocking(true);
-    _npcs = {
-        { 520, 380, -1, "chicken_idle", 16, "NONNA CHIOCCIA",
-          { "QUALCUNO HA RUBATO LE UOVA DEL VILLAGGIO.", "IERI SERA NE HO CONTATE SEI, UNA PER UNA.", "STAMATTINA NEL POLLAIO NON CE N'ERA NEMMENO UNA." }, 520, 380, 0.0f },
-        { 760, 520, 1, "chicken_idle", 16, "PINA",
-          { "DUE UOVA SONO AL SICURO IN CASA.", "LE ALTRE SONO SPARITE NELLA NOTTE.", "SEGUI LE IMPRONTE, MA NON FIDARTI DEI CONTI." }, 760, 520, 2.1f },
-        { 980, 470, -1, "chicken_idle", 16, "IL GALLO VECCHIO",
-          { "HO VISTO UN'OMBRA ANDARE VERSO IL MULINO.", "SEMPRE UN PASSO AVANTI, MAI A COMBATTERE.", "USA LA TESTA, COCCODE." }, 980, 470, 4.2f },
-    };
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world" && object.type == "npc")
+        {
+            Npc npc;
+            npc.x = npc.homeX = object.x;
+            npc.y = npc.homeY = object.y;
+            npc.dir = object.direction;
+            npc.sheet = object.asset;
+            npc.frameSize = object.frameSize;
+            npc.name = object.label;
+            npc.lines = { object.dialogueLine1, object.dialogueLine2, object.dialogueLine3 };
+            npc.alternateLines = { object.dialogueAltLine1, object.dialogueAltLine2, object.dialogueAltLine3 };
+            npc.phase = object.phase;
+            npc.range = object.range > 0.0f ? object.range : 34.0f;
+            npc.speed = object.speed > 0.0f ? object.speed : 0.45f;
+            npc.renderSize = object.height > 0.0f ? object.height : 78.0f;
+            npc.shadowSize = object.shadowSize > 0.0f ? object.shadowSize : 24.0f;
+            npc.feetOffset = object.offsetY > 0.0f ? object.offsetY : 44.0f;
+            _npcs.push_back(std::move(npc));
+        }
 }
 void HubScene::update(float dt)
 {
@@ -201,7 +213,7 @@ void HubScene::update(float dt)
         // Avanti e indietro con una pausa agli estremi: cammina solo
         // quando si sposta davvero, altrimenti sta ferma.
         const float oldX = n.x;
-        n.x = n.homeX + std::clamp(std::sin(_time * 0.45f + n.phase) * 1.8f, -1.0f, 1.0f) * 34.0f;
+        n.x = n.homeX + std::clamp(std::sin(_time * n.speed + n.phase) * 1.8f, -1.0f, 1.0f) * n.range;
         n.walking = std::fabs(n.x - oldX) > 0.01f;
         if (n.walking)
             n.dir = n.x > oldX ? 1 : -1;
@@ -324,8 +336,8 @@ void HubScene::advanceCutscene()
 void HubScene::hintForest()
 {
     for (auto& n : _npcs)
-        n.lines = { "Un uovo e' tornato, ma ne mancano altri.",
-                    "Al porcile di Setola c'e' parapiglia: va' a vedere." };
+        if (!n.alternateLines.empty() && !n.alternateLines.front().empty())
+            n.lines = n.alternateLines;
 }
 
 void HubScene::event(SDL_Event& evt)
@@ -745,10 +757,10 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             coccode_actor::drawAnimal(r, "duck_walk", _duckX, _duckY, 62, _duckDir, _time, 0.875f);
         } });
         for (auto& n : _npcs)
-            order.push_back({ n.y + 44, [&] {
-                shadow(r, n.x, n.y + 44, 24);
-                coccode_actor::drawAnimal(r, n.walking ? "chicken_walk" : "chicken_idle", n.x, n.y + 44,
-                                          78, n.dir, _time);
+            order.push_back({ n.y + n.feetOffset, [&] {
+                shadow(r, n.x, n.y + n.feetOffset, n.shadowSize);
+                coccode_actor::drawAnimal(r, n.walking ? "chicken_walk" : "chicken_idle",
+                                          n.x, n.y + n.feetOffset, n.renderSize, n.dir, _time);
             } });
     }
     coccode_actor::State actor;
