@@ -961,7 +961,11 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
                     : thief.x + (_introT - thief.interactionRange) * thief.speed;
             break;
         }
-    order.push_back({ 436.0f, [&] { renderThief(r); } });
+    const auto thiefObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_thief"; });
+    if (thiefObject != _levelData.objects.end())
+        order.push_back({ thiefObject->depth > 0.0f ? thiefObject->depth : thiefObject->y,
+                          [&] { renderThief(r); } });
     std::stable_sort(order.begin(), order.end(),
                      [](const auto& a, const auto& b) { return a.first < b.first; });
     for (const auto& item : order) item.second();
@@ -1004,9 +1008,15 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
         // durante la cutscene; a down == 0 si conserva la viewport SDL.
         if (down != 0)
             SDL_RenderSetViewport(r, &where);
-        snore(r, 228, 180, _time);
-        if (dogAsleep)
-            snore(r, _dogX + 30, _dogY - 50, _time + 0.4f);
+        for (const auto& effect : _levelData.objects)
+            if (effect.scope == "world_fx" && effect.type == "effect" &&
+                effect.behavior == "snore" && effect.visible)
+            {
+                if (effect.parent.empty())
+                    snore(r, effect.x, effect.y, _time);
+                else if (effect.parent == "hub_dog" && dogAsleep)
+                    snore(r, _dogX + effect.offsetX, _dogY + effect.offsetY, _time + effect.phase);
+            }
     }
     // Ripristina la viewport logica centrata (1280x720), non quella
     // fisica dell'intera finestra. SDL_RenderSetViewport(nullptr) qui
