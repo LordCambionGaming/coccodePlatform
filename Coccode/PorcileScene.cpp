@@ -423,7 +423,8 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     std::vector<const LevelObjectData*> orderedObjects;
     orderedObjects.reserve(_levelData.objects.size());
     for (const auto& object : _levelData.objects)
-        if (object.visible) orderedObjects.push_back(&object);
+        if (object.scope == "world" && object.visible)
+            orderedObjects.push_back(&object);
     std::stable_sort(orderedObjects.begin(), orderedObjects.end(),
         [](const LevelObjectData* a, const LevelObjectData* b) {
             return a->depth < b->depth;
