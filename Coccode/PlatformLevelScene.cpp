@@ -206,6 +206,10 @@ PlatformLevelScene::PlatformLevelScene(int levelIndex)
     // predefinito 10.0 mostrava il personaggio vicino al bordo sinistro
     // e inquadrava in anticipo una porzione molto piu' avanti del livello.
     _camX = _levelData.spawnX;
+    const LevelObjectData* initialCamera = findObject("mulino_camera");
+    if (!initialCamera) throw std::runtime_error("mulino_camera mancante nel JSON");
+    _camY = initialCamera->y + initialCamera->height * 0.5f;
+    _zoom = initialCamera->scale;
 
     b2WorldDef worldDef = b2DefaultWorldDef();
     worldDef.gravity = { 0.0f, -28.0f };
