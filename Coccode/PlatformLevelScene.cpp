@@ -1318,8 +1318,10 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
             continue;
         const LevelObjectData* parent = object.parent.empty()
             ? nullptr : findObject(object.parent);
-        const float x = (parent ? parent->x : 0.0f) + object.x;
+        float x = (parent ? parent->x : 0.0f) + object.x;
         const float y = (parent ? parent->y : 0.0f) + object.y;
+        if (object.behavior == "sway")
+            x += std::sin(_time * object.speed) * object.range;
         float radius = object.width;
         if (object.behavior == "flicker")
             radius *= 1.0f + std::sin(_time * object.speed) * object.range;
