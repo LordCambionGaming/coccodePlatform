@@ -9184,6 +9184,149 @@
       "range": 0.12,
       "color": "#E8B234",
       "scale": 1
+    },
+    {
+      "id": "puzzle_slot_0",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 0,
+      "x1": -0.5,
+      "y1": 0,
+      "x2": 0.5,
+      "y2": 0
+    },
+    {
+      "id": "puzzle_slot_1",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 1,
+      "x1": 0,
+      "y1": 0,
+      "x2": 1,
+      "y2": 0
+    },
+    {
+      "id": "puzzle_slot_2",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 2,
+      "x1": 0.5,
+      "y1": 0,
+      "x2": 1.5,
+      "y2": 0
+    },
+    {
+      "id": "puzzle_slot_3",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 3,
+      "x1": -0.5,
+      "y1": 0,
+      "x2": -0.5,
+      "y2": 1
+    },
+    {
+      "id": "puzzle_slot_4",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 4,
+      "x1": 0,
+      "y1": 0,
+      "x2": 0,
+      "y2": 1
+    },
+    {
+      "id": "puzzle_slot_5",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 5,
+      "x1": 0.5,
+      "y1": 0,
+      "x2": 0.5,
+      "y2": 1
+    },
+    {
+      "id": "puzzle_slot_6",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 6,
+      "x1": 1,
+      "y1": 0,
+      "x2": 1,
+      "y2": 1
+    },
+    {
+      "id": "puzzle_slot_7",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 7,
+      "x1": 1.5,
+      "y1": 0,
+      "x2": 1.5,
+      "y2": 1
+    },
+    {
+      "id": "puzzle_slot_8",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 8,
+      "x1": -0.5,
+      "y1": -1,
+      "x2": -0.5,
+      "y2": 0
+    },
+    {
+      "id": "puzzle_slot_9",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 9,
+      "x1": 0,
+      "y1": -1,
+      "x2": 0,
+      "y2": 0
+    },
+    {
+      "id": "puzzle_slot_10",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 10,
+      "x1": 0.5,
+      "y1": -1,
+      "x2": 0.5,
+      "y2": 0
+    },
+    {
+      "id": "puzzle_slot_11",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 11,
+      "x1": 1,
+      "y1": -1,
+      "x2": 1,
+      "y2": 0
+    },
+    {
+      "id": "puzzle_slot_12",
+      "type": "match-slot",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 12,
+      "x1": 1.5,
+      "y1": -1,
+      "x2": 1.5,
+      "y2": 0
     }
   ],
   "terrainStyle": {
