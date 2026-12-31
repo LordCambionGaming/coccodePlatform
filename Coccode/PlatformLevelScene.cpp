@@ -1583,43 +1583,34 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         }
     }
 
-    // Prompt e punti d'interazione usano gli stessi anchor definiti nel JSON.
-    const LevelObjectData* doorAnchor = findObject("house_door_anchor");
-    if (doorAnchor && nearHouseDoor() && !_returning)
-    {
-        const float x = SX(doorAnchor->x);
-        const float y = SY(doorAnchor->y) - 74.0f;
-        roundedRect(r, x - 24, y - 18, 48, 34, 10,
-                    Col{ 24, 24, 28, 215 });
-        textCenter(r, x, y - 9, "E", YELLOW, 1.8f);
-    }
-
-    const LevelObjectData* station = findObject("puzzle_station");
-    if (station && nearPuzzleStation() && !_puzzleOpen)
-    {
-        roundedRect(r, SX(station->x) - 24, SY(station->y) - 102,
-                    48, 34, 10, Col{ 24, 24, 28, 215 });
-        textCenter(r, SX(station->x), SY(station->y) - 93, "E", YELLOW, 1.8f);
-    }
-    const LevelObjectData* gate = findObject("mill_gate");
-    if (_hasKey && !_gateUnlocked && nearestHotspot() == 6 && gate)
-    {
-        roundedRect(r, SX(gate->x) - 24, SY(gate->y) - 120,
-                    48, 34, 10, Col{ 24, 24, 28, 215 });
-        textCenter(r, SX(gate->x), SY(gate->y) - 111, "E", YELLOW, 1.8f);
-    }
-
     const int hot = nearestHotspot();
-    const LevelObjectData* hotspot = hotspotAt(hot);
-    if (hotspot && !_returning && !_dialogueOpen && !_puzzleOpen &&
-        !nearHouseDoor() && !nearPuzzleStation())
+    const LevelObjectData* nearest = hotspotAt(hot);
+    const bool gatePrompt = _hasKey && !_gateUnlocked && hot == 6;
+    for (const auto& prompt : _levelData.objects)
     {
-        const float x = SX(hotspot->x);
-        const float y = SY(hotspot->y) - hotspot->height +
-                        std::sin(_time * 4.0f) * 2.0f + 14.0f;
-        roundedRect(r, x - 24, y - 52, 48, 34, 10,
+        if (prompt.scope != "world_ui" || prompt.type != "ui-prompt" || !prompt.visible)
+            continue;
+        const LevelObjectData* target = prompt.parent.empty() ? nullptr : findObject(prompt.parent);
+        if (!target || !target->visible) continue;
+        bool show = false;
+        if (prompt.behavior == "house-door")
+            show = nearHouseDoor() && !_returning;
+        else if (prompt.behavior == "puzzle-station")
+            show = nearPuzzleStation() && !_puzzleOpen;
+        else if (prompt.behavior == "mill-gate")
+            show = gatePrompt;
+        else if (prompt.behavior == "hotspot")
+            show = nearest == target && !_returning && !_dialogueOpen && !_puzzleOpen &&
+                   !nearHouseDoor() && !nearPuzzleStation() && !gatePrompt;
+        if (!show) continue;
+        const float bob = prompt.behavior == "hotspot"
+            ? std::sin(_time * (prompt.speed > 0.0f ? prompt.speed : 4.0f)) * prompt.range : 0.0f;
+        const float x = SX(target->x) + prompt.offsetX;
+        const float y = SY(target->y) + prompt.offsetY + bob;
+        roundedRect(r, x, y, prompt.width, prompt.height, 10,
                     Col{ 24, 24, 28, 215 });
-        textCenter(r, x, y - 43, "E", YELLOW, 1.6f);
+        textCenter(r, x + prompt.width * 0.5f,
+                   y + prompt.height * 0.265f, prompt.label, YELLOW, 1.8f);
     }
 
     // HUD discreto sprite: uovo/piume/punti piccoli in alto,
