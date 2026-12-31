@@ -76,6 +76,8 @@ LevelData LevelData::load(const std::string& path)
     data.front = array(json, "front");
     data.terrain = array(json, "terrain");
     data.collision = array(json, "collision");
+    data.objects = loadLevelObjects(path);
+    data.terrainStyle = loadLevelTerrainStyle(path);
     const std::size_t expected = static_cast<std::size_t>(data.width) * data.height;
     if (data.width <= 0 || data.height <= 0 || data.tileMeters <= 0.0f ||
         data.background.size() != expected || data.decor.size() != expected ||
