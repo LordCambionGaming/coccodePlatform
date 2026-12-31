@@ -1769,7 +1769,10 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
 {
     const LevelObjectData* board = findObject("puzzle_board");
     const LevelObjectData* egg = findObject("puzzle_egg");
-    if (!board || !egg) throw std::runtime_error("puzzle_board/puzzle_egg mancanti nel JSON");
+    const LevelObjectData* slotStyle = findObject("puzzle_slot_style");
+    const LevelObjectData* matchStyle = findObject("puzzle_match_style");
+    if (!board || !egg || !slotStyle || !matchStyle)
+        throw std::runtime_error("Configurazione tabellone/enigma incompleta nel JSON");
     auto colorFromHex = [](const std::string& value) {
         const char* hex = value.c_str();
         const unsigned long rgb = std::strtoul(
@@ -1843,11 +1846,13 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
         const float y1 = boardY(slot->y1, board->y, board->height);
         const float x2 = boardX(slot->x2, board->x, board->width);
         const float y2 = boardY(slot->y2, board->y, board->height);
-        for (int d = 1; d < 9; d += 2)
+        for (int d = 0; d < slotStyle->frameCount; ++d)
         {
-            const float a = d / 10.0f, b = (d + 1) / 10.0f;
+            const float a = slotStyle->offsetX + d * (slotStyle->phase + slotStyle->spacing);
+            const float b = a + slotStyle->phase;
             line(r, x1 + (x2 - x1) * a, y1 + (y2 - y1) * a,
-                    x1 + (x2 - x1) * b, y1 + (y2 - y1) * b, Col{ 168, 148, 112, 255 }, 3.0f);
+                    x1 + (x2 - x1) * b, y1 + (y2 - y1) * b,
+                    colorFromHex(slotStyle->color), slotStyle->thickness);
         }
     }
     for (int dy = -static_cast<int>(egg->height);
@@ -1874,8 +1879,13 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
             x1 = _mouseX - dx; y1 = _mouseY - dy; x2 = _mouseX + dx; y2 = _mouseY + dy;
         }
         const float ux = (x2 - x1) / board->width, uy = (y2 - y1) / board->height;
-        line(r, x1 + ux * 6, y1 + uy * 6, x2 - ux * 6, y2 - uy * 6, Col{ 214, 162, 92, 255 }, 12.0f);
-        roundedRect(r, x2 - ux * 12 - 9, y2 - uy * 12 - 9, 18, 18, 9, Col{ 190, 52, 40, 255 });
+        line(r, x1 + ux * matchStyle->offsetX, y1 + uy * matchStyle->offsetX,
+             x2 - ux * matchStyle->offsetX, y2 - uy * matchStyle->offsetX,
+             colorFromHex(matchStyle->color), matchStyle->thickness);
+        roundedRect(r, x2 - ux * matchStyle->offsetY - matchStyle->width * 0.5f,
+                    y2 - uy * matchStyle->offsetY - matchStyle->height * 0.5f,
+                    matchStyle->width, matchStyle->height, matchStyle->range,
+                    colorFromHex(matchStyle->color2));
     }
 }
 
