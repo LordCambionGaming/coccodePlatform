@@ -79,14 +79,6 @@ namespace
         coccode_actor::drawAnimal(r, id, x, feet, size, dir, time, 0.84f);
     }
 
-    // Segni particolari dei tre maiali degli indizi.
-    void pigMark(SDL_Renderer* r, int i, float x, float y)
-    {
-        if (i == pp::BOW) art(r, "porcile/fiocco", x, y - 32);
-        if (i == pp::MUD) art(r, "porcile/macchie", x, y - 8);
-        if (i == pp::HAT) art(r, "porcile/cappello", x, y - 40);
-    }
-
     // Staccionata in qualsiasi direzione: traverse ripetute e ruotate.
     void fence(SDL_Renderer* r, float x1, float y1, float x2, float y2)
     {
