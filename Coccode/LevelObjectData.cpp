@@ -185,6 +185,10 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.shadowOffsetY = numberField(entry, "shadowOffsetY", -0.07f, false);
         object.targetX = numberField(entry, "targetX", 0.0f, false);
         object.targetY = numberField(entry, "targetY", 0.0f, false);
+        object.exitOffsetX = numberField(entry, "exitOffsetX", 0.0f, false);
+        object.exitWidth = numberField(entry, "exitWidth", 0.0f, false);
+        object.exitY = numberField(entry, "exitY", 0.0f, false);
+        object.exitNightY = numberField(entry, "exitNightY", 0.0f, false);
         object.rangeY = numberField(entry, "rangeY", 0.0f, false);
         object.speedY = numberField(entry, "speedY", 0.0f, false);
         object.promptOffsetY = numberField(entry, "promptOffsetY", 0.0f, false);
