@@ -1375,7 +1375,7 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
     }
     // Gli oggetti nascosti nel terreno sono istanze del catalogo JSON.
     for (const auto& object : _levelData.objects)
-        if (object.type == "ground-find" && object.visible)
+        if (object.scope == "world" && object.type == "ground-find" && object.visible)
             pix(r, object.asset, SX(object.x), SY(object.y),
                 std::max(1, static_cast<int>(std::round(object.scale))), object.rotation);
     // Prima tutto il nero, poi il verde: il contorno gira attorno alle gocce.
@@ -1404,7 +1404,7 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
     // Supporti e assi del ponte sono definiti come oggetti nel JSON.
     for (const auto& object : _levelData.objects)
     {
-        if (!object.visible) continue;
+        if (object.scope != "world" || !object.visible) continue;
         if (object.type == "bridge-support")
         {
             const float x = SX(object.x);
@@ -1436,7 +1436,7 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
     const float npcH = 38.0f * _zoom;
     for (const auto& object : _levelData.objects)
     {
-        if (!object.visible || object.id == "gate_lock") continue;
+        if (object.scope != "world" || !object.visible || object.id == "gate_lock") continue;
         if (object.condition == "gate_locked" && _gateOpenT >= 0.5f) continue;
 
         if (object.type == "pix")
@@ -2206,7 +2206,7 @@ void PlatformLevelScene::render()
 
     for (const auto& object : _levelData.objects)
     {
-        if (object.id == "village_egg" && !_eggCollected)
+        if (object.scope == "world" && object.id == "village_egg" && !_eggCollected)
         {
             const float nestY = SY(groundY(object.x)) + 2.0f;
             art(r, object.asset.c_str(), 0, 1,
@@ -2247,6 +2247,7 @@ void PlatformLevelScene::render()
         const LevelObjectData* lock = nullptr;
         for (const auto& object : _levelData.objects)
         {
+            if (object.scope != "world") continue;
             if (object.id == "mill_gate") gate = &object;
             else if (object.id == "gate_lock") lock = &object;
         }
