@@ -35,7 +35,7 @@ Un solo `LevelData::load` carica livelli a griglia, a profilo terreno e scene co
 
 ## Stato della migrazione
 
-- `mulino.json`: griglie, terreno, props principali, animali, hotspot, pickup, cancello, ponte, oggetti e luci dell'interno casa, prompt, toast, HUD e interfaccia dell'enigma; anche posizioni del tabellone, uovo e 13 segmenti dei fiammiferi sono istanze JSON.
+- `mulino.json`: griglie, terreno, props principali, animali, hotspot, pickup, cancello, ponte, oggetti e luci dell'interno casa, prompt, toast, HUD e interfaccia dell'enigma; anche posizioni del tabellone, uovo, segmenti, disposizione iniziale e le due combinazioni valide dei fiammiferi sono definite in JSON.
 - `porcile.json`: terreno, piattaforme, props, animali, hotspot, ambiente, parallasse, dialoghi, indizi, pulsanti e pannelli del puzzle sono stati trasferiti nel catalogo.
 - `hub.json`: spawn, limiti, collisioni, cancelletto, props statici, NPC, animali mobili, prato, percorso, nuvole, uccelli, cielo, parallasse, sequenza del ladro, punti della cutscene, nebbia, dialoghi, HUD e pannelli sono nel catalogo; restano da migrare gli ultimi dettagli di rendering e le condizioni di gameplay.
 - Il loader controlla anche gli ID duplicati e accetta oggetti di configurazione non spaziali (dialoghi, camera, cielo, nebbia ed effetti). La migrazione non va considerata completa finche' ogni elemento presente nelle scene non e' rappresentato dai dati JSON e ogni scena non e' stata verificata a runtime.
