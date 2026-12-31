@@ -7959,7 +7959,12 @@
       "y": 2.5,
       "width": 1.15,
       "height": 1.2,
-      "depth": 0
+      "depth": 0,
+      "dialogueTitle": "SERRATURA DEL MULINO",
+      "dialogueLine1": "Con queste ali non riesci a lavorare ai solchi.",
+      "dialogueLine2": "Con T diventi pollo.",
+      "dialogueAltLine1": "Un uovo inciso, e quattro solchi vuoti.",
+      "dialogueAltLine2": "Fiammiferi trovati: {count} su 4."
     },
     {
       "id": "house_door_anchor",
