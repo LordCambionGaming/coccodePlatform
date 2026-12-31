@@ -991,7 +991,15 @@
       "frameHeight": 32,
       "patrolX": 880,
       "patrolY": 500,
-      "dialogueExitLine": "Di notte non si va da nessuna parte... (continua)"
+      "dialogueExitLine": "Di notte non si va da nessuna parte... (continua)",
+      "pauseInitial": 1,
+      "pauseDuration": 2.5,
+      "barkRange": 230,
+      "barkReleaseRange": 260,
+      "followStartRange": 130,
+      "followStopRange": 90,
+      "stopDistance": 8,
+      "directionDeadzone": 12
     },
     {
       "id": "hub_cat",
