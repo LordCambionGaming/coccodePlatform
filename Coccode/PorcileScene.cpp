@@ -49,11 +49,12 @@ namespace
     }
 
     // Riempie un rettangolo ripetendo un tile 16x16.
-    void tiles(SDL_Renderer* r, const std::string& name, float x, float y, int cols, int rows)
+    void tiles(SDL_Renderer* r, const std::string& name, float x, float y,
+               int cols, int rows, float size = float(T))
     {
         for (int i = 0; i < cols; i++)
             for (int j = 0; j < rows; j++)
-                image(r, "art/porcile/" + name, x + i * T, y + j * T, T, T);
+                image(r, "art/porcile/" + name, x + i * size, y + j * size, size, size);
     }
 
     // Riquadro a nove tasselli: angoli fissi, lati e centro stirati.
@@ -396,6 +397,7 @@ void PorcileScene::update(float dt)
 void PorcileScene::renderWorld(SDL_Renderer* r)
 {
     const float cam = std::floor(_camX);
+    const float tileSize = _levelData.terrainStyle.tileSize;
     // Catalogo ordinato per profondita': gli elementi con depth < 0
     // vengono disegnati dietro al terreno, gli altri davanti.
     std::vector<const LevelObjectData*> orderedObjects;
@@ -489,15 +491,15 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         }
         else if (object.type == "tile-strip")
         {
-            const int columns = std::max(1, static_cast<int>(std::ceil(object.width / T)));
-            const int rows = std::max(1, static_cast<int>(std::ceil(object.height / T)));
-            tiles(r, object.asset, worldX - cam, object.y, columns, rows);
+            const int columns = std::max(1, static_cast<int>(std::ceil(object.width / tileSize)));
+            const int rows = std::max(1, static_cast<int>(std::ceil(object.height / tileSize)));
+            tiles(r, object.asset, worldX - cam, object.y, columns, rows, tileSize);
         }
         else if (object.type == "platform")
         {
-            for (float offset = 0.0f; offset < object.width; offset += T)
+            for (float offset = 0.0f; offset < object.width; offset += tileSize)
             {
-                const float drawWidth = std::min(T, object.width - offset);
+                const float drawWidth = std::min(tileSize, object.width - offset);
                 image(r, "art/" + object.asset, worldX - cam + offset,
                       object.y, drawWidth, object.height);
             }
@@ -518,26 +520,28 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
 
     // Terreno procedurale: profilo, materiali e offset arrivano dal JSON.
     const auto& terrain = _levelData.terrainStyle;
-    const int first = int(cam) / T;
-    for (int c = first; c <= first + 40; c++)
+    const float tileSize = terrain.tileSize;
+    const int first = int(cam / tileSize);
+    const int visibleTiles = static_cast<int>(std::ceil(1280.0f / tileSize)) + 2;
+    for (int c = first; c <= first + visibleTiles; c++)
     {
-        const float x = c * T - cam;
-        const float left = groundY(float(c * T));
-        const float right = groundY(float((c + 1) * T));
+        const float x = c * tileSize - cam;
+        const float left = groundY(float(c * tileSize));
+        const float right = groundY(float((c + 1) * tileSize));
         const float top = std::min(left, right);
-        for (float y = std::max(left, right) + terrain.soilOffset; y < 720; y += T)
-            tiles(r, y > terrain.deepSoilY ? terrain.deepSoil : terrain.soil, x, y, 1, 1);
-        tiles(r, terrain.base, x, terrain.baseY, 1, 1);
+        for (float y = std::max(left, right) + terrain.soilOffset; y < 720; y += tileSize)
+            tiles(r, y > terrain.deepSoilY ? terrain.deepSoil : terrain.soil, x, y, 1, 1, tileSize);
+        tiles(r, terrain.base, x, terrain.baseY, 1, 1, tileSize);
         if (left == right)
         {
             const std::string& surface = c % 3 ? terrain.flatSurfaceA : terrain.flatSurfaceB;
-            image(r, surface, x, top - terrain.surfaceOffset, T, 64);
+            image(r, surface, x, top - terrain.surfaceOffset, tileSize, 64);
         }
         else
         {
             const float low = std::max(left, right);
             image(r, terrain.slopeSurface, x, low - terrain.surfaceOffset,
-                  T, 64, 0.0, right > left);
+                  tileSize, 64, 0.0, right > left);
         }
     }
     for (const LevelObjectData* object : orderedObjects)
