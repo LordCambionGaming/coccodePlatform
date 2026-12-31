@@ -8175,6 +8175,50 @@
       "behavior": "hotspot",
       "range": 2,
       "speed": 4
+    },
+    {
+      "id": "house_interaction_prompt",
+      "type": "ui-prompt",
+      "scope": "house_interior",
+      "asset": "",
+      "behavior": "house-interaction",
+      "x": 0,
+      "y": 0,
+      "width": 48,
+      "height": 34,
+      "promptHeight": 40,
+      "offsetX": -24,
+      "thickness": 10,
+      "opacity": 0.8431372549019608,
+      "label": "E",
+      "color": "#18181C",
+      "color2": "#F6D365",
+      "scale": 1.65
+    },
+    {
+      "id": "house_toast_panel",
+      "type": "ui-panel",
+      "scope": "house_interior",
+      "asset": "",
+      "behavior": "toast-panel",
+      "x": 390,
+      "y": 92,
+      "width": 500,
+      "height": 46,
+      "range": 12,
+      "color": "#18181C",
+      "opacity": 0.803921568627451
+    },
+    {
+      "id": "house_toast_text",
+      "type": "ui-text",
+      "scope": "house_interior",
+      "asset": "",
+      "behavior": "toast-text",
+      "x": 640,
+      "y": 106,
+      "color": "#F6D365",
+      "scale": 2
     }
   ],
   "terrainStyle": {
