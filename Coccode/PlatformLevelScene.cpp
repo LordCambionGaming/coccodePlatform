@@ -2017,10 +2017,12 @@ void PlatformLevelScene::event(SDL_Event& evt)
     }
     if (evt.type == SDL_MOUSEWHEEL && _cameraManual && !_puzzleOpen)
     {
+        const LevelObjectData* camera = findObject("mulino_camera");
+        if (!camera) throw std::runtime_error("mulino_camera mancante nel JSON");
         if (evt.wheel.y > 0)
-            _zoom = std::min(2.5f, _zoom * 1.12f);
+            _zoom = std::min(camera->zoomMax, _zoom * camera->zoomStep);
         else if (evt.wheel.y < 0)
-            _zoom = std::max(0.45f, _zoom / 1.12f);
+            _zoom = std::max(camera->zoomMin, _zoom / camera->zoomStep);
         return;
     }
 
@@ -2382,21 +2384,24 @@ void PlatformLevelScene::update(float dt)
     _airBlend += ((_grounded ? 0.0f : 1.0f) - _airBlend) * std::min(1.0f, dt * 13.0f);
     _glideBlend += ((_gliding ? 1.0f : 0.0f) - _glideBlend) * std::min(1.0f, dt * 8.0f);
 
+    const LevelObjectData* camera = findObject("mulino_camera");
+    if (!camera) throw std::runtime_error("mulino_camera mancante nel JSON");
     if (_cameraManual)
     {
-        const float camSpeed = 14.0f / _zoom;
+        const float camSpeed = camera->speed / _zoom;
         if (k[SDL_SCANCODE_LEFT])  _camX -= camSpeed * dt;
         if (k[SDL_SCANCODE_RIGHT]) _camX += camSpeed * dt;
         if (k[SDL_SCANCODE_UP])    _camY += camSpeed * dt;
         if (k[SDL_SCANCODE_DOWN])  _camY -= camSpeed * dt;
-        _camX = std::clamp(_camX, 0.0f, 22.0f);
-        _camY = std::clamp(_camY, 1.5f, 7.5f);
+        _camX = std::clamp(_camX, camera->x, camera->x + camera->width);
+        _camY = std::clamp(_camY, camera->y, camera->y + camera->height);
     }
     else
     {
-        const float wantX = std::clamp(pos.x + vel.x * 0.35f, 0.0f, 22.0f);
-        const float wantY = 4.5f;
-        const float lerp = 1.0f - std::exp(-5.0f * dt);
+        const float wantX = std::clamp(pos.x + vel.x * camera->range,
+                                       camera->x, camera->x + camera->width);
+        const float wantY = camera->y + camera->height * 0.5f;
+        const float lerp = 1.0f - std::exp(-camera->phase * dt);
         _camX += (wantX - _camX) * lerp;
         _camY += (wantY - _camY) * lerp;
     }
