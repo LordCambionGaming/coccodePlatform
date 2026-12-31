@@ -7916,6 +7916,17 @@
       "x": 0,
       "y": 610,
       "depth": -20
+    },
+    {
+      "id": "mill_gate_collision",
+      "type": "collision-box",
+      "asset": "",
+      "x": 28.5,
+      "y": 2.5,
+      "width": 0.4,
+      "height": 6.5,
+      "label": "CANCELLO MULINO",
+      "depth": 0
     }
   ]
 }
