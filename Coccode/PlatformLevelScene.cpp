@@ -1033,9 +1033,11 @@ void PlatformLevelScene::puzzleMouseDown(float mx, float my, int)
     float best = 36.0f;
     for (int i = 0; i < 4; i++)
     {
-        const match_puzzle::Slot& k = match_puzzle::SLOT[_puzzle.at[i]];
+        const LevelObjectData* slot = findObject("puzzle_slot_" + std::to_string(_puzzle.at[i]));
+        if (!slot) continue;
         const float d = match_input::distanceToSeg(mx, my,
-            { boardX(k.x1, board->x, board->width), boardY(k.y1, board->y, board->height), boardX(k.x2, board->x, board->width), boardY(k.y2, board->y, board->height) });
+            { boardX(slot->x1, board->x, board->width), boardY(slot->y1, board->y, board->height),
+              boardX(slot->x2, board->x, board->width), boardY(slot->y2, board->y, board->height) });
         if (d < best) { best = d; _dragMatch = i; }
     }
 }
@@ -1048,9 +1050,10 @@ void PlatformLevelScene::puzzleMouseUp(float mx, float my)
     float best = 70.0f;
     for (int i = 0; i < match_puzzle::SLOTS; i++)
     {
-        const match_puzzle::Slot& k = match_puzzle::SLOT[i];
-        const float d = std::hypot(mx - boardX((k.x1 + k.x2) / 2, board->x, board->width),
-                                   my - boardY((k.y1 + k.y2) / 2, board->y, board->height));
+        const LevelObjectData* slot = findObject("puzzle_slot_" + std::to_string(i));
+        if (!slot) continue;
+        const float d = std::hypot(mx - boardX((slot->x1 + slot->x2) / 2, board->x, board->width),
+                                   my - boardY((slot->y1 + slot->y2) / 2, board->y, board->height));
         if (d < best && !_puzzle.used(i)) { best = d; target = i; }
     }
     if (target >= 0) { _puzzle.at[_dragMatch] = target; _moves++; }
@@ -1817,11 +1820,12 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
     // Tutte le posizioni possibili, tratteggiate.
     for (int i = 0; i < match_puzzle::SLOTS; i++)
     {
-        const match_puzzle::Slot& k = match_puzzle::SLOT[i];
-        const float x1 = boardX(k.x1, board->x, board->width);
-        const float y1 = boardY(k.y1, board->y, board->height);
-        const float x2 = boardX(k.x2, board->x, board->width);
-        const float y2 = boardY(k.y2, board->y, board->height);
+        const LevelObjectData* slot = findObject("puzzle_slot_" + std::to_string(i));
+        if (!slot) continue;
+        const float x1 = boardX(slot->x1, board->x, board->width);
+        const float y1 = boardY(slot->y1, board->y, board->height);
+        const float x2 = boardX(slot->x2, board->x, board->width);
+        const float y2 = boardY(slot->y2, board->y, board->height);
         for (int d = 1; d < 9; d += 2)
         {
             const float a = d / 10.0f, b = (d + 1) / 10.0f;
@@ -1841,11 +1845,12 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
     }
     for (int i = 0; i < 4; i++)
     {
-        const match_puzzle::Slot& k = match_puzzle::SLOT[_puzzle.at[i]];
-        float x1 = boardX(k.x1, board->x, board->width);
-        float y1 = boardY(k.y1, board->y, board->height);
-        float x2 = boardX(k.x2, board->x, board->width);
-        float y2 = boardY(k.y2, board->y, board->height);
+        const LevelObjectData* slot = findObject("puzzle_slot_" + std::to_string(_puzzle.at[i]));
+        if (!slot) continue;
+        float x1 = boardX(slot->x1, board->x, board->width);
+        float y1 = boardY(slot->y1, board->y, board->height);
+        float x2 = boardX(slot->x2, board->x, board->width);
+        float y2 = boardY(slot->y2, board->y, board->height);
         if (i == _dragMatch)
         {
             const float dx = (x2 - x1) / 2, dy = (y2 - y1) / 2;
