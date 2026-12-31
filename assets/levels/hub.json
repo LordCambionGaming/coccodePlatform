@@ -5,7 +5,7 @@
   "height": 720,
   "objects": [
     {
-      "id": "hub_spawn",
+      "id": "player_spawn",
       "type": "anchor",
       "scope": "world",
       "asset": "",
