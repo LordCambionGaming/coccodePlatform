@@ -1,0 +1,39 @@
+#pragma once
+#include "Scene.h"
+#include "Draw.h"
+#include <string>
+#include <vector>
+
+namespace lordcambion { class HubScene; }
+
+// Hub RPG: il pollaio-villaggio visto dall'alto.
+// Coccode cammina in 4 direzioni, parla con le galline (indizi per i
+// catene logiche dei livelli) e dal cancello a destra va alla mappa mondo.
+class lordcambion::HubScene : public Scene
+{
+private:
+    struct Npc { float x, y; int dir; std::string sheet; int frameSize; std::string name; std::vector<std::string> lines; float homeX = 0, homeY = 0, phase = 0; };
+    float _px = 300, _py = 460;    // posizione Coccode (pixel logici)
+    int _dir = 1;
+    float _walk = 0;
+    bool _moving = false;
+    bool _animal = false;    // forma pollo normale (tasto T)
+    int _talkNpc = -1;             // NPC con dialogo aperto, -1 nessuno
+    std::vector<Npc> _npcs;
+    float _time = 0;
+    bool _collidersVisible = false; // tasto C, come nel livello
+    // Cane utile: gironzola, abbaia e segue Coccode vero,
+    // ignora la forma pollo. Gatto e anatra si muovono piano.
+    float _dogX = 1060, _dogY = 560, _dogTx = 980, _dogTy = 540;
+    int _dogDir = -1;
+    bool _dogBarking = false;
+    float _catX = 430, _catY = 580, _duckX = 660, _duckY = 430;
+    int _catDir = 1, _duckDir = -1;
+    std::string _dogLine;
+
+public:
+    HubScene();
+    virtual void update(float dt) override;
+    virtual void render() override;
+    virtual void event(SDL_Event& evt) override;
+};

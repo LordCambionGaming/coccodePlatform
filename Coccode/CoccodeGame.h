@@ -1,0 +1,42 @@
+#pragma once
+#include "Game.h"
+#include <string>
+#include <vector>
+
+namespace lordcambion { class CoccodeGame; }
+
+// Un livello sulla mappa mondo. Per ora i livelli sono generati da
+// PlatformLevelScene con parametri diversi; in seguito diventeranno dati.
+struct LevelDef
+{
+    std::string name;
+    std::string world;
+    std::string chain; // catena logica del livello: trova -> abbina -> usa
+    float length;      // lunghezza livello in metri Box2D
+};
+
+// Stato di avanzamento condiviso tra hub, mappa e livelli.
+// TODO: salvataggio su file (JSON) quando la struttura si stabilizza.
+struct Progress
+{
+    int unlocked = 1;              // quanti livelli sono sbloccati
+    int eggs = 0;                  // uova d'oro recuperate
+    bool completed[16] = {};
+};
+
+// Gioco Coccode: hub RPG (pollaio) -> mappa mondo -> livelli platform.
+// Usa lo scene stack di lordcambioncore: ogni schermata e' una Scene,
+// i minigiochi si aprono sopra il livello e lo bloccano (blocking).
+class lordcambion::CoccodeGame : public Game
+{
+public:
+    CoccodeGame();
+    virtual void init() override;
+
+    Progress progress;
+    int sfxVolume = 70; // solo effetti, nessuna musica
+    bool muted = false;
+    std::vector<LevelDef> levels;
+
+    static CoccodeGame* game() { return static_cast<CoccodeGame*>(Game::instance()); }
+};
