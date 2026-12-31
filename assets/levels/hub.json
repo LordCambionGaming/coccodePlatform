@@ -414,7 +414,8 @@
       "width": 40,
       "height": 40,
       "depth": 409,
-      "condition": "egg_one"
+      "condition": "egg_one",
+      "endTime": 9.9
     },
     {
       "id": "egg_two",
@@ -426,7 +427,8 @@
       "width": 40,
       "height": 40,
       "depth": 409,
-      "condition": "egg_two"
+      "condition": "egg_two",
+      "endTime": 9
     },
     {
       "id": "prop_well",
@@ -2060,7 +2062,8 @@
       "scope": "intro",
       "asset": "",
       "range": 240,
-      "speed": 4.5
+      "speed": 4.5,
+      "endTime": 17
     },
     {
       "id": "hub_fog_gradient",
