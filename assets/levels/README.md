@@ -24,9 +24,10 @@ Ogni elemento dell'array `objects` possiede un `id` stabile e un `type`. Le prop
 - `animation`, `behavior`, `speed`, `range`, `phase`, `direction`: comportamento e animazione.
 - `interaction`, `interactionX`, `interactionY`, `label`, `dialogueTitle`, `dialogueLine1`, `dialogueLine2`, `dialogueAltLine1`, `dialogueAltLine2`, `clueLine1`, `clueLine2`: hotspot, dialoghi e indizi configurabili.
 - `condition`: condizione di visualizzazione, ad esempio un premio non ancora raccolto.
-- `repeatX`, `spacing`: istanze ripetute.
+- Gli elementi UI usano `scope` separati (`world_ui`, `puzzle_ui`); pulsanti, pannelli, testi, messaggi, coordinate e dimensioni sono istanze JSON come gli oggetti del mondo.
+- `repeatX`, `spacing`, `requiredHints`: istanze ripetute e visibilita' progressiva dei suggerimenti.
 
-I tipi gia' supportati comprendono sprite e immagini (`pix`, `art`, `fx`, `image`), personaggi (`animal`), elementi ambientali (`bird`, `parallax-layer`, `parallax-fx`, `gradient`, `rect`), geometrie (`platform`, `collision-box`, `bridge`, `bridge-support`, `fence`, `tile-strip`, `tile-grid`, `post`, `viewport`), interazioni (`hotspot`, `interaction`, `anchor`, `pickup`) e oggetti interni (`repeat-pix`, `line`).
+I tipi gia' supportati comprendono sprite e immagini (`pix`, `art`, `fx`, `image`), personaggi (`animal`), elementi ambientali (`bird`, `parallax-layer`, `parallax-fx`, `gradient`, `rect`), geometrie (`platform`, `collision-box`, `bridge`, `bridge-support`, `fence`, `tile-strip`, `tile-grid`, `post`, `viewport`), interazioni (`hotspot`, `interaction`, `anchor`, `pickup`) e interfaccia (`ui-button`, `ui-panel`, `ui-text`, `ui-message`) e oggetti interni (`repeat-pix`, `line`).
 
 Un solo `LevelData::load` carica sia i livelli a griglia sia quelli a profilo terreno. Il loader comune valida gli oggetti e li rende disponibili sia a `PlatformLevelScene` sia a `PorcileScene`. Il JSON definisce istanze e parametri; il C++ mantiene i sistemi che le disegnano, simulano o fanno interagire.
 
