@@ -180,6 +180,8 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.triggerWidth = numberField(entry, "triggerWidth", 0.0f, false);
         object.triggerOffsetY = numberField(entry, "triggerOffsetY", 0.0f, false);
         object.exitOffsetY = numberField(entry, "exitOffsetY", 0.0f, false);
+        object.trackHeight = numberField(entry, "trackHeight", 0.0f, false);
+        object.trackOffsetY = numberField(entry, "trackOffsetY", 0.0f, false);
         object.zoomMin = numberField(entry, "zoomMin", 0.0f, false);
         object.zoomMax = numberField(entry, "zoomMax", 0.0f, false);
         object.zoomStep = numberField(entry, "zoomStep", 0.0f, false);
