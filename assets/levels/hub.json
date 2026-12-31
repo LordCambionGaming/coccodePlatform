@@ -884,7 +884,9 @@
       "interactionRange": 105,
       "promptOffsetY": -34,
       "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
-      "dialogueHumanLine2": "Non capisci. Con T diventi pollo."
+      "dialogueHumanLine2": "Non capisci. Con T diventi pollo.",
+      "scale": 3,
+      "color": "#F6D365"
     },
     {
       "id": "npc_pina",
@@ -910,7 +912,9 @@
       "interactionRange": 105,
       "promptOffsetY": -34,
       "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
-      "dialogueHumanLine2": "Non capisci. Con T diventi pollo."
+      "dialogueHumanLine2": "Non capisci. Con T diventi pollo.",
+      "scale": 3,
+      "color": "#F6D365"
     },
     {
       "id": "npc_rooster",
@@ -936,7 +940,9 @@
       "interactionRange": 105,
       "promptOffsetY": -34,
       "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
-      "dialogueHumanLine2": "Non capisci. Con T diventi pollo."
+      "dialogueHumanLine2": "Non capisci. Con T diventi pollo.",
+      "scale": 3,
+      "color": "#F6D365"
     },
     {
       "id": "hub_bounds",
@@ -976,7 +982,9 @@
       "speedY": 135,
       "label": "BAU BAU!",
       "promptOffsetY": -112,
-      "dialogueTitle": "IL CANE"
+      "dialogueTitle": "IL CANE",
+      "scale": 2.4,
+      "color": "#F6D365"
     },
     {
       "id": "hub_cat",
