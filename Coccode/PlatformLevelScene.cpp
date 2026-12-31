@@ -2423,11 +2423,31 @@ void PlatformLevelScene::render()
     {
         renderHouseInterior(r);
         if (_paperOpen)
-        {
-            draw::rect(r, 0, 0, 1280, 720, Col{ 24, 20, 18, 165 });
-            blit(r, cachedSprite("paper"), 240, 120, 800, 400);
-            textCenter(r, 640, 590, "E", YELLOW, 2.4f);
-        }
+            for (const auto& object : _levelData.objects)
+            {
+                if (object.scope != "house_interior" || !object.visible) continue;
+                if (object.type == "ui-panel" && object.behavior == "paper-overlay")
+                {
+                    const char* hex = object.color.c_str();
+                    const unsigned long rgb = std::strtoul(
+                        object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                    draw::rect(r, object.x, object.y, object.width, object.height,
+                        Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                             Uint8(rgb & 255), Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f) });
+                }
+                else if (object.type == "ui-sprite" && object.behavior == "paper-image")
+                    blit(r, cachedSprite(object.asset.c_str()), object.x, object.y,
+                         object.width, object.height);
+                else if (object.type == "ui-text" && object.behavior == "paper-continue")
+                {
+                    const char* hex = object.color.c_str();
+                    const unsigned long rgb = std::strtoul(
+                        object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                    textCenter(r, object.x, object.y, object.label,
+                        Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                             Uint8(rgb & 255), 255 }, object.scale);
+                }
+            }
         renderDialogue(r);
         _pause.render(r);
         return;
