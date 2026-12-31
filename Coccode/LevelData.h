@@ -20,6 +20,9 @@ struct LevelData
     std::array<float, 4> penViewport{}; // x, y, width, height dal JSON
     bool hasPenViewport = false;
     std::string penFenceAsset;
+    float penFenceSpacing = 32.0f;
+    float penFenceThickness = 12.0f;
+    float penFenceOffsetY = 6.0f;
     LevelTerrainStyle terrainStyle;
 
     static LevelData load(const std::string& path);
