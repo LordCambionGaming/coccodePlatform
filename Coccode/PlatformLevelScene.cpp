@@ -2099,10 +2099,11 @@ void PlatformLevelScene::update(float dt)
         toast("SPLASH! SALTA PER ATTRAVERSARE");
         return;
     }
-    if (_gateUnlocked && !_eggCollected &&
-        std::fabs(pos.x - _levelData.eggX) < 0.55f &&
+    const LevelObjectData* rewardEgg = findObject("village_egg");
+    if (rewardEgg && _gateUnlocked && !_eggCollected &&
+        std::fabs(pos.x - rewardEgg->x) < 0.55f &&
         std::fabs((pos.y - formSpec(_animal).halfH) -
-                  (_levelData.eggY - 0.25f)) < 0.85f)
+                  (rewardEgg->y - 0.25f)) < 0.85f)
     {
         _eggCollected = true;
         toast("HAI L'UOVO! TORNA AL POLLAIO");
