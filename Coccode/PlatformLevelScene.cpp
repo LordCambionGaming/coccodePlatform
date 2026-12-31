@@ -1,6 +1,7 @@
 #include <SDL_image.h>
 #include <map>
 #include "PlatformLevelScene.h"
+#include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
 #include "DebugMacros.h"
@@ -1875,17 +1876,11 @@ void PlatformLevelScene::update(float dt)
     }
 
     const Uint8* k = SDL_GetKeyboardState(nullptr);
-
-    // In camera manuale le frecce muovono la camera, quindi il
-    // player si muove solo con A/D e salta con Spazio/W.
-    _moveInput = 0.0f;
-    if (k[SDL_SCANCODE_A] || (!_cameraManual && k[SDL_SCANCODE_LEFT]))
-        _moveInput -= 1.0f;
-    if (k[SDL_SCANCODE_D] || (!_cameraManual && k[SDL_SCANCODE_RIGHT]))
-        _moveInput += 1.0f;
-    _jumpHeld = k[SDL_SCANCODE_SPACE] || k[SDL_SCANCODE_W] ||
-                (!_cameraManual && k[SDL_SCANCODE_UP]);
-    _jumpPressed = _jumpHeld && !_jumpWasHeld;
+    const PlatformInput controls =
+        PlatformController::read(_cameraManual, _jumpWasHeld);
+    _moveInput = controls.move;
+    _jumpHeld = controls.jumpHeld;
+    _jumpPressed = controls.jumpPressed;
     _jumpWasHeld = _jumpHeld;
 
     b2Vec2 pos = b2Body_GetPosition(_player);
