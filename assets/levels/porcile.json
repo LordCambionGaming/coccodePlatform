@@ -1314,5 +1314,17 @@
       "condition": "solved",
       "depth": 9
     }
-  ]
+  ],
+  "terrainStyle": {
+    "soil": "terra",
+    "deepSoil": "terra_fonda",
+    "base": "strato",
+    "flatSurfaceA": "art/porcile/erba",
+    "flatSurfaceB": "art/porcile/erba2",
+    "slopeSurface": "art/porcile/erba_salita",
+    "deepSoilY": 660,
+    "soilOffset": 44,
+    "baseY": 672,
+    "surfaceOffset": 20
+  }
 }
