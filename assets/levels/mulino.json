@@ -7859,7 +7859,11 @@
       "y": 2,
       "height": 42,
       "label": "CARTELLO",
-      "depth": 0
+      "depth": 0,
+      "stateIndex": 0,
+      "dialogueLine1": "UOVA CONTATE OGNI SERA.",
+      "dialogueLine2": "Il guardiano del pollaio non si fida di nessuno.",
+      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!"
     },
     {
       "id": "hotspot_chicken",
@@ -7869,7 +7873,11 @@
       "y": 2.5,
       "height": 38,
       "label": "NONNA CHIOCCIA",
-      "depth": 0
+      "depth": 0,
+      "dialogueLine1": "COCCODE! COCCO-COCCODE!",
+      "dialogueLine2": "Non capisci. Con T diventi pollo.",
+      "dialogueAltLine1": "Il mulino ha quattro solchi vuoti.",
+      "dialogueAltLine2": "Cerca ponte, anatra, casa e cartello."
     },
     {
       "id": "hotspot_house_window",
@@ -7879,7 +7887,11 @@
       "y": 3,
       "height": 56,
       "label": "FINESTRA DELLA CASA",
-      "depth": 0
+      "depth": 0,
+      "stateIndex": 1,
+      "dialogueLine1": "Dalla finestra si vede il tavolo di casa.",
+      "dialogueLine2": "Qualcosa di rosso spunta dal foglio.",
+      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!"
     },
     {
       "id": "hotspot_bridge",
@@ -7889,7 +7901,11 @@
       "y": 2.5,
       "height": 14,
       "label": "PONTE",
-      "depth": 0
+      "depth": 0,
+      "stateIndex": 2,
+      "dialogueLine1": "Sotto il ponte, impronte verso il mulino.",
+      "dialogueLine2": "Qualcuno e' passato di corsa sulle assi.",
+      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!"
     },
     {
       "id": "hotspot_duck",
@@ -7899,7 +7915,11 @@
       "y": 3,
       "height": 38,
       "label": "PINA L'ANATRA",
-      "depth": 0
+      "depth": 0,
+      "dialogueLine1": "QUA QUA! QUA-QUA QUA!",
+      "dialogueLine2": "Ha qualcosa nel becco. Con T la capisci.",
+      "dialogueAltLine1": "Ho trovato questo stecco. Tienilo!",
+      "dialogueAltLine2": "Pina ti da' un fiammifero."
     },
     {
       "id": "hotspot_mill",
@@ -7909,7 +7929,10 @@
       "y": 2.5,
       "height": 64,
       "label": "MULINO",
-      "depth": 0
+      "depth": 0,
+      "dialogueLine1": "Una serratura con un uovo inciso.",
+      "dialogueLine2": "Premi E per guardarla da vicino.",
+      "dialogueKeyLine2": "Hai la chiave. Usala sul cancello."
     },
     {
       "id": "hotspot_gate",
@@ -7919,7 +7942,14 @@
       "y": 2.5,
       "height": 82,
       "label": "CANCELLO",
-      "depth": 0
+      "depth": 0,
+      "dialogueLine1": "Chiuso a chiave. Serve la chiave del mulino.",
+      "dialogueLine2": "La chiave e' nella serratura del mulino.",
+      "dialogueKeyLine2": "La chiave si gira solo da pollo. Premi T.",
+      "dialogueOpenLine1": "Il cancello e' aperto. L'uovo ti aspetta.",
+      "dialogueOpenLine2": "L'uovo ti aspetta oltre il cancello.",
+      "dialogueFoundLine1": "La chiave gira. Il cancello si apre.",
+      "dialogueFoundLine2": "L'uovo e' oltre il cancello."
     },
     {
       "id": "puzzle_station",
