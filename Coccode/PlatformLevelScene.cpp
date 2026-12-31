@@ -740,16 +740,6 @@ namespace
         textCenter(r, x + w / 2, y + h / 2 + textOffsetY, label, ink, textScale);
     }
 
-    // Piuma indizio: piuma verde petrolio, come la coda di
-    // Coccode. Si trova esaminando gli hotspot e si spende
-    // per i suggerimenti dell'enigma.
-    void featherIcon(SDL_Renderer* r, float cx, float cy, float s,
-                     bool full)
-    {
-        (void)full;
-        interiorSprite(r, 13, cx - s / 2, cy - s / 2, s, s);
-    }
-
     // Un fiammifero: bastoncino di legno chiaro, testa rossa.
     struct MatchSeg { float x1, y1, x2, y2; };
 
@@ -1736,7 +1726,8 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
                 text(r, object.x, object.y, object.label + std::to_string(_eggCollected ? 1 : 0),
                      colorFromHex(object.color), object.scale);
             else if (object.type == "ui-icon" && object.behavior == "feather-icon")
-                featherIcon(r, object.x, object.y, object.width, _piume > 0);
+                interiorSprite(r, object.stateIndex, object.x - object.width * 0.5f,
+                               object.y - object.height * 0.5f, object.width, object.height);
             else if (object.type == "ui-text" && object.behavior == "feather-count")
                 text(r, object.x, object.y, object.label + std::to_string(_piume),
                      colorFromHex(object.color), object.scale);
