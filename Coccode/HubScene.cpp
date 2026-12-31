@@ -163,14 +163,20 @@ void HubScene::update(float dt)
         if (_deliverStep == 0)
         {
             _deliverStep = 1;
-            _px = 700.0f; _py = 450.0f;
+            const auto start = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                [](const LevelObjectData& o) { return o.id == "delivery_start"; });
+            if (start == _levelData.objects.end()) throw std::runtime_error("delivery_start mancante");
+            _px = start->x; _py = start->y;
             _talkNpc = -1;
         }
         // Coccode torna da solo al nido fuori dal pollaio.
-        const float tx = _deliverStep == 1 ? 560.0f : 386.0f;
-        const float ty = _deliverStep == 1 ? 390.0f : 374.0f;
+        const char* targetId = _deliverStep == 1 ? "delivery_waypoint_1" : "delivery_waypoint_2";
+        const auto target = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [&](const LevelObjectData& o) { return o.id == targetId; });
+        if (target == _levelData.objects.end()) throw std::runtime_error(std::string(targetId) + " mancante");
+        const float tx = target->x, ty = target->y;
         const float dx = tx - _px, dy = ty - _py, dl = std::hypot(dx, dy);
-        const float step = 90.0f * dt;
+        const float step = (target->speed > 0.0f ? target->speed : 90.0f) * dt;
         _dir = dx > 0 ? 1 : -1;
         _moving = true;
         _walk += dt * 5.0f;
@@ -235,7 +241,9 @@ void HubScene::update(float dt)
             Game::instance()->pushScene(new PorcileScene());
         else
         {
-            _py = 590.0f;
+            const auto returnPoint = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                [](const LevelObjectData& o) { return o.id == "night_return"; });
+            if (returnPoint != _levelData.objects.end()) _py = returnPoint->y;
             _dogLine = "Di notte non si va da nessuna parte... (continua)";
             _talkNpc = 90;
         }
@@ -345,16 +353,19 @@ void HubScene::updateCutscene(float dt)
     if (_cut == 0)
     {
         _cut = 1; _line = 0; _talkNpc = -1; _animal = false;
-        _px = 900.0f; _py = 470.0f;
+        const auto start = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "cutscene_start"; });
+        if (start == _levelData.objects.end()) throw std::runtime_error("cutscene_start mancante");
+        _px = start->x; _py = start->y;
         _dogX = 600.0f; _dogY = 480.0f; _dogDir = -1;
         _dogBarking = _dogWalking = false;
     }
-    else if (_cut == 1 && walkTo(386.0f, 374.0f, dt))
+    else if (_cut == 1 && [&] { const auto point = std::find_if(_levelData.objects.begin(), _levelData.objects.end(), [](const LevelObjectData& o) { return o.id == "delivery_waypoint_2"; }); return point != _levelData.objects.end() && walkTo(point->x, point->y, dt); }())
     {
         CoccodeGame::game()->progress.eggs = 1;
         _cut = 2; _dir = -1;
     }
-    else if (_cut == 3 && walkTo(528.0f, 428.0f, dt))
+    else if (_cut == 3 && [&] { const auto point = std::find_if(_levelData.objects.begin(), _levelData.objects.end(), [](const LevelObjectData& o) { return o.id == "cutscene_talk"; }); return point != _levelData.objects.end() && walkTo(point->x, point->y, dt); }())
     {
         // Da pollo ci si capisce con gli animali.
         _cut = 4; _dir = 1; _animal = true;
@@ -474,32 +485,46 @@ void HubScene::event(SDL_Event& evt)
 // Il ladro: sempre e solo una sagoma, non si capisce chi sia.
 void HubScene::renderThief(SDL_Renderer* r)
 {
+    const LevelObjectData* thief = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.id == "hub_thief") { thief = &object; break; }
+    if (!thief) return;
     const float t = _introT;
-    if (t < 6.5f || t > 14.5f) return;
-    float x = 385.0f, y = 436.0f;
-    int frame;
+    const float start = thief->phase;
+    const float approachEnd = thief->targetY;
+    const float stealEnd = thief->interactionRange;
+    if (t < start || t > thief->endTime) return;
+
+    float x = thief->x, y = thief->y;
+    int frame = 0;
     bool right = false;
-    if (t < 8.0f) // arriva furtivo
+    if (t < approachEnd)
     {
-        x = 500.0f - (t - 6.5f) / 1.5f * 115.0f;
-        frame = int(t * 6.0f) % 4;
+        const float duration = std::max(0.001f, approachEnd - start);
+        x = thief->targetX - (t - start) / duration * thief->range;
+        frame = int(t * thief->frameRate) % 4;
     }
-    else if (t < 10.4f) // due uova nel sacco
+    else if (t < stealEnd)
+        frame = 4 + int((t - approachEnd) / 0.3f) % 3;
+    else
     {
-        frame = 4 + int((t - 8.0f) / 0.3f) % 3;
-    }
-    else // scappa col sacco
-    {
-        x = 385.0f + (t - 10.4f) * 230.0f;
-        y -= std::fabs(std::sin(t * 9.0f)) * 5.0f;
-        frame = 7 + int(t * 10.0f) % 4;
+        x = thief->x + (t - stealEnd) * thief->speed;
+        y -= std::fabs(std::sin(t * thief->speedY)) * thief->rangeY;
+        frame = 7 + int(t * thief->frameRateAlt) % 4;
         right = true;
     }
-    static SDL_Texture* sheet = nullptr;
-    if (!sheet) sheet = IMG_LoadTexture(r, "assets/art/ladro.png");
-    const SDL_Rect src{ frame * 40, 0, 40, 36 };
-    const SDL_Rect dst{ int(x) - 60, int(y) - 108, 120, 108 };
-    SDL_RenderCopyEx(r, sheet, &src, &dst, 0.0, nullptr, right ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL);
+
+    static std::map<std::string, SDL_Texture*> textures;
+    auto& sheet = textures[thief->asset];
+    if (!sheet)
+        sheet = IMG_LoadTexture(r, ("assets/art/" + thief->asset + ".png").c_str());
+    if (!sheet) return;
+    const int fw = thief->frameSize, fh = thief->frameHeight;
+    const SDL_Rect src{ frame * fw, 0, fw, fh };
+    const SDL_Rect dst{ int(x - thief->width * 0.5f), int(y - thief->height),
+                        int(thief->width), int(thief->height) };
+    SDL_RenderCopyEx(r, sheet, &src, &dst, 0.0, nullptr,
+                     right ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL);
 }
 
 // Cielo notturno fermo sullo schermo: luna dipinta, stelle che
@@ -872,9 +897,18 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             coccode_actor::drawCoccode(r, _px, _py + 52, coccode_actor::HUB_COCCODE_H, actor,
                                        coccode_actor::HUB_POLLO_H);
         } });
-    const float thiefX = !intro || _introT < 6.5f || _introT > 14.5f ? -999.0f
-                       : _introT < 8.0f ? 500.0f - (_introT - 6.5f) / 1.5f * 115.0f
-                       : _introT < 10.4f ? 385.0f : 385.0f + (_introT - 10.4f) * 230.0f;
+    float thiefX = -999.0f;
+    for (const auto& thief : _levelData.objects)
+        if (thief.id == "hub_thief")
+        {
+            if (_introT >= thief.phase && _introT <= thief.endTime)
+                thiefX = _introT < thief.targetY
+                    ? thief.targetX - (_introT - thief.phase) /
+                        std::max(0.001f, thief.targetY - thief.phase) * thief.range
+                    : _introT < thief.interactionRange ? thief.x
+                    : thief.x + (_introT - thief.interactionRange) * thief.speed;
+            break;
+        }
     order.push_back({ 436.0f, [&] { renderThief(r); } });
     std::stable_sort(order.begin(), order.end(),
                      [](const auto& a, const auto& b) { return a.first < b.first; });
