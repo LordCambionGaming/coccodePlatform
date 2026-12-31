@@ -1,0 +1,127 @@
+{
+  "formatVersion": 1,
+  "id": "hub",
+  "width": 1280,
+  "height": 720,
+  "objects": [
+    {
+      "id": "hub_spawn",
+      "type": "anchor",
+      "scope": "world",
+      "asset": "",
+      "x": 300,
+      "y": 460
+    },
+    {
+      "id": "hub_gate",
+      "type": "gate",
+      "scope": "world",
+      "asset": "cancelletto",
+      "x": 1085,
+      "y": 608,
+      "width": 89,
+      "height": 92,
+      "interactionRange": 130
+    },
+    {
+      "id": "hub_gate_collision",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 1085,
+      "y": 656,
+      "width": 89,
+      "height": 44
+    },
+    {
+      "id": "collider_pollaio",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 76,
+      "y": 300,
+      "width": 304,
+      "height": 104
+    },
+    {
+      "id": "collider_tree_left",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 486,
+      "y": 300,
+      "width": 18,
+      "height": 106
+    },
+    {
+      "id": "collider_tree_right",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 1036,
+      "y": 300,
+      "width": 18,
+      "height": 106
+    },
+    {
+      "id": "collider_well",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 824,
+      "y": 340,
+      "width": 64,
+      "height": 62
+    },
+    {
+      "id": "collider_crate",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 605,
+      "y": 586,
+      "width": 56,
+      "height": 55
+    },
+    {
+      "id": "collider_barrel",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 674,
+      "y": 588,
+      "width": 36,
+      "height": 49
+    },
+    {
+      "id": "collider_trough",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 256,
+      "y": 578,
+      "width": 84,
+      "height": 28
+    },
+    {
+      "id": "collider_fence_left",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 0,
+      "y": 656,
+      "width": 1085,
+      "height": 44
+    },
+    {
+      "id": "collider_fence_right",
+      "type": "collision-box",
+      "scope": "world",
+      "asset": "",
+      "x": 1174,
+      "y": 656,
+      "width": 106,
+      "height": 44
+    }
+  ]
+}
