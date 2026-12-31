@@ -9539,6 +9539,16 @@
       "zoomMin": 0.45,
       "zoomMax": 2.5,
       "zoomStep": 1.12
+    },
+    {
+      "id": "mulino_world_bounds",
+      "type": "anchor",
+      "scope": "world",
+      "asset": "",
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 8
     }
   ],
   "terrainStyle": {
