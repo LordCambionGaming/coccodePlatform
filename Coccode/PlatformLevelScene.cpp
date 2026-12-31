@@ -2109,9 +2109,16 @@ void PlatformLevelScene::update(float dt)
         toast("CHECKPOINT");
         LOG_INFO(false, "Checkpoint casa attivato x=", pos.x);
     }
-    if (pos.x > 23.0f && pos.x < 24.5f && pos.y - formSpec(_animal).halfH < 1.85f)
+    const LevelObjectData* waterChannel = findObject("water_channel");
+    if (waterChannel &&
+        pos.x > waterChannel->x + waterChannel->width - 1.5f &&
+        pos.x < waterChannel->x + waterChannel->width &&
+        pos.y - formSpec(_animal).halfH < waterChannel->y - 0.35f)
     {
-        b2Body_SetTransform(_player, { 22.3f, 2.5f + formSpec(_animal).halfH }, b2Body_GetRotation(_player));
+        b2Body_SetTransform(_player,
+            { waterChannel->x + waterChannel->width * 0.5f,
+              waterChannel->y + 0.3f + formSpec(_animal).halfH },
+            b2Body_GetRotation(_player));
         b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
         toast("SPLASH! SALTA PER ATTRAVERSARE");
         return;
