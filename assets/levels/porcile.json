@@ -2,8 +2,6 @@
   "formatVersion": 1,
   "id": "porcile",
   "length": 3392,
-  "spawnX": 90,
-  "spawnFeetY": 560,
   "ground": [
     [
       0,
@@ -1830,6 +1828,15 @@
       "width": 620,
       "height": 620,
       "depth": -20
+    },
+    {
+      "id": "player_spawn",
+      "type": "anchor",
+      "scope": "world",
+      "asset": "",
+      "x": 90,
+      "y": 560,
+      "depth": 0
     }
   ],
   "terrainStyle": {
