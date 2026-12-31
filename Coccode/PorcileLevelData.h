@@ -12,6 +12,7 @@ struct LevelObjectData
     std::string asset;
     std::string animation;
     std::string interaction;
+    std::string behavior;
     float x = 0.0f;
     float y = 0.0f;
     float width = 0.0f;
@@ -19,6 +20,8 @@ struct LevelObjectData
     float scale = 1.0f;
     float rotation = 0.0f;
     float depth = 0.0f;
+    float range = 0.0f;
+    float phase = 0.0f;
     int direction = 1;
     bool visible = true;
     bool flipX = false;
