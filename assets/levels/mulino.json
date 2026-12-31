@@ -7303,6 +7303,27 @@
       "scale": 2,
       "condition": "gate_locked",
       "depth": 8
+    },
+    {
+      "id": "egg_nest",
+      "type": "pix",
+      "asset": "fieno",
+      "x": 30.75,
+      "y": 0,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 7
+    },
+    {
+      "id": "village_egg",
+      "type": "egg",
+      "asset": "egg",
+      "x": 30.75,
+      "y": 2.75,
+      "width": 22,
+      "height": 29,
+      "condition": "not_collected",
+      "depth": 8
     }
   ]
 }
