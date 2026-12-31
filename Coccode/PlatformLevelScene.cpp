@@ -682,17 +682,22 @@ namespace
     // Bottone nostro: legno, ottone e colori del villaggio.
     void puzzleButton(SDL_Renderer* r, float x, float y, float w, float h,
                       const std::string& label, Col fill, Col ink,
+                      float radius, float textScale, float textOffsetY,
+                      float shadowOffsetX, float shadowOffsetY,
+                      float borderWidth, float innerInset, float innerBorderWidth,
                       bool hover = false)
     {
         if (hover)
             fill = mix(fill, WHITE, 0.22f);
-        roundedRect(r, x + 3, y + 4, w, h, 12, Col{ 90, 62, 34, 130 });
-        roundedRect(r, x, y, w, h, 12, fill);
+        roundedRect(r, x + shadowOffsetX, y + shadowOffsetY, w, h,
+                    radius, Col{ 90, 62, 34, 130 });
+        roundedRect(r, x, y, w, h, radius, fill);
         rectOutline(r, x, y, w, h, hover ? YELLOW : DBROWN,
-                    hover ? 5 : 3);
-        rectOutline(r, x + 5, y + 5, w - 10, h - 10,
-                    Col{ 255, 240, 205, 170 }, 2);
-        textCenter(r, x + w / 2, y + h / 2 - 8, label, ink, 2.0f);
+                    hover ? borderWidth + 2.0f : borderWidth);
+        rectOutline(r, x + innerInset, y + innerInset,
+                    w - innerInset * 2.0f, h - innerInset * 2.0f,
+                    Col{ 255, 240, 205, 170 }, innerBorderWidth);
+        textCenter(r, x + w / 2, y + h / 2 + textOffsetY, label, ink, textScale);
     }
 
     // Piuma indizio: piuma verde petrolio, come la coda di
@@ -1818,7 +1823,10 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
                 object.stateIndex < _hintLevel[0] && !object.color3.empty()
                     ? colorFromHex(object.color3) : colorFromHex(object.color);
             puzzleButton(r, object.x, object.y, object.width, object.height,
-                         object.label, fill, colorFromHex(object.color2));
+                         object.label, fill, colorFromHex(object.color2),
+                         object.range, object.scale, object.promptHeight,
+                         object.offsetX, object.offsetY, object.thickness,
+                         object.spacing, object.phase);
         }
     for (const auto& object : _levelData.objects)
         if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
