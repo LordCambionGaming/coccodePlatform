@@ -112,13 +112,15 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
             npc.alternateLines = { object.dialogueAltLine1, object.dialogueAltLine2, object.dialogueAltLine3 };
             npc.humanLines = { object.dialogueHumanLine1, object.dialogueHumanLine2 };
             npc.phase = object.phase;
-            npc.range = object.range > 0.0f ? object.range : 34.0f;
-            npc.speed = object.speed > 0.0f ? object.speed : 0.45f;
-            npc.renderSize = object.height > 0.0f ? object.height : 78.0f;
-            npc.shadowSize = object.shadowSize > 0.0f ? object.shadowSize : 24.0f;
-            npc.feetOffset = object.offsetY > 0.0f ? object.offsetY : 44.0f;
-            npc.interactionRange = object.interactionRange > 0.0f ? object.interactionRange : 105.0f;
+            npc.range = object.range;
+            npc.speed = object.speed;
+            npc.renderSize = object.height;
+            npc.shadowSize = object.shadowSize;
+            npc.feetOffset = object.offsetY;
+            npc.interactionRange = object.interactionRange;
             npc.promptOffsetY = object.promptOffsetY;
+            npc.promptScale = object.scale;
+            npc.promptColor = object.color;
             _npcs.push_back(std::move(npc));
         }
 }
@@ -999,7 +1001,8 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             if (std::hypot(_px - n.x, _py - n.y) < n.interactionRange && _talkNpc < 0 &&
                 !CoccodeGame::game()->progress.delivering &&
                 std::hypot(_px - _dogX, _py + 50 - _dogY) > std::hypot(_px - n.x, _py - n.y))
-                textCenter(r, n.x, n.y + n.promptOffsetY, "E", YELLOW, 3);
+                textCenter(r, n.x, n.y + n.promptOffsetY, "E",
+                           colorFromHex(n.promptColor), n.promptScale);
     for (const auto& object : _levelData.objects)
         if (object.scope == "world_front" && object.type == "sprite" && object.visible)
             spr(r, object.asset, object.x, object.y, object.width, object.height, object.flipX);
@@ -1023,7 +1026,7 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     }
     if (_dogBarking && dogData && !dogData->label.empty())
         textCenter(r, _dogX, _dogY + dogData->promptOffsetY,
-                   dogData->label, YELLOW, 2.4f);
+                   dogData->label, colorFromHex(dogData->color), dogData->scale);
     if (night)
     {
         SDL_SetRenderTarget(r, nullptr);
