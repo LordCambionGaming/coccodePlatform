@@ -172,6 +172,7 @@ private:
     void renderGround(SDL_Renderer* r, float scale);
     void renderPuzzleWorld(SDL_Renderer* r, float scale);
     void toast(const std::string& msg) { _toast = msg; _toastTime = 2.5f; }
+    void toastConfigured(const std::string& id);
 
 public:
     explicit PlatformLevelScene(int levelIndex);
