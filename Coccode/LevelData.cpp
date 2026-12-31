@@ -157,6 +157,7 @@ LevelData LevelData::load(const std::string& path)
     const std::string json((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 
     LevelData data;
+    data.id = stringValue(json, "id");
     const bool hasTileGrid = hasKey(json, "layers");
     if (hasTileGrid)
     {
