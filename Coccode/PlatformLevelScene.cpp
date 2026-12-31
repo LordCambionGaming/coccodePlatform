@@ -1311,11 +1311,26 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
 
     actor.animal = _animal;
     coccode_actor::drawCoccode(r, _houseX, _houseFeetY, 96.0f, actor, 64.0f);
-    const float f = 1.0f + 0.04f * std::sin(_time * 7.0f) + 0.03f * std::sin(_time * 13.0f);
-    lighting(r, { { houseObjectX("house_fireplace", 950.0f), FLOOR_Y - 40, 430 * f, 255, 160, 80 },
-                  { houseObjectX("house_fireplace", 950.0f), FLOOR_Y - 30, 140 * f, 255, 190, 100 },
-                  { lampObject ? lampObject->x + sway : 780.0f, lampObject ? lampObject->y + 10.0f : FLOOR_Y - 250.0f, 330, 255, 214, 150 },
-                  { houseObjectX("house_window", 470.0f), FLOOR_Y - 140, 230, 120, 170, 255 } });
+    std::vector<Light> interiorLights;
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "house_interior" || object.type != "light" || !object.visible)
+            continue;
+        const LevelObjectData* parent = object.parent.empty()
+            ? nullptr : findObject(object.parent);
+        const float x = (parent ? parent->x : 0.0f) + object.x;
+        const float y = (parent ? parent->y : 0.0f) + object.y;
+        float radius = object.width;
+        if (object.behavior == "flicker")
+            radius *= 1.0f + std::sin(_time * object.speed) * object.range;
+        const char* hex = object.color.c_str();
+        const unsigned long rgb = std::strtoul(
+            object.color.size() && object.color[0] == '#' ? hex + 1 : hex,
+            nullptr, 16);
+        interiorLights.push_back({ x, y, radius,
+            Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255), Uint8(rgb & 255) });
+    }
+    lighting(r, interiorLights);
 
     const char* promptObjects[] = {
         "house_door", "house_window", "house_table", "house_fireplace"
