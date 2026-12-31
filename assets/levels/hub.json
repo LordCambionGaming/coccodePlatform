@@ -988,7 +988,10 @@
       "color": "#F6D365",
       "frameCount": 2,
       "frameRate": 1.2,
-      "frameHeight": 32
+      "frameHeight": 32,
+      "patrolX": 880,
+      "patrolY": 500,
+      "dialogueExitLine": "Di notte non si va da nessuna parte... (continua)"
     },
     {
       "id": "hub_cat",
