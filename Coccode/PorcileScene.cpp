@@ -378,11 +378,12 @@ void PorcileScene::puzzleClick(float mx, float my)
     {
         const auto& p = _levelData.penPosts[i];
         float radius = 22.0f;
-        int postIndex = 0;
         for (const auto& post : _levelData.objects)
-            if (post.scope == "pen" && post.type == "post")
+            if (post.scope == "pen" && post.type == "post" &&
+                post.stateIndex == i)
             {
-                if (postIndex++ == i) { if (post.range > 0.0f) radius = post.range; break; }
+                if (post.range > 0.0f) radius = post.range;
+                break;
             }
         if (std::hypot(mx - penOriginX() - p[0], my - penOriginY() - p[1]) > radius) continue;
         if (_first < 0 || _first == i) _first = _first == i ? -1 : i;
@@ -697,18 +698,23 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
                   object.direction, _time, object.opacity, object.shadowOffsetX, object.shadowOffsetY,
                   object.shadowWidth, object.shadowHeight);
 
-    int postIndex = 0;
+    std::vector<const LevelObjectData*> orderedPosts;
     for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "post" && object.visible)
+            orderedPosts.push_back(&object);
+    std::stable_sort(orderedPosts.begin(), orderedPosts.end(),
+        [](const LevelObjectData* a, const LevelObjectData* b) {
+            return a->stateIndex < b->stateIndex;
+        });
+    for (std::size_t postIndex = 0; postIndex < orderedPosts.size(); ++postIndex)
     {
-        if (object.scope != "pen" || object.type != "post" || !object.visible)
-            continue;
+        const auto& object = *orderedPosts[postIndex];
         const float x = penOriginX() + object.x + object.offsetX;
         const float y = penOriginY() + object.y;
-        if (postIndex == _first && !object.selectedAsset.empty())
+        if (static_cast<int>(postIndex) == _first && !object.selectedAsset.empty())
             art(r, object.selectedAsset, x, y + object.selectedOffsetY, object.scale);
         art(r, object.asset, x, y + object.offsetY,
             object.scale, object.rotation, object.flipX);
-        ++postIndex;
     }
 
     for (const auto& object : _levelData.objects)
