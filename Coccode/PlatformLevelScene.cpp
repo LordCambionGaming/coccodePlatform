@@ -1410,47 +1410,57 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
     auto SX = [&](float wx) { return (wx - _camX) * scale + 640.0f; };
     auto SY = [&](float wy) { return 360.0f - (wy - _camY) * scale; };
 
-    // Animali del villaggio nella scena: si parla con loro,
-    // capiti solo in forma pollo.
-    // Impronte sprite appoggiate sulla superficie del ponte/
-    // sentiero, non fluttuanti in aria.
-    auto put = [&](const char* id, float wx) { pix(r, id, SX(wx), SY(groundY(wx)) + 2); };
-    put("casa", 11.0f);
-    put("mulino", 26.75f);
-    pix(r, "lucchetto", SX(26.75f), SY(2.85f));
-    put("cartello", 2.2f);    put("cartello", 5.9f);
-    put("bandiera", 9.0f);    put("barile", 14.75f);  put("cassa", 15.3f);
-    put("pozzo", 17.5f);      put("lampione", 16.2f);
-    // Cespugli solo su tratti piani (sulle pendenze restavano sospesi);
-    // frusciano quando Coccode li attraversa.
+    // Oggetti, abitanti e ambiente del livello provengono dal catalogo JSON.
     const b2Vec2 at = b2Body_GetPosition(_player);
     const float feet = at.y - formSpec(_animal).halfH;
     const bool moving = std::fabs(b2Body_GetLinearVelocity(_player).x) > 0.3f || _returning;
-    for (float bx : { 3.6f, 7.25f, 12.9f, 24.9f, 29.2f })
-    {
-        const bool crossed = moving && std::fabs(at.x - bx) < 0.55f &&
-                             std::fabs(feet - groundY(bx)) < 0.4f;
-        pix(r, "cespuglio", SX(bx) + (crossed ? coccode_actor::rustle(_time) : 0.0f),
-            SY(groundY(bx)) + 2);
-    }
-    for (float x : { 1.0f, 8.6f, 16.0f, 25.0f, 29.6f }) put("fiori", x);
-    // Ruota dietro l'acqua: la parte immersa si vede sotto il velo.
-    line(r, SX(23.75f), SY(2.75f), SX(25.7f), SY(2.75f), Col{ 82, 52, 30, 255 }, 8.0f);
-    pix(r, "ruota", SX(23.75f), SY(2.75f) + 61, 2, _time * 30.0f);
-    water(r, SX(20.0f), SY(2.2f), 4.5f * scale, 1.2f * scale, _time);
     const float npcH = 38.0f * _zoom;
-    // Nonna e Pina seguono il terreno e camminano solo se si muovono.
-    auto walker = [&](const char* kind, float home, float amp, float speed, float phase) {
-        const float s = std::sin(_time * speed + phase) * 1.8f;
-        const float wx = home + std::clamp(s, -1.0f, 1.0f) * amp;
-        const bool walking = std::fabs(s) < 1.0f;
-        shadowSprite(r, SX(wx), SY(groundY(wx)) + 2.0f * _zoom, 30.0f * _zoom);
-        coccode_actor::drawAnimal(r, std::string(kind) + (walking ? "_walk" : "_idle"),
-                                  SX(wx), SY(groundY(wx)), npcH,
-                                  std::cos(_time * speed + phase) >= 0 ? 1 : -1, _time, 0.875f);
-    };
-    walker("chicken", 6.6f, 0.3f, 0.55f, 0.0f);
-    walker("duck", 18.55f, 0.3f, 0.7f, 2.0f);
+    for (const auto& object : _levelData.objects)
+    {
+        if (!object.visible) continue;
+        if (object.condition == "gate_locked" && _gateOpenT >= 0.5f) continue;
+
+        if (object.type == "pix")
+        {
+            float x = SX(object.x);
+            float y = object.behavior == "grounded" ||
+                      object.behavior == "grounded-rustle"
+                ? SY(groundY(object.x)) + 2.0f
+                : SY(object.y);
+            if (object.behavior == "grounded-rustle" && moving &&
+                std::fabs(at.x - object.x) < 0.55f &&
+                std::fabs(feet - groundY(object.x)) < 0.4f)
+                x += coccode_actor::rustle(_time);
+            pix(r, object.asset, x, y,
+                std::max(1, static_cast<int>(std::round(object.scale))),
+                object.rotation);
+        }
+        else if (object.type == "animal" && object.behavior == "walker")
+        {
+            const float s = std::sin(_time * object.speed + object.phase) * 1.8f;
+            const float wx = object.x + std::clamp(s, -1.0f, 1.0f) * object.range;
+            const bool walking = std::fabs(s) < 1.0f;
+            shadowSprite(r, SX(wx), SY(groundY(wx)) + 2.0f * _zoom, 30.0f * _zoom);
+            coccode_actor::drawAnimal(r, object.asset + (walking ? "_walk" : "_idle"),
+                SX(wx), SY(groundY(wx)), object.width > 0.0f ? object.width * _zoom : npcH,
+                std::cos(_time * object.speed + object.phase) >= 0 ? 1 : -1,
+                _time, 0.875f);
+        }
+        else if (object.type == "water")
+        {
+            water(r, SX(object.x), SY(object.y),
+                  object.width * scale, object.height * scale, _time);
+        }
+        else if (object.type == "wheel")
+        {
+            line(r, SX(object.x), SY(object.y),
+                 SX(object.x + object.width), SY(object.y),
+                 Col{ 82, 52, 30, 255 }, 8.0f);
+            pix(r, object.asset, SX(object.x), SY(object.y) + 61.0f * _zoom,
+                std::max(1, static_cast<int>(std::round(object.scale))),
+                _time * object.speed);
+        }
+    }
 
     // Porta della casa: prompt piccolo solo davanti alla porta.
     if (nearHouseDoor() && !_returning)
