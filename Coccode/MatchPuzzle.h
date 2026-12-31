@@ -7,17 +7,13 @@
 // y verso l'alto, uovo in (0.5, 0.5).
 namespace match_puzzle
 {
-inline constexpr int START[4] = { 1, 4, 6, 10 };
-inline constexpr int SOLUTION_A[4] = { 2, 6, 10, 12 };
-inline constexpr int SOLUTION_B[4] = { 0, 4, 8, 10 };
-
 struct Puzzle
 {
     int phase = 0; // 0 da risolvere, 1 risolto
-    std::array<int, 4> startSlots{ START[0], START[1], START[2], START[3] };
-    std::array<int, 4> solutionA{ SOLUTION_A[0], SOLUTION_A[1], SOLUTION_A[2], SOLUTION_A[3] };
-    std::array<int, 4> solutionB{ SOLUTION_B[0], SOLUTION_B[1], SOLUTION_B[2], SOLUTION_B[3] };
-    int at[4] = { START[0], START[1], START[2], START[3] };
+    std::array<int, 4> startSlots{ 0, 0, 0, 0 };
+    std::array<int, 4> solutionA{ 0, 0, 0, 0 };
+    std::array<int, 4> solutionB{ 0, 0, 0, 0 };
+    int at[4] = { 0, 0, 0, 0 };
 
     void setStartSlots(const std::array<int, 4>& slots)
     {
