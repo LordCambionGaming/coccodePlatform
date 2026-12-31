@@ -47,6 +47,7 @@ struct LevelObjectData
     float shadowWidth = 0.56f, shadowHeight = 0.14f;
     float shadowOffsetX = -0.28f, shadowOffsetY = -0.07f;
     float targetX = 0.0f, targetY = 0.0f;
+    float exitOffsetX = 0.0f, exitWidth = 0.0f, exitY = 0.0f, exitNightY = 0.0f;
     float rangeY = 0.0f, speedY = 0.0f;
     float promptOffsetY = 0.0f;
     float feetOffset = 0.0f;
