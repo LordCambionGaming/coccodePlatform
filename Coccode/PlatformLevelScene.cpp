@@ -223,17 +223,6 @@ void PlatformLevelScene::addSolid(const Solid& solid)
 void PlatformLevelScene::buildLevel()
 {
     const float TILE = _levelData.tileMeters;
-    // Scene Object del livello: si vedono e basta. Muri e
-    // fondazione della casa stanno sul layer SCENE con
-    // collisioni 0, quindi per loro non nasce nessun corpo
-    // Box2D. Il tetto invece sta in TERRAIN con collisioni
-    // pendenza/piatto: e' Collidable e ci si cammina sopra.
-    _sceneObjects = {
-        { ObjectKind::SceneObject, "MURI E FONDAZIONE CASA" },
-        { ObjectKind::SceneObject, "ALBERI E DECORAZIONI" },
-        { ObjectKind::SceneObject, "CARTELLI" },
-    };
-
     // Dati dal JSON dell'editor: origine in alto a sinistra.
     // Solo le collisioni del layer terrain diventano Collidable,
     // tetto della casa compreso.
@@ -310,7 +299,6 @@ void PlatformLevelScene::buildLevel()
         solid.surfaceLeftY = top;
         solid.surfaceRightY = top;
         solid.collision = 1;
-        solid.kind = ObjectKind::Collidable;
         solid.label = "PIENO";
         for (int cx = run.x; cx < run.x + run.w; cx++)
         {
@@ -450,7 +438,6 @@ void PlatformLevelScene::buildLevel()
         wall.surfaceLeftY = 9.0f;
         wall.surfaceRightY = 9.0f;
         wall.collision = 1;
-        wall.kind = ObjectKind::Collidable;
         wall.label = "BORDO LIVELLO";
         addSolid(wall);
     }
