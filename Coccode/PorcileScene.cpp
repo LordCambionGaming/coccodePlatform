@@ -313,6 +313,15 @@ void PorcileScene::examine(int s)
 
 void PorcileScene::puzzleClick(float mx, float my)
 {
+    auto showMessage = [&](const char* id, const char* fallback) {
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-message" && object.id == id)
+            {
+                message(object.label);
+                return;
+            }
+        message(fallback);
+    };
     auto hitButton = [&](const char* id) {
         for (const auto& object : _levelData.objects)
             if (object.scope == "puzzle_ui" && object.type == "ui-button" && object.id == id)
@@ -324,16 +333,16 @@ void PorcileScene::puzzleClick(float mx, float my)
     if (hitButton("puzzle_hint"))
     {
         const int found = _feather[0] + _feather[1] + _feather[2];
-        if (_hints >= found) message("SERVE UN'ALTRA PIUMA INDIZIO");
+        if (_hints >= found) showMessage("puzzle_msg_need_hint", "SERVE UN'ALTRA PIUMA INDIZIO");
         else _hints++;
         return;
     }
     if (hitButton("puzzle_confirm"))
     {
-        static const char* text_[] = {
-            "", "SERVONO TUTTE E TRE LE STACCIONATE", "DUE MAIALI INSIEME: VOLANO MUSATE!",
-            "LA RANA GRACIDA OFFESA: VUOLE IL SUO VICINO",
-            "LA PECORA BELA: NON E' COL SUO AMICO", "IL CONIGLIO PESTA LA ZAMPA: E IL MIO POSTO?" };
+        static const char* messageIds[] = {
+            "", "puzzle_msg_missing_fences", "puzzle_msg_pigs_together",
+            "puzzle_msg_frog_wrong", "puzzle_msg_sheep_wrong", "puzzle_msg_rabbit_wrong"
+        };
         const pp::Result res = pp::check(_fences, _count, _levelData.penAnimals, _levelData.penPosts);
         if (res == pp::OK)
         {
@@ -342,19 +351,19 @@ void PorcileScene::puzzleClick(float mx, float my)
             say("SORA SETOLA", "Grunf! Ognuno a casa sua! Guarda cosa covava il coniglio...",
                 "Un UOVO del villaggio! Riportalo al pollaio.");
         }
-        else message(text_[res]);
+        else showMessage(messageIds[res], "ENIGMA NON RISOLTO");
         return;
     }
-    if (!_hammer) { message("SENZA MAZZUOLO LE STACCIONATE NON SI PIANTANO"); return; }
+    if (!_hammer) { showMessage("puzzle_msg_need_hammer", "SENZA MAZZUOLO LE STACCIONATE NON SI PIANTANO"); return; }
     for (int i = 0; i < static_cast<int>(_levelData.penPosts.size()); i++)
     {
         const auto& p = _levelData.penPosts[i];
         if (std::hypot(mx - penOriginX() - p[0], my - penOriginY() - p[1]) > 22) continue;
         if (_first < 0 || _first == i) _first = _first == i ? -1 : i;
-        else if (_count == 3) { message("HAI GIA' TRE STACCIONATE"); _first = -1; }
+        else if (_count == 3) { showMessage("puzzle_msg_three_fences", "HAI GIA' TRE STACCIONATE"); _first = -1; }
         else
         {
-            if (!pp::allowed({ _first, i }, _levelData.penAnimals, _levelData.penPosts)) message("DI LI' NON PASSA: STESSO LATO O BESTIA DI MEZZO");
+            if (!pp::allowed({ _first, i }, _levelData.penAnimals, _levelData.penPosts)) showMessage("puzzle_msg_invalid_fence", "DI LI' NON PASSA: STESSO LATO O BESTIA DI MEZZO");
             else { _fences[_count++] = { _first, i }; _msgTime = 0; }
             _first = -1;
         }
@@ -696,8 +705,14 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
             text(r, object.x, object.y, object.label, CREAM, 1.7f);
     if (_msgTime > 0)
     {
-        panel(r, "etichetta", 290, 320, 700, 56);
-        textCenter(r, 640, 340, _msg, CREAM, 1.8f);
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-panel" &&
+                object.id == "puzzle_message_panel" && object.visible)
+                panel(r, object.asset, object.x, object.y, object.width, object.height);
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
+                object.behavior == "runtime-message" && object.visible)
+                textCenter(r, object.x, object.y, _msg, CREAM, 1.8f);
     }
 }
 
