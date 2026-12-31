@@ -2235,6 +2235,82 @@
       "label": "E",
       "offsetY": -119,
       "behavior": "interaction-key"
+    },
+    {
+      "id": "scene_intro_dialogue",
+      "type": "dialogue",
+      "scope": "world",
+      "asset": "",
+      "dialogueTitle": "COCCODE",
+      "dialogueLine1": "Il porcile di Sora Setola... che parapiglia!",
+      "dialogueLine2": "Sara' meglio guardarsi in giro. E chiedere."
+    },
+    {
+      "id": "puzzle_solved_dialogue",
+      "type": "dialogue",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "dialogueTitle": "SORA SETOLA",
+      "dialogueLine1": "Grunf! Ognuno a casa sua! Guarda cosa covava il coniglio...",
+      "dialogueLine2": "Un UOVO del villaggio! Riportalo al pollaio."
+    },
+    {
+      "id": "dialogue_panel",
+      "type": "ui-panel",
+      "scope": "world_ui",
+      "asset": "pannello",
+      "x": 190,
+      "y": 520,
+      "width": 900,
+      "height": 170,
+      "behavior": "dialogue-panel"
+    },
+    {
+      "id": "dialogue_title",
+      "type": "ui-text",
+      "scope": "world_ui",
+      "asset": "",
+      "x": 230,
+      "y": 542,
+      "behavior": "dialogue-title"
+    },
+    {
+      "id": "dialogue_line1",
+      "type": "ui-text",
+      "scope": "world_ui",
+      "asset": "",
+      "x": 230,
+      "y": 592,
+      "behavior": "dialogue-line1"
+    },
+    {
+      "id": "dialogue_line2",
+      "type": "ui-text",
+      "scope": "world_ui",
+      "asset": "",
+      "x": 230,
+      "y": 626,
+      "behavior": "dialogue-line2"
+    },
+    {
+      "id": "dialogue_advance",
+      "type": "ui-text",
+      "scope": "world_ui",
+      "asset": "",
+      "x": 930,
+      "y": 660,
+      "label": "E AVANTI",
+      "behavior": "dialogue-advance"
+    },
+    {
+      "id": "world_end_message",
+      "type": "ui-text",
+      "scope": "world_ui",
+      "asset": "",
+      "x": 640,
+      "y": 340,
+      "label": "UN ALTRO UOVO! SI TORNA AL POLLAIO...",
+      "behavior": "end-message"
     }
   ],
   "terrainStyle": {
