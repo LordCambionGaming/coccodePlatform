@@ -26,4 +26,5 @@ struct LevelData
     LevelTerrainStyle terrainStyle;
 
     static LevelData load(const std::string& path);
+    void updateObjects(float deltaSeconds);
 };
