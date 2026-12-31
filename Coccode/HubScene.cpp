@@ -73,8 +73,13 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
     _levelData(LevelData::load("assets/levels/hub.json"))
 {
     setBlocking(true);
+    const auto spawn = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "player_spawn"; });
+    if (spawn == _levelData.objects.end())
+        throw std::runtime_error("player_spawn mancante nel JSON");
     _px = _levelData.spawnX;
-    _py = _levelData.spawnFeetY - 52.0f;
+    _playerFeetOffset = spawn->feetOffset;
+    _py = _levelData.spawnFeetY - _playerFeetOffset;
     for (const auto& object : _levelData.objects)
     {
         if (object.id == "hub_dog")
@@ -212,7 +217,7 @@ void HubScene::update(float dt)
         const float len = std::hypot(vx, vy);
         const float nx = _px + vx / len * 190.0f * dt;
         const float ny = _py + vy / len * 190.0f * dt;
-        const float feet = _py + 52.0f;
+        const float feet = _py + _playerFeetOffset;
         const bool shut = _gate < 0.95f;
         const auto gateIt = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
             [](const LevelObjectData& o) { return o.id == "hub_gate_collision"; });
@@ -220,8 +225,8 @@ void HubScene::update(float dt)
             throw std::runtime_error("hub_gate_collision mancante nel JSON");
         if (!hits(nx, feet, _animal, _levelData.objects) &&
             !(shut && hitsGate(nx, feet, _animal, *gateIt))) _px = nx;
-        if (!hits(_px, ny + 52.0f, _animal, _levelData.objects) &&
-            !(shut && hitsGate(_px, ny + 52.0f, _animal, *gateIt))) _py = ny;
+        if (!hits(_px, ny + _playerFeetOffset, _animal, _levelData.objects) &&
+            !(shut && hitsGate(_px, ny + _playerFeetOffset, _animal, *gateIt))) _py = ny;
         if (vx != 0) _dir = vx > 0 ? 1 : -1;
         _walk += dt * 8.0f;
     }
@@ -271,7 +276,7 @@ void HubScene::update(float dt)
     if (progress.stage >= 2) return;
     // Cane: da Coccode vero abbaia e lo segue, fermandosi vicino;
     // da pollo lo ignora e gironzola con delle pause.
-    const float toPlayer = std::hypot(_px - _dogX, _py + 52 - _dogY);
+    const float toPlayer = std::hypot(_px - _dogX, _py + _playerFeetOffset - _dogY);
     const bool wasBarking = _dogBarking;
     _dogBarking = !_animal && toPlayer < (wasBarking ? 260.0f : 230.0f);
     const auto dogObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
@@ -281,7 +286,7 @@ void HubScene::update(float dt)
         ? dogObject->speed : 55.0f;
     if (_dogBarking)
     {
-        tx = _px; ty = _py + 52;
+        tx = _px; ty = _py + _playerFeetOffset;
         speed = dogObject != _levelData.objects.end() && dogObject->speedY > 0.0f
             ? dogObject->speedY : 135.0f;
         // Due soglie diverse: niente tremolio al limite.
@@ -325,7 +330,7 @@ void HubScene::update(float dt)
 void HubScene::updateGate(float dt)
 {
     const auto& progress = CoccodeGame::game()->progress;
-    const float feet = _py + 52.0f;
+    const float feet = _py + _playerFeetOffset;
     const auto gateIt = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
         [](const LevelObjectData& o) { return o.id == "hub_gate_collision"; });
     const auto gateObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
@@ -441,7 +446,7 @@ void HubScene::event(SDL_Event& evt)
     {
         // Parla con l'animale piu' vicino davanti a Coccode:
         // il cane non ruba piu' la priorita' agli NPC.
-        const float feet = _py + 52.0f;
+        const float feet = _py + _playerFeetOffset;
         int bestNpc = -1;
         float bestDist = 105.0f;
         const bool night = CoccodeGame::game()->progress.stage >= 2;
@@ -923,7 +928,7 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
         if (object.behavior == "rustle")
         {
             const bool crossed = _moving && std::fabs(_px - object.x) < object.interactionRange &&
-                _py + 52 > object.y - 36.0f && _py + 52 < object.y + 24.0f;
+                _py + _playerFeetOffset > object.y - 36.0f && _py + _playerFeetOffset < object.y + 24.0f;
             if (crossed || std::fabs(thiefX - object.x) < object.range)
                 x += coccode_actor::rustle(_time);
         }
@@ -1090,7 +1095,7 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
         // Hitbox vera di Coccode, attorno al corpo visibile.
         const float hw = _animal ? 14.0f : 17.0f;
         const float hh = 14.0f;
-        rectOutline(r, _px - hw, _py + 52 - hh, hw * 2, hh,
+        rectOutline(r, _px - hw, _py + _playerFeetOffset - hh, hw * 2, hh,
                     Col{ 0, 220, 255, 255 }, 5);
     }
     if (intro) return;
