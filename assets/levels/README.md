@@ -18,7 +18,7 @@ Le celle dei layer sono memorizzate in ordine riga-per-riga, dall'alto verso il 
 
 Ogni elemento dell'array `objects` possiede un `id` stabile e un `type`. Le proprieta' comuni comprendono:
 
-- `asset`, `x`, `y`: risorsa e posizione.
+- `asset`, `selectedAsset`, `x`, `y`: risorsa normale, eventuale risorsa di selezione e posizione.
 - `width`, `height`, `scale`, `rotation`, `flipX`: dimensioni e trasformazioni.
 - `depth`, `visible`, `scope`: ordine di disegno, visibilita' e scena di appartenenza.
 - `animation`, `behavior`, `speed`, `range`, `phase`, `direction`: comportamento e animazione.
