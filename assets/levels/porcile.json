@@ -510,7 +510,8 @@
       "interactionRange": 70,
       "interactionVerticalRange": 40,
       "stateIndex": 0,
-      "color": "#493426"
+      "color": "#493426",
+      "label": "???"
     },
     {
       "id": "clothesline",
@@ -530,7 +531,8 @@
       "interactionRange": 70,
       "interactionVerticalRange": 40,
       "stateIndex": 2,
-      "color": "#493426"
+      "color": "#493426",
+      "label": "???"
     },
     {
       "id": "puddle",
@@ -550,7 +552,8 @@
       "interactionRange": 70,
       "interactionVerticalRange": 40,
       "stateIndex": 3,
-      "color": "#493426"
+      "color": "#493426",
+      "label": "???"
     },
     {
       "id": "water_trough",
@@ -588,7 +591,8 @@
       "interactionRange": 70,
       "interactionVerticalRange": 40,
       "stateIndex": 4,
-      "color": "#493426"
+      "color": "#493426",
+      "label": "???"
     },
     {
       "id": "haystack",
@@ -1032,7 +1036,8 @@
       "color": "#493426",
       "scale": 1.8,
       "dialogueHumanLine1": "GRUNF! GRU-GRUNF!",
-      "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo."
+      "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
+      "label": "???"
     },
     {
       "id": "brunilde_interaction",
