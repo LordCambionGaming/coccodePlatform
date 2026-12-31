@@ -671,50 +671,69 @@ static void daySky(SDL_Renderer* r, float time, const std::vector<LevelObjectDat
 }
 
 // Nebbia che scorre piano: la stessa immagine ripetuta senza cuciture.
-static void fog(SDL_Renderer* r, float time, float speed, int y, int h, Uint8 alpha)
+static void fog(SDL_Renderer* r, float time, const LevelObjectData& layer, int down)
 {
-    static SDL_Texture* mist = nullptr;
+    static std::map<std::string, SDL_Texture*> textures;
+    auto& mist = textures[layer.asset];
     if (!mist)
     {
-        mist = IMG_LoadTexture(r, "assets/art/nebbia.png");
-        SDL_SetTextureScaleMode(mist, SDL_ScaleModeLinear); // morbida
+        mist = IMG_LoadTexture(r, ("assets/art/" + layer.asset + ".png").c_str());
+        if (mist) SDL_SetTextureScaleMode(mist, SDL_ScaleModeLinear);
     }
-    SDL_SetTextureAlphaMod(mist, alpha);
-    const float w = 1024.0f;
-    float x = std::fmod(time * speed, w);
+    if (!mist) return;
+    SDL_SetTextureAlphaMod(mist, Uint8(std::clamp(layer.opacity, 0.0f, 1.0f) * 255.0f));
+    const float w = layer.width > 0.0f ? layer.width : 1024.0f;
+    float x = std::fmod((time + layer.phase) * layer.speed, w);
     if (x > 0) x -= w;
     for (; x < 1280.0f; x += w)
     {
-        // Pixel interi: posizioni frazionarie lasciano una riga tra le copie.
-        const SDL_Rect d{ int(std::floor(x)), y, int(w), h };
-        SDL_RenderCopy(r, mist, nullptr, &d);
+        const SDL_Rect dst{ int(std::floor(x)), int(layer.y + down),
+                            int(w), int(layer.height) };
+        SDL_RenderCopy(r, mist, nullptr, &dst);
     }
+    SDL_SetTextureAlphaMod(mist, 255);
 }
 
-// Nebbia di terra: fitta verso l'orizzonte, il cielo resta libero e
-// il primo piano limpido. Sopra, pochi filamenti lentissimi.
-static void lowFog(SDL_Renderer* r, float time, int down)
+static void lowFog(SDL_Renderer* r, float time, int down,
+                  const std::vector<LevelObjectData>& objects)
 {
+    const LevelObjectData* gradient = nullptr;
+    for (const auto& object : objects)
+        if (object.type == "fog-gradient") { gradient = &object; break; }
+    if (!gradient) return;
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    const float peak = 372.0f + down;
-    for (int y = 180 + down; y < 640 + down && y < 720; y += 2)
+    const float peak = gradient->peakY + down;
+    const int step = std::max(1, int(gradient->thickness));
+    for (int y = int(gradient->startY + down); y < int(gradient->endY + down) && y < 720; y += step)
     {
-        const float d = (y - peak) / (y < peak ? 62.0f : 95.0f);
-        const float breath = 1.0f + 0.04f * std::sin(time * 0.5f);
-        SDL_SetRenderDrawColor(r, 112, 126, 164, Uint8(165.0f * breath * std::exp(-d * d)));
-        const SDL_Rect row{ 0, y, 1280, 2 };
+        const float sigma = y < peak ? gradient->sigmaTop : gradient->sigmaBottom;
+        const float d = (y - peak) / std::max(1.0f, sigma);
+        const float breath = 1.0f + gradient->breath * std::sin(time * gradient->speed);
+        Col color = Col{ 112, 126, 164, 255 };
+        const unsigned long rgb = std::strtoul(
+            gradient->color.size() && gradient->color[0] == '#'
+                ? gradient->color.c_str() + 1 : gradient->color.c_str(), nullptr, 16);
+        color.r = Uint8((rgb >> 16) & 255); color.g = Uint8((rgb >> 8) & 255);
+        color.b = Uint8(rgb & 255);
+        color.a = Uint8(std::clamp(gradient->opacity * breath *
+            std::exp(-d * d), 0.0f, 1.0f) * 255.0f);
+        const SDL_Rect row{ 0, y, 1280, step };
+        SDL_SetRenderDrawColor(r, color.r, color.g, color.b, color.a);
         SDL_RenderFillRect(r, &row);
     }
-    for (int y = 560 + down; y < 720; y += 2) // banco sul varco
+    for (int y = int(gradient->bankStartY + down); y < 720; y += step)
     {
-        const float d = (y - 668.0f - down) / 52.0f;
-        SDL_SetRenderDrawColor(r, 112, 126, 164, Uint8(125.0f * std::exp(-d * d)));
-        const SDL_Rect row{ 0, y, 1280, 2 };
+        const float d = (y - gradient->bankCenterY - down) /
+                        std::max(1.0f, gradient->bankSigma);
+        const Uint8 alpha = Uint8(std::clamp(gradient->bankOpacity *
+            std::exp(-d * d), 0.0f, 1.0f) * 255.0f);
+        const SDL_Rect row{ 0, y, 1280, step };
+        SDL_SetRenderDrawColor(r, 112, 126, 164, alpha);
         SDL_RenderFillRect(r, &row);
     }
-    fog(r, time + 30.0f, 6.0f, 600 + down, 130, 70);
-    fog(r, time, 7.0f, 290 + down, 130, 75);
-    fog(r, time + 90.0f, -5.0f, 350 + down, 160, 60);
+    for (const auto& layer : objects)
+        if (layer.scope == "fog" && layer.type == "fog-layer" && layer.visible)
+            fog(r, time, layer, down);
 }
 
 // Tre lettere che si alternano zZz / ZzZ salendo un poco.
@@ -980,7 +999,7 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
         SDL_SetRenderTarget(r, nullptr);
         const SDL_Rect where{ 0, down, 1280, 720 };
         SDL_RenderCopy(r, layer, nullptr, nullptr);
-        lowFog(r, _time, down);
+        lowFog(r, _time, down, _levelData.objects);
         // Le scritte sopra il mondo scendono insieme a lui soltanto
         // durante la cutscene; a down == 0 si conserva la viewport SDL.
         if (down != 0)
