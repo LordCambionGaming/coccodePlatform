@@ -2072,6 +2072,26 @@
       "speed": -5,
       "phase": 90,
       "opacity": 0.23529411764705882
+    },
+    {
+      "id": "hub_snore_nest",
+      "type": "effect",
+      "scope": "world_fx",
+      "asset": "",
+      "behavior": "snore",
+      "x": 228,
+      "y": 180
+    },
+    {
+      "id": "hub_snore_dog",
+      "type": "effect",
+      "scope": "world_fx",
+      "asset": "",
+      "behavior": "snore",
+      "parent": "hub_dog",
+      "offsetX": 30,
+      "offsetY": -50,
+      "phase": 0.4
     }
   ]
 }
