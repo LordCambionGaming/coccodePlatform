@@ -165,7 +165,7 @@ namespace
 
 PlatformLevelScene::PlatformLevelScene(int levelIndex)
     : Scene(RectF(0, 0, 1280, 720), Point(1, 1)), _levelIndex(levelIndex),
-      _levelData(LevelData::load("assets/levels/mulino.json"))
+      _levelData(LevelData::loadById("mulino"))
 {
     setBlocking(true);
     std::array<int, 4> puzzleStart{};
