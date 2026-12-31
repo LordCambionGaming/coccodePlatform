@@ -1,0 +1,182 @@
+#include "LevelObjectData.h"
+
+#include <cctype>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <stdexcept>
+#include <utility>
+
+namespace
+{
+    std::string readJson(const std::string& path)
+    {
+        std::ifstream file(path);
+        if (!file) throw std::runtime_error("Impossibile aprire il livello JSON: " + path);
+        return std::string((std::istreambuf_iterator<char>(file)),
+                           std::istreambuf_iterator<char>());
+    }
+
+    std::string fieldTail(const std::string& json, const std::string& key, bool required)
+    {
+        const std::string token = "\"" + key + "\"";
+        const auto pos = json.find(token);
+        if (pos == std::string::npos)
+        {
+            if (required) throw std::runtime_error("Level JSON: campo mancante: " + key);
+            return {};
+        }
+        const auto colon = json.find(':', pos + token.size());
+        if (colon == std::string::npos)
+            throw std::runtime_error("Level JSON: campo non valido: " + key);
+        return json.substr(colon + 1);
+    }
+
+    float numberField(const std::string& json, const std::string& key, float fallback, bool required)
+    {
+        const std::string tail = fieldTail(json, key, required);
+        if (tail.empty()) return fallback;
+        const char* p = tail.c_str();
+        while (*p && std::isspace(static_cast<unsigned char>(*p))) ++p;
+        char* end = nullptr;
+        const float value = std::strtof(p, &end);
+        if (end == p) throw std::runtime_error("Level JSON: numero non valido: " + key);
+        return value;
+    }
+
+    std::string stringField(const std::string& json, const std::string& key,
+                            const std::string& fallback = {})
+    {
+        const std::string tail = fieldTail(json, key, false);
+        if (tail.empty()) return fallback;
+        const auto first = tail.find('"');
+        if (first == std::string::npos) return fallback;
+        const auto last = tail.find('"', first + 1);
+        if (last == std::string::npos)
+            throw std::runtime_error("Level JSON: stringa non valida: " + key);
+        return tail.substr(first + 1, last - first - 1);
+    }
+
+    bool boolField(const std::string& json, const std::string& key, bool fallback)
+    {
+        const std::string tail = fieldTail(json, key, false);
+        if (tail.empty()) return fallback;
+        const auto p = tail.find_first_not_of(" \t\r\n");
+        if (p == std::string::npos) return fallback;
+        if (tail.compare(p, 4, "true") == 0) return true;
+        if (tail.compare(p, 5, "false") == 0) return false;
+        throw std::runtime_error("Level JSON: booleano non valido: " + key);
+    }
+
+    std::vector<std::string> objectEntries(const std::string& json)
+    {
+        const auto key = json.find("\"objects\"");
+        if (key == std::string::npos) return {};
+        const auto arrayStart = json.find('[', key);
+        if (arrayStart == std::string::npos)
+            throw std::runtime_error("Level JSON: array objects non valido");
+
+        std::vector<std::string> result;
+        int squareDepth = 1;
+        int objectDepth = 0;
+        bool inString = false;
+        bool escaped = false;
+        std::size_t objectStart = std::string::npos;
+
+        for (std::size_t i = arrayStart + 1; i < json.size(); ++i)
+        {
+            const char c = json[i];
+            if (inString)
+            {
+                if (escaped) escaped = false;
+                else if (c == '\\') escaped = true;
+                else if (c == '"') inString = false;
+                continue;
+            }
+            if (c == '"') { inString = true; continue; }
+            if (c == '[') ++squareDepth;
+            else if (c == ']')
+            {
+                if (--squareDepth == 0) break;
+            }
+            else if (c == '{')
+            {
+                if (objectDepth++ == 0) objectStart = i;
+            }
+            else if (c == '}' && objectDepth > 0)
+            {
+                if (--objectDepth == 0)
+                    result.push_back(json.substr(objectStart, i - objectStart + 1));
+            }
+        }
+        if (squareDepth != 0 || objectDepth != 0)
+            throw std::runtime_error("Level JSON: objects non chiusi");
+        return result;
+    }
+}
+
+std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
+{
+    const std::string json = readJson(path);
+    std::vector<LevelObjectData> objects;
+    for (const std::string& entry : objectEntries(json))
+    {
+        LevelObjectData object;
+        object.id = stringField(entry, "id");
+        object.type = stringField(entry, "type");
+        object.asset = stringField(entry, "asset");
+        object.animation = stringField(entry, "animation", "idle");
+        object.interaction = stringField(entry, "interaction");
+        object.behavior = stringField(entry, "behavior");
+        object.condition = stringField(entry, "condition");
+        object.color = stringField(entry, "color");
+        object.x = numberField(entry, "x", 0.0f, true);
+        object.y = numberField(entry, "y", 0.0f, true);
+        object.interactionX = numberField(entry, "interactionX", object.x, false);
+        object.interactionY = numberField(entry, "interactionY", object.y, false);
+        object.width = numberField(entry, "width", 0.0f, false);
+        object.height = numberField(entry, "height", 0.0f, false);
+        object.scale = numberField(entry, "scale", 1.0f, false);
+        object.rotation = numberField(entry, "rotation", 0.0f, false);
+        object.depth = numberField(entry, "depth", 0.0f, false);
+        object.range = numberField(entry, "range", 0.0f, false);
+        object.phase = numberField(entry, "phase", 0.0f, false);
+        object.speed = numberField(entry, "speed", 0.0f, false);
+        object.parallax = numberField(entry, "parallax", 1.0f, false);
+        object.direction = static_cast<int>(numberField(entry, "direction", 1.0f, false));
+        object.repeatX = static_cast<int>(numberField(entry, "repeatX", 1.0f, false));
+        object.visible = boolField(entry, "visible", true);
+        object.flipX = boolField(entry, "flipX", false);
+
+        if (object.id.empty() || object.type.empty() ||
+            (object.asset.empty() && object.type != "interaction" && object.type != "rect"))
+            throw std::runtime_error("Level JSON: ogni oggetto richiede id, type e asset");
+        if (object.scale <= 0.0f)
+            throw std::runtime_error("Level JSON: scala non valida per " + object.id);
+        objects.push_back(std::move(object));
+    }
+    return objects;
+}
+
+LevelTerrainStyle loadLevelTerrainStyle(const std::string& path)
+{
+    const std::string json = readJson(path);
+    LevelTerrainStyle style;
+    if (json.find("\"terrainStyle\"") == std::string::npos)
+        return style;
+    const std::string tail = fieldTail(json, "terrainStyle", true);
+    style.soil = stringField(tail, "soil", style.soil);
+    style.deepSoil = stringField(tail, "deepSoil", style.deepSoil);
+    style.base = stringField(tail, "base", style.base);
+    style.flatSurfaceA = stringField(tail, "flatSurfaceA", style.flatSurfaceA);
+    style.flatSurfaceB = stringField(tail, "flatSurfaceB", style.flatSurfaceB);
+    style.slopeSurface = stringField(tail, "slopeSurface", style.slopeSurface);
+    style.deepSoilY = numberField(tail, "deepSoilY", style.deepSoilY, false);
+    style.soilOffset = numberField(tail, "soilOffset", style.soilOffset, false);
+    style.baseY = numberField(tail, "baseY", style.baseY, false);
+    style.surfaceOffset = numberField(tail, "surfaceOffset", style.surfaceOffset, false);
+    style.tileSize = numberField(tail, "tileSize", style.tileSize, false);
+    if (style.tileSize <= 0.0f)
+        throw std::runtime_error("Level JSON: tileSize del terreno non valido");
+    return style;
+}
