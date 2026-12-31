@@ -10,6 +10,7 @@
 #include "Window.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <map>
 #include <memory>
@@ -1231,35 +1232,53 @@ static void lighting(SDL_Renderer* r, const std::vector<Light>& lights)
 
 void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
 {
-    // Interno tutto sprite/tile via SpriteFactory: parete,
-    // pietra, pavimento, travi, porta, finestra, camino,
-    // tavolo, nido, tappeto, mensola, lampada e quadro sono
-    // PNG dei fogli interior/objects/tiles. Niente rettangoli
-    // o cerchi vettoriali per mondo e oggetti; restano solo
-    // testo e prompt UI.
-    draw::rect(r, 0, 0, 1280, 720, Col{ 24, 20, 28, 255 });
-    constexpr float FLOOR_Y = HOUSE_FLOOR_Y;
-    for (float x = 184; x < 1120; x += 48)
+    // Anche l'interno della casa e' composto da istanze JSON con scope dedicato.
+    for (const auto& object : _levelData.objects)
     {
-        for (int row = 1; row <= 8; row++)
-            pix(r, row <= 2 ? "boiserie" : "muro", x, FLOOR_Y - (row - 1) * 48, 3);
-        pix(r, "trave", x, FLOOR_Y - 8 * 48 + 8, 3);
-        pix(r, "trave", x, FLOOR_Y - 2 * 48 + 8, 3);
-        pix(r, "pavimento", x, FLOOR_Y + 48, 3);
+        if (object.scope != "house_interior" || !object.visible) continue;
+        if (object.condition == "match_not_found" && _matchFound[3]) continue;
+
+        if (object.type == "rect")
+        {
+            const char* hex = object.color.c_str();
+            const unsigned long rgb = std::strtoul(
+                object.color.size() && object.color[0] == '#' ? hex + 1 : hex,
+                nullptr, 16);
+            draw::rect(r, object.x, object.y, object.width, object.height,
+                Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                     Uint8(rgb & 255), 255 });
+        }
+        else if (object.type == "repeat-pix")
+        {
+            for (int i = 0; i < std::max(1, object.repeatX); ++i)
+                pix(r, object.asset, object.x + i * object.spacing,
+                    object.y, std::max(1, static_cast<int>(std::round(object.scale))),
+                    object.rotation);
+        }
+        else if (object.type == "pix")
+        {
+            float x = object.x;
+            if (object.behavior == "sway")
+                x += std::sin(_time * object.speed) * object.range;
+            std::string asset = object.asset;
+            if (object.behavior == "animated-fire")
+                asset += std::to_string(static_cast<int>(_time * object.speed) % 6);
+            pix(r, asset, x, object.y,
+                std::max(1, static_cast<int>(std::round(object.scale))),
+                object.rotation);
+        }
+        else if (object.type == "line")
+        {
+            const char* hex = object.color.c_str();
+            const unsigned long rgb = std::strtoul(
+                object.color.size() && object.color[0] == '#' ? hex + 1 : hex,
+                nullptr, 16);
+            line(r, object.x, object.y, object.x + object.width,
+                 object.y + object.height,
+                 Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                      Uint8(rgb & 255), 255 }, object.scale);
+        }
     }
-    pix(r, "tappeto", 640, FLOOR_Y + 30, 3);
-    pix(r, "porta", HOUSE_DOOR_SCREEN_X, FLOOR_Y, 3);
-    pix(r, "finestra", HOUSE_WINDOW_X, FLOOR_Y - 105, 3);
-    pix(r, "quadro", 590, FLOOR_Y - 210, 3);
-    pix(r, "mensola", 730, FLOOR_Y - 170, 3);
-    pix(r, "tavolo", HOUSE_TABLE_X, FLOOR_Y, 3);
-    pix(r, "foglio", HOUSE_TABLE_X, FLOOR_Y - 63, 3);
-    if (!_matchFound[3]) pix(r, "fiammifero", HOUSE_TABLE_X, FLOOR_Y - 4, 3);
-    pix(r, "camino", HOUSE_FIRE_X, FLOOR_Y, 3);
-    pix(r, "fuoco" + std::to_string(int(_time * 6) % 6), HOUSE_FIRE_X, FLOOR_Y - 2, 3);
-    const float sway = std::sin(_time * 0.9f) * 5.0f;
-    line(r, 780, FLOOR_Y - 376, 780 + sway, FLOOR_Y - 300, Col{ 70, 46, 34, 255 }, 3.0f);
-    pix(r, "lampada", 780 + sway, FLOOR_Y - 260, 3);
     const float side = std::clamp((_houseX - HOUSE_FIRE_X) * 0.08f, -24.0f, 0.0f);
     draw::rect(r, _houseX - 24 + side, _houseFeetY - 2, 48, 5, Col{ 20, 10, 8, 80 });
     coccode_actor::State actor;
