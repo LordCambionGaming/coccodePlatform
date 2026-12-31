@@ -1867,26 +1867,21 @@ void PlatformLevelScene::event(SDL_Event& evt)
             _transitionT = 0.0f;
         else if (_insideHouse)
         {
-            if (std::fabs(_houseX - houseObjectX("house_door")) < 62.0f)
+            const LevelObjectData* door = findObject("house_door");
+            if (!door) throw std::runtime_error("Oggetto house_door mancante nel JSON");
+            if (std::fabs(_houseX - door->x) < (door->interactionRange > 0.0f ? door->interactionRange : 62.0f))
                 exitHouse();
-            else if (std::fabs(_houseX - houseObjectX("house_table")) < (findObject("house_table") ? findObject("house_table")->width * 0.5f + 10.0f : 110.0f))
+            else
             {
-                openDialogue("APPUNTO SUL TAVOLO",
-                             "\"Quattro piccole luci dormono qui intorno. La ruota le aspetta.\"",
-                             "\"Chi sta troppo in alto non vede cosa c'e' sotto.\"");
+                for (const auto& object : _levelData.objects)
+                    if (object.scope == "house_interior" && object.interaction == "examine" &&
+                        object.visible && object.interactionRange > 0.0f &&
+                        std::fabs(_houseX - object.x) < object.interactionRange)
+                    {
+                        openDialogue(object.dialogueTitle, object.dialogueLine1, object.dialogueLine2);
+                        break;
+                    }
             }
-            else if (std::fabs(_houseX - houseObjectX("house_window")) < 62.0f)
-                openDialogue("FINESTRA",
-                             "Dal vetro si vede il mulino e il cancello.",
-                             "Le impronte piccole vanno proprio da quella parte.");
-            else if (std::fabs(_houseX - houseObjectX("house_fireplace")) < 90.0f)
-                openDialogue("CAMINO",
-                             "Il fuoco e' acceso da poco. La cenere e' calda.",
-                             "Chi e' passato di qui non e' lontano.");
-            else if (std::fabs(_houseX - houseObjectX("house_nest")) < 62.0f)
-                openDialogue("NIDO",
-                             "Due uova al sicuro, contate e segnate.",
-                             "Le altre mancano. Bisogna ritrovarle tutte.");
         }
         else if (nearHouseDoor())
             enterHouse();
