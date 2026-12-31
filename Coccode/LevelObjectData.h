@@ -45,11 +45,27 @@ struct LevelTerrainStyle
     std::string flatSurfaceA = "art/porcile/erba";
     std::string flatSurfaceB = "art/porcile/erba2";
     std::string slopeSurface = "art/porcile/erba_salita";
+    std::string groundColor = "#D69A5C";
+    std::string groundBandColor = "#B07048";
+    std::string grassColor = "#7ED321";
+    std::string grassHighlightColor = "#B8F046";
+    std::string outlineColor = "#18120E";
     float deepSoilY = 660.0f;
     float soilOffset = 44.0f;
     float baseY = 672.0f;
     float surfaceOffset = 20.0f;
     float tileSize = 32.0f;
+    float dripCellScale = 0.55f;
+    float dripMin = 6.0f;
+    float dripRange = 20.0f;
+    float dripWidth = 0.7f;
+    float grassBaseHeight = 16.0f;
+    float grassGapStart = 20.0f;
+    float grassGapEnd = 24.5f;
+    float bandBase = 0.15f;
+    float bandAmplitude = 0.18f;
+    float bandFrequency = 1.7f;
+    float bandThickness = 4.0f;
 };
 
 // Carica il catalogo comune di istanze e lo stile del terreno dal JSON.
