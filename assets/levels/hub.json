@@ -10,7 +10,7 @@
       "scope": "world",
       "asset": "",
       "x": 300,
-      "y": 460
+      "y": 512
     },
     {
       "id": "hub_gate",
@@ -896,6 +896,16 @@
       "offsetY": 44,
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere."
+    },
+    {
+      "id": "hub_bounds",
+      "type": "anchor",
+      "scope": "world",
+      "asset": "",
+      "x": 70,
+      "y": 300,
+      "width": 1150,
+      "height": 365
     }
   ]
 }
