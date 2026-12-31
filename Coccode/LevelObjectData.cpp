@@ -121,6 +121,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
     const std::string json = readJson(path);
     std::vector<LevelObjectData> objects;
     std::unordered_set<std::string> objectIds;
+    std::unordered_set<int> matchSlotIndices;
     for (const std::string& entry : objectEntries(json))
     {
         LevelObjectData object;
@@ -257,6 +258,8 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
             (object.stateIndex < 0 || !hasKey(entry, "x1") || !hasKey(entry, "y1") ||
              !hasKey(entry, "x2") || !hasKey(entry, "y2")))
             throw std::runtime_error("Level JSON: segmento match-slot incompleto: " + object.id);
+        if (object.type == "match-slot" && !matchSlotIndices.insert(object.stateIndex).second)
+            throw std::runtime_error("Level JSON: stateIndex duplicato tra match-slot");
         if (object.scale <= 0.0f)
             throw std::runtime_error("Level JSON: scala non valida per " + object.id);
         if (!positionOptional && object.width < 0.0f)
