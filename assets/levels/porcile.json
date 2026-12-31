@@ -1176,7 +1176,9 @@
       "rangeY": 5,
       "frameCount": 3,
       "stateIndex": 2,
-      "frameRate": 7
+      "frameRate": 7,
+      "range": 1560,
+      "offsetX": 140
     },
     {
       "id": "bird_2",
@@ -1194,7 +1196,9 @@
       "rangeY": 5,
       "frameCount": 3,
       "stateIndex": 2,
-      "frameRate": 7
+      "frameRate": 7,
+      "range": 1560,
+      "offsetX": 140
     },
     {
       "id": "bird_3",
@@ -1212,7 +1216,9 @@
       "rangeY": 5,
       "frameCount": 3,
       "stateIndex": 2,
-      "frameRate": 7
+      "frameRate": 7,
+      "range": 1560,
+      "offsetX": 140
     },
     {
       "id": "bird_4",
@@ -1230,7 +1236,9 @@
       "rangeY": 5,
       "frameCount": 3,
       "stateIndex": 2,
-      "frameRate": 7
+      "frameRate": 7,
+      "range": 1560,
+      "offsetX": 140
     },
     {
       "id": "bird_5",
@@ -1248,7 +1256,9 @@
       "rangeY": 5,
       "frameCount": 3,
       "stateIndex": 2,
-      "frameRate": 7
+      "frameRate": 7,
+      "range": 1560,
+      "offsetX": 140
     },
     {
       "id": "mountains_parallax",
