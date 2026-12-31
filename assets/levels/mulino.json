@@ -9561,8 +9561,10 @@
       "height": 24,
       "offsetX": -9,
       "offsetY": -56,
-      "scale": 0,
-      "rotation": 1
+      "scale": 1,
+      "rotation": 0,
+      "stateIndex": 0,
+      "frameCount": 1
     }
   ],
   "terrainStyle": {
