@@ -21,7 +21,10 @@
       "y": 608,
       "width": 89,
       "height": 92,
-      "interactionRange": 130
+      "interactionRange": 130,
+      "frameSize": 89,
+      "frameHeight": 92,
+      "frameCount": 4
     },
     {
       "id": "hub_gate_collision",
@@ -928,12 +931,14 @@
       "shadowSize": 30,
       "opacity": 0.84,
       "frameSize": 32,
-      "feetOffset": 15,
+      "feetOffset": 81,
       "interactionRange": 120,
       "dialogueLine1": "BAU BAU! BAU-BAU BAU!",
       "dialogueAltLine1": "BAU! Da pollo ti capisco: l'ombra e' andata verso il mulino.",
       "dialogueNightLine1": "BAU. BAU BAU... BAU.",
-      "dialogueNightAltLine1": "Qui resto di guardia. A domattina."
+      "dialogueNightAltLine1": "Qui resto di guardia. A domattina.",
+      "speed": 55,
+      "speedY": 135
     },
     {
       "id": "hub_cat",
