@@ -39,12 +39,14 @@ namespace
     }
 
     // Sprite ingrandita k volte, centrata in cx e appoggiata a bottom.
-    void art(SDL_Renderer* r, const std::string& name, float cx, float bottom, int k = 2)
+    void art(SDL_Renderer* r, const std::string& name, float cx, float bottom,
+             float scale = 2.0f, double angle = 0.0, bool flip = false)
     {
         int w = 0, h = 0;
         SDL_Texture* t = texture(r, "art/" + name);
         if (t && !SDL_QueryTexture(t, nullptr, nullptr, &w, &h))
-            image(r, "art/" + name, std::floor(cx) - w * k / 2, bottom - h * k, float(w * k), float(h * k));
+            image(r, "art/" + name, std::floor(cx) - w * scale * 0.5f,
+                  bottom - h * scale, float(w) * scale, float(h) * scale, angle, flip);
     }
 
     // Riempie un rettangolo ripetendo un tile 16x16.
@@ -433,16 +435,16 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
             {
                 const float x = std::fmod(worldX + _time * object.speed -
                     cam * object.parallax + 1760.0f, 1600.0f) - 160.0f;
-                art(r, object.asset, x, object.y,
-                    std::max(1, static_cast<int>(std::round(object.scale))));
+                art(r, object.asset, x, object.y, object.scale,
+                    object.rotation, object.flipX);
             }
             else if (object.width > 0.0f && object.height > 0.0f)
                 image(r, "art/" + object.asset, parallaxX - object.width * 0.5f,
                       object.y - object.height, object.width, object.height,
                       object.rotation, object.flipX);
             else
-                art(r, object.asset, parallaxX, object.y,
-                    std::max(1, static_cast<int>(std::round(object.scale))));
+                art(r, object.asset, parallaxX, object.y, object.scale,
+                    object.rotation, object.flipX);
         }
         else if (object.type == "image")
         {
@@ -592,7 +594,7 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
         if (object.scope == "pen" && object.type == "art" &&
             object.depth < 2.0f && object.visible)
             art(r, object.asset, penOriginX() + object.x, penOriginY() + object.y,
-                std::max(1, static_cast<int>(std::round(object.scale))));
+                object.scale, object.rotation, object.flipX);
 
     for (int j = 0; j < _count; j++)
     {
@@ -622,9 +624,10 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
         if (object.scope != "pen" || object.type != "post" || !object.visible)
             continue;
         const float x = penOriginX() + object.x, y = penOriginY() + object.y;
-        if (postIndex == _first) art(r, "porcile/paletto_scelto", x, y + 16.0f);
+        if (postIndex == _first && !object.selectedAsset.empty())
+            art(r, object.selectedAsset, x, y + 16.0f, object.scale);
         art(r, object.asset, x, y + 12.0f,
-            std::max(1, static_cast<int>(std::round(object.scale))));
+            object.scale, object.rotation, object.flipX);
         ++postIndex;
     }
 
