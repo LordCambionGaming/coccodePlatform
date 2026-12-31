@@ -177,7 +177,7 @@ private:
     void toastConfigured(const std::string& id);
 
 public:
-    explicit PlatformLevelScene(int levelIndex);
+    explicit PlatformLevelScene(int levelIndex, const std::string& levelId = "mulino");
     ~PlatformLevelScene() override;
     void update(float dt) override;
     void render() override;
