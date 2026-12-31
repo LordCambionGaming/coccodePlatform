@@ -1945,6 +1945,69 @@
       "asset": "",
       "x": 0,
       "y": 590
+    },
+    {
+      "id": "intro_caption_band",
+      "type": "ui-panel",
+      "scope": "intro_ui",
+      "asset": "",
+      "x": 0,
+      "y": 640,
+      "width": 1280,
+      "height": 80,
+      "color": "#000000",
+      "opacity": 0.784
+    },
+    {
+      "id": "intro_caption_thief",
+      "type": "ui-text",
+      "scope": "intro_ui",
+      "asset": "",
+      "x": 640,
+      "y": 668,
+      "label": "FRUSH... FRUSH...",
+      "color": "#F8E8C4",
+      "scale": 2.6,
+      "behavior": "center",
+      "phase": 6,
+      "endTime": 9.5
+    },
+    {
+      "id": "intro_caption_final",
+      "type": "ui-text",
+      "scope": "intro_ui",
+      "asset": "",
+      "x": 640,
+      "y": 668,
+      "label": "QUELLA NOTTE, LE UOVA SPARIRONO...",
+      "color": "#F8E8C4",
+      "scale": 2.6,
+      "behavior": "center",
+      "phase": 14
+    },
+    {
+      "id": "intro_controls",
+      "type": "ui-text",
+      "scope": "intro_ui",
+      "asset": "",
+      "x": 1040,
+      "y": 20,
+      "label": "SPAZIO SALTA",
+      "color": "#888888",
+      "scale": 1.6
+    },
+    {
+      "id": "intro_fade",
+      "type": "ui-panel",
+      "scope": "intro_ui",
+      "asset": "",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720,
+      "color": "#000000",
+      "phase": 15.8,
+      "speed": 220
     }
   ]
 }
