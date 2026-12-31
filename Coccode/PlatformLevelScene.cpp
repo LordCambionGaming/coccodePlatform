@@ -1151,9 +1151,9 @@ void PlatformLevelScene::updateHouse(float dt)
     {
         _houseVy += 900.0f * dt;
         _houseFeetY += _houseVy * dt;
-        const float ground = std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 100.0f &&
-                             _houseVy > 0 && _houseFeetY - _houseVy * dt <= top + 1.0f
-                             ? top : houseObjectY("house_floor_anchor", 610.0f);
+        const float ground = std::fabs(_houseX - tableX) < tableHalfWidth &&
+                             _houseVy > 0 && _houseFeetY - _houseVy * dt <= tableTop + 1.0f
+                             ? tableTop : floorY;
         if (_houseFeetY >= ground)
         {
             _houseFeetY = ground;
@@ -1168,8 +1168,10 @@ void PlatformLevelScene::updateHouse(float dt)
     _gliding = false;
     _grounded = _houseGrounded;
 
-    if (_animal && !_matchFound[3] && _houseFeetY > houseObjectY("house_floor_anchor", 610.0f) - 4.0f &&
-        std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 30.0f)
+    const LevelObjectData* tableMatch = findObject("house_matchstick");
+    if (_animal && !_matchFound[3] && tableMatch &&
+        _houseFeetY >= tableMatch->y &&
+        std::fabs(_houseX - tableMatch->x) < tableMatch->range)
     {
         _matchFound[3] = true;
         toast("PRESO COL BECCO");
@@ -1830,7 +1832,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
         {
             if (std::fabs(_houseX - houseObjectX("house_door", 300.0f)) < 62.0f)
                 exitHouse();
-            else if (std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 110.0f)
+            else if (std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < (findObject("house_table") ? findObject("house_table")->width * 0.5f + 10.0f : 110.0f))
             {
                 openDialogue("APPUNTO SUL TAVOLO",
                              "\"Quattro piccole luci dormono qui intorno. La ruota le aspetta.\"",
