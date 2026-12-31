@@ -46,6 +46,7 @@ struct LevelTerrainStyle
     float soilOffset = 44.0f;
     float baseY = 672.0f;
     float surfaceOffset = 20.0f;
+    float tileSize = 32.0f;
 };
 
 // Dati del livello porcile. La struttura verra' progressivamente assorbita
