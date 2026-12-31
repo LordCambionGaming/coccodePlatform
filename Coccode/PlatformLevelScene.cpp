@@ -671,9 +671,8 @@ namespace
 {
     // Schermata enigma: testo a sinistra, fiammiferi a destra,
     // bottoni in alto. Stessi rettangoli per disegno e mouse.
-    constexpr float BOARD_L = 160.0f;
-    float boardX(float u) { return 854.0f + (u - 0.5f) * BOARD_L; }
-    float boardY(float v) { return 385.0f - v * BOARD_L; }
+    float boardX(float u, float centerX, float size) { return centerX + (u - 0.5f) * size; }
+    float boardY(float v, float topY, float size) { return topY - v * size; }
 
     bool inside(float mx, float my, float x, float y, float w, float h)
     {
@@ -1008,6 +1007,8 @@ void PlatformLevelScene::answerPuzzle()
 void PlatformLevelScene::puzzleMouseDown(float mx, float my, int)
 {
     if (_puzzleResult != 0) return;
+    const LevelObjectData* board = findObject("puzzle_board");
+    if (!board) throw std::runtime_error("puzzle_board mancante nel JSON");
     auto hitButton = [&](const std::string& behavior, int stateIndex = -1) {
         for (const auto& object : _levelData.objects)
             if (object.scope == "puzzle_ui" && object.type == "ui-button" &&
@@ -1034,20 +1035,22 @@ void PlatformLevelScene::puzzleMouseDown(float mx, float my, int)
     {
         const match_puzzle::Slot& k = match_puzzle::SLOT[_puzzle.at[i]];
         const float d = match_input::distanceToSeg(mx, my,
-            { boardX(k.x1), boardY(k.y1), boardX(k.x2), boardY(k.y2) });
+            { boardX(k.x1, board->x, board->width), boardY(k.y1, board->y, board->height), boardX(k.x2, board->x, board->width), boardY(k.y2, board->y, board->height) });
         if (d < best) { best = d; _dragMatch = i; }
     }
 }
 void PlatformLevelScene::puzzleMouseUp(float mx, float my)
 {
     if (_dragMatch < 0) return;
+    const LevelObjectData* board = findObject("puzzle_board");
+    if (!board) throw std::runtime_error("puzzle_board mancante nel JSON");
     int target = -1;
     float best = 70.0f;
     for (int i = 0; i < match_puzzle::SLOTS; i++)
     {
         const match_puzzle::Slot& k = match_puzzle::SLOT[i];
-        const float d = std::hypot(mx - boardX((k.x1 + k.x2) / 2),
-                                   my - boardY((k.y1 + k.y2) / 2));
+        const float d = std::hypot(mx - boardX((k.x1 + k.x2) / 2, board->x, board->width),
+                                   my - boardY((k.y1 + k.y2) / 2, board->y, board->height));
         if (d < best && !_puzzle.used(i)) { best = d; target = i; }
     }
     if (target >= 0) { _puzzle.at[_dragMatch] = target; _moves++; }
@@ -1747,7 +1750,9 @@ void PlatformLevelScene::renderDialogue(SDL_Renderer* r)
 // RISPONDI, RESET ed ESCI in alto.
 void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
 {
-    const Col ink{ 64, 45, 32, 255 }, paper{ 250, 240, 214, 255 };
+    const LevelObjectData* board = findObject("puzzle_board");
+    const LevelObjectData* egg = findObject("puzzle_egg");
+    if (!board || !egg) throw std::runtime_error("puzzle_board/puzzle_egg mancanti nel JSON");
     auto colorFromHex = [](const std::string& value) {
         const char* hex = value.c_str();
         const unsigned long rgb = std::strtoul(
@@ -1813,7 +1818,10 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
     for (int i = 0; i < match_puzzle::SLOTS; i++)
     {
         const match_puzzle::Slot& k = match_puzzle::SLOT[i];
-        const float x1 = boardX(k.x1), y1 = boardY(k.y1), x2 = boardX(k.x2), y2 = boardY(k.y2);
+        const float x1 = boardX(k.x1, board->x, board->width);
+        const float y1 = boardY(k.y1, board->y, board->height);
+        const float x2 = boardX(k.x2, board->x, board->width);
+        const float y2 = boardY(k.y2, board->y, board->height);
         for (int d = 1; d < 9; d += 2)
         {
             const float a = d / 10.0f, b = (d + 1) / 10.0f;
@@ -1821,13 +1829,15 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
                     x1 + (x2 - x1) * b, y1 + (y2 - y1) * b, Col{ 168, 148, 112, 255 }, 3.0f);
         }
     }
-    // Uovo.
-    for (int dy = -30; dy <= 30; dy++)
+    for (int dy = -static_cast<int>(egg->height);
+         dy <= static_cast<int>(egg->height); ++dy)
     {
-        const float t = dy / 30.0f;
-        const float w = 23.0f * std::sqrt(1 - t * t) * (1.0f + 0.12f * t);
-        line(r, boardX(.5f) - w, boardY(.5f) + dy, boardX(.5f) + w, boardY(.5f) + dy,
-             Col{ 232, 178, 52, 255 }, 1.0f);
+        const float t = dy / egg->height;
+        const float w = egg->width * std::sqrt(1 - t * t) * (1.0f + egg->range * t);
+        const float cx = boardX(egg->x, board->x, board->width);
+        const float cy = boardY(egg->y, board->y, board->height);
+        line(r, cx - w, cy + dy, cx + w, cy + dy,
+             colorFromHex(egg->color), egg->scale);
     }
     for (int i = 0; i < 4; i++)
     {
@@ -1838,7 +1848,7 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
             const float dx = (x2 - x1) / 2, dy = (y2 - y1) / 2;
             x1 = _mouseX - dx; y1 = _mouseY - dy; x2 = _mouseX + dx; y2 = _mouseY + dy;
         }
-        const float ux = (x2 - x1) / BOARD_L, uy = (y2 - y1) / BOARD_L;
+        const float ux = (x2 - x1) / board->width, uy = (y2 - y1) / board->height;
         line(r, x1 + ux * 6, y1 + uy * 6, x2 - ux * 6, y2 - uy * 6, Col{ 214, 162, 92, 255 }, 12.0f);
         roundedRect(r, x2 - ux * 12 - 9, y2 - uy * 12 - 9, 18, 18, 9, Col{ 190, 52, 40, 255 });
     }
