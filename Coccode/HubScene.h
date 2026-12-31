@@ -14,7 +14,16 @@ namespace lordcambion { class HubScene; }
 class lordcambion::HubScene : public Scene
 {
 private:
-    struct Npc { float x, y; int dir; std::string sheet; int frameSize; std::string name; std::vector<std::string> lines; float homeX = 0, homeY = 0, phase = 0; bool walking = false; };
+    struct Npc {
+        float x = 0, y = 0;
+        int dir = 1;
+        std::string sheet, name;
+        int frameSize = 0;
+        std::vector<std::string> lines, alternateLines;
+        float homeX = 0, homeY = 0, phase = 0, range = 34, speed = 0.45f;
+        float renderSize = 78, shadowSize = 24, feetOffset = 44;
+        bool walking = false;
+    };
     float _px = 300, _py = 460;    // posizione Coccode (pixel logici)
     int _dir = 1;
     float _walk = 0;
