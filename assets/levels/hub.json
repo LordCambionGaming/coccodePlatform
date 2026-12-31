@@ -2008,6 +2008,14 @@
       "color": "#000000",
       "phase": 15.8,
       "speed": 220
+    },
+    {
+      "id": "intro_camera",
+      "type": "camera",
+      "scope": "intro",
+      "asset": "",
+      "range": 240,
+      "speed": 4.5
     }
   ]
 }
