@@ -500,7 +500,7 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         }
         else if (object.type == "parallax-layer")
         {
-            const float width = object.width > 0.0f ? object.width : 1024.0f;
+            const float width = object.width;
             const float offset = std::fmod(cam * object.parallax, width);
             for (float x = -offset; x < 1280.0f; x += width - 1.0f)
                 image(r, object.asset, x, object.y, width, object.height);
@@ -683,7 +683,7 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
             beast(r, object.asset + "_" + object.animation, object.shadowAsset,
                   penOriginX() + object.x + object.offsetX,
                   penOriginY() + object.y + object.offsetY,
-                  object.width > 0.0f ? object.width : 96.0f,
+                  object.width,
                   object.direction, _time, object.opacity, object.shadowOffsetX, object.shadowOffsetY,
                   object.shadowWidth, object.shadowHeight);
 
