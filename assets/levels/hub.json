@@ -891,7 +891,8 @@
       "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
       "dialogueHumanLine2": "Non capisci. Con T diventi pollo.",
       "scale": 3,
-      "color": "#F6D365"
+      "color": "#F6D365",
+      "promptLabel": "E"
     },
     {
       "id": "npc_pina",
@@ -919,7 +920,8 @@
       "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
       "dialogueHumanLine2": "Non capisci. Con T diventi pollo.",
       "scale": 3,
-      "color": "#F6D365"
+      "color": "#F6D365",
+      "promptLabel": "E"
     },
     {
       "id": "npc_rooster",
@@ -947,7 +949,8 @@
       "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
       "dialogueHumanLine2": "Non capisci. Con T diventi pollo.",
       "scale": 3,
-      "color": "#F6D365"
+      "color": "#F6D365",
+      "promptLabel": "E"
     },
     {
       "id": "hub_bounds",
