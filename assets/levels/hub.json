@@ -2092,6 +2092,27 @@
       "offsetX": 30,
       "offsetY": -50,
       "phase": 0.4
+    },
+    {
+      "id": "hub_starfield",
+      "type": "starfield",
+      "scope": "sky",
+      "asset": "",
+      "frameCount": 34,
+      "speed": 3,
+      "range": 50,
+      "frameRate": 37,
+      "frameRateAlt": 61,
+      "speedY": 0.65,
+      "width": 1280,
+      "height": 330,
+      "interactionX": 1085,
+      "interactionY": 108,
+      "interactionRange": 80,
+      "shadowSize": 3,
+      "thickness": 6,
+      "opacity": 0.47058823529411764,
+      "color": "#FFFAE4"
     }
   ]
 }
