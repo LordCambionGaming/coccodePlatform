@@ -156,7 +156,11 @@ void HubScene::update(float dt)
         _introT += dt;
         _dogX = _dogIntroX; _dogY = _dogIntroY; _dogDir = -1;
         _dogBarking = _dogWalking = false;
-        if (_introT > 17.0f)
+        const auto introCamera = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "intro_camera"; });
+        const float introEndTime = introCamera != _levelData.objects.end()
+            ? introCamera->endTime : 17.0f;
+        if (_introT > introEndTime)
         {
             progress.introSeen = true;
             _introT = 0.0f;
@@ -927,9 +931,11 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             (object.type != "art" && object.type != "sprite")) continue;
         bool visible = object.visible;
         if (object.condition == "egg_one")
-            visible = visible && ((progress.eggs > 0 && !carrying) || (intro && _introT < 9.9f));
+            visible = visible && ((progress.eggs > 0 && !carrying) ||
+                (intro && _introT < object.endTime));
         else if (object.condition == "egg_two")
-            visible = visible && ((progress.eggs > 1 && !carrying) || (intro && _introT < 9.0f));
+            visible = visible && ((progress.eggs > 1 && !carrying) ||
+                (intro && _introT < object.endTime));
         if (!visible) continue;
         float x = object.x;
         if (object.behavior == "rustle")
