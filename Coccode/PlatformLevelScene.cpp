@@ -1759,6 +1759,13 @@ void PlatformLevelScene::renderDialogue(SDL_Renderer* r)
 void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
 {
     const Col ink{ 64, 45, 32, 255 }, paper{ 250, 240, 214, 255 };
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
     draw::rect(r, 0, 0, 1280, 720, Col{ 38, 52, 46, 255 });
     roundedRect(r, LEFT_X, LEFT_Y, LEFT_W, LEFT_H, 16, paper);
     roundedRect(r, RIGHT_X, RIGHT_Y, RIGHT_W, RIGHT_H, 16, paper);
