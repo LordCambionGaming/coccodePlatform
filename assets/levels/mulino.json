@@ -7795,6 +7795,114 @@
       "height": 192,
       "behavior": "grounded",
       "depth": -10
+    },
+    {
+      "id": "hotspot_sign",
+      "type": "hotspot",
+      "asset": "",
+      "x": 2.25,
+      "y": 2,
+      "height": 42,
+      "label": "CARTELLO",
+      "depth": 0
+    },
+    {
+      "id": "hotspot_chicken",
+      "type": "hotspot",
+      "asset": "",
+      "x": 6.25,
+      "y": 2.5,
+      "height": 38,
+      "label": "NONNA CHIOCCIA",
+      "depth": 0
+    },
+    {
+      "id": "hotspot_house_window",
+      "type": "hotspot",
+      "asset": "",
+      "x": 10.25,
+      "y": 3,
+      "height": 56,
+      "label": "FINESTRA DELLA CASA",
+      "depth": 0
+    },
+    {
+      "id": "hotspot_bridge",
+      "type": "hotspot",
+      "asset": "",
+      "x": 21,
+      "y": 2.5,
+      "height": 14,
+      "label": "PONTE",
+      "depth": 0
+    },
+    {
+      "id": "hotspot_duck",
+      "type": "hotspot",
+      "asset": "",
+      "x": 18.55,
+      "y": 3,
+      "height": 38,
+      "label": "PINA L'ANATRA",
+      "depth": 0
+    },
+    {
+      "id": "hotspot_mill",
+      "type": "hotspot",
+      "asset": "",
+      "x": 26.75,
+      "y": 2.5,
+      "height": 64,
+      "label": "MULINO",
+      "depth": 0
+    },
+    {
+      "id": "hotspot_gate",
+      "type": "hotspot",
+      "asset": "",
+      "x": 28.55,
+      "y": 2.5,
+      "height": 82,
+      "label": "CANCELLO",
+      "depth": 0
+    },
+    {
+      "id": "puzzle_station",
+      "type": "anchor",
+      "asset": "",
+      "x": 26.75,
+      "y": 2.5,
+      "width": 1.15,
+      "height": 1.2,
+      "depth": 0
+    },
+    {
+      "id": "house_door_anchor",
+      "type": "anchor",
+      "asset": "",
+      "x": 11,
+      "y": 3,
+      "width": 0.55,
+      "height": 0.45,
+      "depth": 0
+    },
+    {
+      "id": "matchstick_pickup_1",
+      "type": "pickup",
+      "asset": "fiammifero",
+      "x": 2.9,
+      "y": 0,
+      "scale": 2,
+      "depth": 6
+    },
+    {
+      "id": "matchstick_pickup_2",
+      "type": "pickup",
+      "asset": "fiammifero",
+      "x": 21.4,
+      "y": 0,
+      "scale": 2,
+      "depth": 6
     }
   ]
 }
