@@ -31,6 +31,8 @@ struct LevelObjectData
     float offsetY = 0.0f;
     float selectedOffsetY = 0.0f;
     float interactionY = 0.0f;
+    float interactionRange = 0.0f;
+    float interactionVerticalRange = 0.0f;
     float width = 0.0f;
     float height = 0.0f;
     float promptHeight = 0.0f;
