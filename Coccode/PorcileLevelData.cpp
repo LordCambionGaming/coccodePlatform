@@ -80,11 +80,19 @@ PorcileLevelData PorcileLevelData::load(const std::string& path)
 
     PorcileLevelData data;
     data.length = number(json, "length");
-    data.spawnX = number(json, "spawnX");
-    data.spawnFeetY = number(json, "spawnFeetY");
     data.ground = tuples<2>(json, "ground");
     data.objects = loadLevelObjects(path);
     data.terrainStyle = loadLevelTerrainStyle(path);
+    bool hasSpawn = false;
+    for (const auto& object : data.objects)
+        if (object.scope == "world" && object.id == "player_spawn" && object.type == "anchor")
+        {
+            data.spawnX = object.x;
+            data.spawnFeetY = object.y;
+            hasSpawn = true;
+        }
+    if (!hasSpawn)
+        throw std::runtime_error("Porcile JSON: player_spawn mancante nel catalogo objects");
 
     for (const auto& object : data.objects)
     {
@@ -96,7 +104,7 @@ PorcileLevelData PorcileLevelData::load(const std::string& path)
             data.penAnimals.push_back({ object.x, object.y });
     }
 
-    if (data.length <= 0.0f || data.ground.size() < 2 ||
+    if (data.length <= 0.0f || data.ground.size() < 2 || !hasSpawn ||
         data.ledges.empty() || data.terrainStyle.tileSize <= 0.0f ||
         data.penPosts.size() != 20 || data.penAnimals.size() != 10)
         throw std::runtime_error("Dati geometrici del porcile incompleti o non validi");
