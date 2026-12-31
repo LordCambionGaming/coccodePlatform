@@ -885,75 +885,60 @@ void PlatformLevelScene::openDialogue(const std::string& name,
 void PlatformLevelScene::examineHotspot(int index)
 {
     const LevelObjectData* hotspot = hotspotAt(index);
-    if (!hotspot || index >= 7)
-        return;
+    if (!hotspot || index >= 7) return;
     _examined[index] = true;
-    std::string name = hotspot->label;
-    std::string line1, line2;
-    int feather = -1; // quale piuma nascosta sta qui
-    switch (index)
+
+    std::string line1 = hotspot->dialogueLine1;
+    std::string line2 = hotspot->dialogueLine2;
+    if (_animal)
     {
-    case 0:
-        feather = 0;
-        line1 = "\"UOVA CONTATE OGNI SERA.\"";
-        line2 = "Il guardiano del pollaio non si fida di nessuno.";
-        break;
-    case 1:
-        line1 = _animal ? "\"Il mulino ha quattro solchi vuoti.\"" : "\"COCCODE'! COCCO-COCCODE'!\"";
-        line2 = _animal ? "\"Cerca ponte, anatra, casa e cartello.\"" : "Non capisci. Con T diventi pollo.";
-        break;
-    case 2:
-        feather = 1;
-        line1 = "Dalla finestra si vede il tavolo di casa.";
-        line2 = "Qualcosa di rosso spunta dal foglio.";
-        break;
-    case 3:
-        feather = 2;
-        line1 = "Sotto il ponte, impronte verso il mulino.";
-        line2 = "Qualcuno e' passato di corsa sulle assi.";
-        break;
-    case 4:
-        line1 = _animal ? "\"Ho trovato questo stecco. Tienilo!\"" : "\"QUA QUA! QUA-QUA QUA!\"";
-        line2 = _animal ? "Pina ti da' un fiammifero." : "Ha qualcosa nel becco. Con T la capisci.";
-        if (_animal) _matchFound[2] = true;
-        break;
-    case 5:
-        line1 = "Una serratura con un uovo inciso.";
-        line2 = _hasKey ? "Hai la chiave. Usala sul cancello." : "Premi E per guardarla da vicino.";
-        break;
-    default:
-        line1 = _gateUnlocked ? "Il cancello e' aperto. L'uovo ti aspetta."
-                                 : "Chiuso a chiave. Serve la chiave del mulino.";
-        line2 = _hasKey ? "Premi E per aprire con la chiave." : "La chiave e' nella serratura del mulino.";
-        break;
+        if (!hotspot->dialogueAltLine1.empty()) line1 = hotspot->dialogueAltLine1;
+        if (!hotspot->dialogueAltLine2.empty()) line2 = hotspot->dialogueAltLine2;
     }
-    if (index == 6 && _hasKey && !_gateUnlocked && !_animal)
-        line2 = "La chiave si gira solo da pollo. Premi T.";
-    if (index == 6 && _hasKey && !_gateUnlocked && _animal)
+
+    if (hotspot->id == "hotspot_mill" && _hasKey && !hotspot->dialogueKeyLine2.empty())
+        line2 = hotspot->dialogueKeyLine2;
+
+    if (hotspot->id == "hotspot_gate")
     {
-        _gateUnlocked = true;
-        _hasKey = false;
-        for (auto it = _solids.begin(); it != _solids.end(); ++it)
-            if (it->label == "CANCELLO MULINO")
-            {
-                b2DestroyBody(it->body);
-                _solids.erase(it);
-                break;
-            }
-        toast("CANCELLO APERTO");
-        line1 = "La chiave gira. Il cancello si apre.";
-        line2 = "L'uovo e' oltre il cancello.";
+        if (_gateUnlocked)
+        {
+            line1 = hotspot->dialogueOpenLine1;
+            line2 = hotspot->dialogueOpenLine2;
+        }
+        else if (_hasKey && !_animal && !hotspot->dialogueKeyLine2.empty())
+            line2 = hotspot->dialogueKeyLine2;
+        else if (_hasKey && _animal)
+        {
+            _gateUnlocked = true;
+            _hasKey = false;
+            for (auto it = _solids.begin(); it != _solids.end(); ++it)
+                if (it->label == "CANCELLO MULINO")
+                {
+                    b2DestroyBody(it->body);
+                    _solids.erase(it);
+                    break;
+                }
+            toast("CANCELLO APERTO");
+            line1 = hotspot->dialogueFoundLine1;
+            line2 = hotspot->dialogueFoundLine2;
+        }
     }
-    if (feather >= 0 && _animal && !_piumaFound[feather])
+
+    if (hotspot->id == "hotspot_duck" && _animal)
+        _matchFound[2] = true;
+
+    const int feather = hotspot->stateIndex;
+    if (feather >= 0 && feather < 4 && _animal && !_piumaFound[feather])
     {
         _piumaFound[feather] = true;
         _piume++;
-        line2 = "Hai trovato una PIUMA INDIZIO!";
+        if (!hotspot->dialogueFoundLine2.empty())
+            line2 = hotspot->dialogueFoundLine2;
         LOG_INFO(false, "Piuma indizio trovata, totale=", _piume);
     }
-    openDialogue(name, line1, line2);
+    openDialogue(hotspot->label, line1, line2);
 }
-
 
 int PlatformLevelScene::cluesFound() const
 {
