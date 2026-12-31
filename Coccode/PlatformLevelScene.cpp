@@ -675,13 +675,6 @@ namespace
     constexpr float LEFT_W = 400.0f, LEFT_H = 648.0f;
     constexpr float RIGHT_X = 464.0f, RIGHT_Y = 36.0f;
     constexpr float RIGHT_W = 780.0f, RIGHT_H = 648.0f;
-    constexpr float ANSWER_X = 700.0f, ANSWER_Y = 58.0f;
-    constexpr float ANSWER_W = 190.0f, BTN_H = 52.0f;
-    constexpr float RESET_X = 906.0f, RESET_W = 140.0f;
-    constexpr float EXIT_X = 1062.0f, EXIT_W = 140.0f;
-    const float HINT_X[3] = { 70.0f, 182.0f, 294.0f };
-    constexpr float HINT_Y = 596.0f, HINT_W = 96.0f, HINT_H = 52.0f;
-
     constexpr float BOARD_L = 160.0f;
     float boardX(float u) { return 854.0f + (u - 0.5f) * BOARD_L; }
     float boardY(float v) { return 385.0f - v * BOARD_L; }
