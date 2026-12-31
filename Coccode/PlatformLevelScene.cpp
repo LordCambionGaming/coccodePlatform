@@ -2141,6 +2141,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
 
 void PlatformLevelScene::update(float dt)
 {
+    _levelData.updateObjects(dt);
     if (_pause.open || _leaving)
         return;
     _time += dt;
