@@ -2270,7 +2270,9 @@
       "height": 60,
       "label": "CONFERMA",
       "offsetY": 22,
-      "behavior": "confirm"
+      "behavior": "confirm",
+      "color2": "#FFFFFF",
+      "scale": 2.4
     },
     {
       "id": "puzzle_clear",
@@ -2283,7 +2285,9 @@
       "height": 60,
       "label": "CANCELLA",
       "offsetY": 22,
-      "behavior": "clear"
+      "behavior": "clear",
+      "color2": "#FFFFFF",
+      "scale": 2.4
     },
     {
       "id": "puzzle_hint",
@@ -2296,7 +2300,9 @@
       "height": 60,
       "label": "SUGGERIMENTO",
       "offsetY": 22,
-      "behavior": "hint"
+      "behavior": "hint",
+      "color2": "#FFFFFF",
+      "scale": 2.4
     },
     {
       "id": "puzzle_exit",
@@ -2309,7 +2315,9 @@
       "height": 60,
       "label": "ESCI",
       "offsetY": 22,
-      "behavior": "exit"
+      "behavior": "exit",
+      "color2": "#FFFFFF",
+      "scale": 2.4
     },
     {
       "id": "puzzle_notebook",
@@ -2337,7 +2345,9 @@
       "x": 1000,
       "y": 240,
       "label": "PRIMA I SOLI MAIALI:",
-      "requiredHints": 1
+      "requiredHints": 1,
+      "color": "#FFF0CD",
+      "scale": 1.7
     },
     {
       "id": "hint_1_line_2",
@@ -2347,7 +2357,9 @@
       "x": 1000,
       "y": 264,
       "label": "3 TAGLI, 7 ZONE",
-      "requiredHints": 1
+      "requiredHints": 1,
+      "color": "#FFF0CD",
+      "scale": 1.7
     },
     {
       "id": "hint_2_line_1",
@@ -2357,7 +2369,9 @@
       "x": 1000,
       "y": 310,
       "label": "I TAGLI FORMANO UN",
-      "requiredHints": 2
+      "requiredHints": 2,
+      "color": "#FFF0CD",
+      "scale": 1.7
     },
     {
       "id": "hint_2_line_2",
@@ -2367,7 +2381,9 @@
       "x": 1000,
       "y": 334,
       "label": "TRIANGOLO AL CENTRO",
-      "requiredHints": 2
+      "requiredHints": 2,
+      "color": "#FFF0CD",
+      "scale": 1.7
     },
     {
       "id": "hint_3_line_1",
@@ -2377,7 +2393,9 @@
       "x": 1000,
       "y": 380,
       "label": "QUEL TRIANGOLO DEVE",
-      "requiredHints": 3
+      "requiredHints": 3,
+      "color": "#FFF0CD",
+      "scale": 1.7
     },
     {
       "id": "hint_3_line_2",
@@ -2387,7 +2405,9 @@
       "x": 1000,
       "y": 404,
       "label": "AVERE IL SUO MAIALE",
-      "requiredHints": 3
+      "requiredHints": 3,
+      "color": "#FFF0CD",
+      "scale": 1.7
     },
     {
       "id": "fence_instruction_1",
@@ -2397,7 +2417,9 @@
       "x": 20,
       "y": 510,
       "label": "PALETTO, PALETTO:",
-      "requiredHints": 0
+      "requiredHints": 0,
+      "color": "#FFF0CD",
+      "scale": 1.7
     },
     {
       "id": "fence_instruction_2",
@@ -2407,7 +2429,9 @@
       "x": 20,
       "y": 534,
       "label": "STACCIONATA.",
-      "requiredHints": 0
+      "requiredHints": 0,
+      "color": "#FFF0CD",
+      "scale": 1.7
     },
     {
       "id": "fence_instruction_3",
@@ -2417,7 +2441,9 @@
       "x": 20,
       "y": 558,
       "label": "CLICK SOPRA: TOGLI",
-      "requiredHints": 0
+      "requiredHints": 0,
+      "color": "#FFF0CD",
+      "scale": 1.7
     },
     {
       "id": "puzzle_msg_need_hint",
@@ -2499,7 +2525,9 @@
       "asset": "",
       "x": 640,
       "y": 340,
-      "behavior": "runtime-message"
+      "behavior": "runtime-message",
+      "color": "#FFF0CD",
+      "scale": 1.8
     },
     {
       "id": "world_title_panel",
@@ -2584,7 +2612,9 @@
       "asset": "",
       "x": 230,
       "y": 542,
-      "behavior": "dialogue-title"
+      "behavior": "dialogue-title",
+      "color": "#285A55",
+      "scale": 3
     },
     {
       "id": "dialogue_line1",
@@ -2593,7 +2623,9 @@
       "asset": "",
       "x": 230,
       "y": 592,
-      "behavior": "dialogue-line1"
+      "behavior": "dialogue-line1",
+      "color": "#302820",
+      "scale": 1.9
     },
     {
       "id": "dialogue_line2",
@@ -2602,7 +2634,9 @@
       "asset": "",
       "x": 230,
       "y": 626,
-      "behavior": "dialogue-line2"
+      "behavior": "dialogue-line2",
+      "color": "#302820",
+      "scale": 1.9
     },
     {
       "id": "dialogue_advance",
@@ -2612,7 +2646,9 @@
       "x": 930,
       "y": 660,
       "label": "E AVANTI",
-      "behavior": "dialogue-advance"
+      "behavior": "dialogue-advance",
+      "color": "#888888",
+      "scale": 2
     },
     {
       "id": "world_end_message",
@@ -2622,7 +2658,9 @@
       "x": 640,
       "y": 340,
       "label": "UN ALTRO UOVO! SI TORNA AL POLLAIO...",
-      "behavior": "end-message"
+      "behavior": "end-message",
+      "color": "#FFF0CD",
+      "scale": 2.6
     },
     {
       "id": "porcile_end_fade",
