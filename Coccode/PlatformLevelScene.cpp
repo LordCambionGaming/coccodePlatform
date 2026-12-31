@@ -1205,16 +1205,21 @@ static void pix(SDL_Renderer* r, const std::string& name, float cx, float bottom
 }
 
 // Acqua calma: velo azzurro e pochi riflessi che scorrono piano.
-static void water(SDL_Renderer* r, float x, float y, float w, float h, float time)
+static void water(SDL_Renderer* r, float x, float y, float w, float h, float time,
+                   Col primary, Col secondary, Col highlight)
 {
-    draw::rect(r, x, y, w, h, Col{ 70, 150, 190, 190 });
-    draw::rect(r, x, y + h * 0.55f, w, h * 0.45f, Col{ 36, 100, 150, 130 });
-    draw::rect(r, x, y, w, 2, Col{ 190, 232, 240, 230 });
+    primary.a = 190;
+    secondary.a = 130;
+    highlight.a = 230;
+    draw::rect(r, x, y, w, h, primary);
+    draw::rect(r, x, y + h * 0.55f, w, h * 0.45f, secondary);
+    draw::rect(r, x, y, w, 2, highlight);
+    highlight.a = 120;
     for (int i = 0; i < int(w / 24); i++)
     {
         const float dx = std::fmod(i * 37.0f + time * 10.0f, w - 14.0f);
         const float dy = 8.0f + float((i * 13) % std::max(1, int(h) - 16));
-        draw::rect(r, x + dx, y + dy, 12, 2, Col{ 196, 232, 240, 120 });
+        draw::rect(r, x + dx, y + dy, 12, 2, highlight);
     }
 }
 
@@ -1523,8 +1528,17 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         }
         else if (object.type == "water")
         {
+            auto parseColor = [](const std::string& value) {
+                const char* hex = value.c_str();
+                const unsigned long rgb = std::strtoul(
+                    value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                            Uint8(rgb & 255), 255 };
+            };
             water(r, SX(object.x), SY(object.y),
-                  object.width * scale, object.height * scale, _time);
+                  object.width * scale, object.height * scale, _time * object.speed,
+                  parseColor(object.color), parseColor(object.color2),
+                  parseColor(object.color3));
         }
         else if (object.type == "wheel")
         {
