@@ -110,17 +110,20 @@ LevelData LevelData::load(const std::string& path)
     const std::string json((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 
     LevelData data;
-    data.width = static_cast<int>(number(json, "width", 0.0f, false));
-    data.height = static_cast<int>(number(json, "height", 0.0f, false));
-    data.tileMeters = number(json, "tileMeters", 1.0f, false);
+    const bool hasTileGrid = hasKey(json, "layers");
+    if (hasTileGrid)
+    {
+        data.width = static_cast<int>(number(json, "width", 0.0f, true));
+        data.height = static_cast<int>(number(json, "height", 0.0f, true));
+        data.tileMeters = number(json, "tileMeters", 1.0f, true);
+        data.background = array(json, "background");
+        data.decor = array(json, "decor");
+        data.scene = array(json, "scene");
+        data.front = array(json, "front");
+        data.terrain = array(json, "terrain");
+        data.collision = array(json, "collision");
+    }
     data.length = number(json, "length", 0.0f, false);
-
-    data.background = array(json, "background");
-    data.decor = array(json, "decor");
-    data.scene = array(json, "scene");
-    data.front = array(json, "front");
-    data.terrain = array(json, "terrain");
-    data.collision = array(json, "collision");
     data.ground = tuples<2>(json, "ground");
 
     data.objects = loadLevelObjects(path);
@@ -159,7 +162,6 @@ LevelData LevelData::load(const std::string& path)
         data.checkpointFeetY = data.spawnFeetY;
     }
 
-    const bool hasTileGrid = data.width > 0 && data.height > 0;
     if (hasTileGrid)
     {
         const std::size_t expected = static_cast<std::size_t>(data.width) * data.height;
