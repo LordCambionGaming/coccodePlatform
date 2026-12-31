@@ -1494,42 +1494,49 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
                 std::max(1, static_cast<int>(std::round(object.scale))),
                 _time * object.speed);
         }
+        else if (object.type == "pickup")
+        {
+            const int index = object.id == "matchstick_pickup_1" ? 0 :
+                              object.id == "matchstick_pickup_2" ? 1 : -1;
+            if (index >= 0 && !_matchFound[index])
+                pix(r, object.asset, SX(object.x), SY(groundY(object.x)) + 2.0f,
+                    std::max(1, static_cast<int>(std::round(object.scale))));
+        }
     }
 
-    // Porta della casa: prompt piccolo solo davanti alla porta.
-    if (nearHouseDoor() && !_returning)
+    // Prompt e punti d'interazione usano gli stessi anchor definiti nel JSON.
+    const LevelObjectData* doorAnchor = findObject("house_door_anchor");
+    if (doorAnchor && nearHouseDoor() && !_returning)
     {
-        const float x = SX(HOUSE_DOOR_X);
-        const float y = SY(HOUSE_DOOR_FEET_Y) - 74.0f;
+        const float x = SX(doorAnchor->x);
+        const float y = SY(doorAnchor->y) - 74.0f;
         roundedRect(r, x - 24, y - 18, 48, 34, 10,
                     Col{ 24, 24, 28, 215 });
         textCenter(r, x, y - 9, "E", YELLOW, 1.8f);
     }
 
-    if (nearPuzzleStation() && !_puzzleOpen)
+    const LevelObjectData* station = findObject("puzzle_station");
+    if (station && nearPuzzleStation() && !_puzzleOpen)
     {
-        roundedRect(r, SX(STATION_X) - 24, SY(STATION_FEET_Y) - 102, 48, 34, 10, Col{ 24, 24, 28, 215 });
-        textCenter(r, SX(STATION_X), SY(STATION_FEET_Y) - 93, "E", YELLOW, 1.8f);
+        roundedRect(r, SX(station->x) - 24, SY(station->y) - 102,
+                    48, 34, 10, Col{ 24, 24, 28, 215 });
+        textCenter(r, SX(station->x), SY(station->y) - 93, "E", YELLOW, 1.8f);
     }
-    if (!_matchFound[0]) put("fiammifero", MATCH_X[0]);
-    if (!_matchFound[1]) put("fiammifero", MATCH_X[1]);
-    if (_hasKey && !_gateUnlocked && nearestHotspot() == 6)
+    const LevelObjectData* gate = findObject("mill_gate");
+    if (_hasKey && !_gateUnlocked && nearestHotspot() == 6 && gate)
     {
-        roundedRect(r, SX(28.7f) - 24, SY(2.5f) - 120, 48, 34, 10, Col{ 24, 24, 28, 215 });
-        textCenter(r, SX(28.7f), SY(2.5f) - 111, "E", YELLOW, 1.8f);
+        roundedRect(r, SX(gate->x) - 24, SY(gate->y) - 120,
+                    48, 34, 10, Col{ 24, 24, 28, 215 });
+        textCenter(r, SX(gate->x), SY(gate->y) - 111, "E", YELLOW, 1.8f);
     }
 
-    // Hotspot vicino: piccolo rombo e prompt, come esaminare
-    // una scena illustrata.
     const int hot = nearestHotspot();
-    if (hot >= 0 && !_returning && !_dialogueOpen && !_puzzleOpen &&
+    const LevelObjectData* hotspot = hotspotAt(hot);
+    if (hotspot && !_returning && !_dialogueOpen && !_puzzleOpen &&
         !nearHouseDoor() && !nearPuzzleStation())
     {
-        const float x = SX(HOTSPOTS[hot].x);
-        // Altezza in pixel di cartello, Nonna, finestra, assi,
-        // Pina, porta del mulino e cancello.
-        const float heights[7] = { 42.0f, 38.0f, 56.0f, 14.0f, 38.0f, 64.0f, 82.0f };
-        const float y = SY(HOTSPOTS[hot].feetY) - heights[hot] +
+        const float x = SX(hotspot->x);
+        const float y = SY(hotspot->y) - hotspot->height +
                         std::sin(_time * 4.0f) * 2.0f + 14.0f;
         roundedRect(r, x - 24, y - 52, 48, 34, 10,
                     Col{ 24, 24, 28, 215 });
