@@ -164,7 +164,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
             object.type == "camera" || object.type == "fog-gradient" ||
             object.type == "fog-layer" || object.type == "effect" ||
             object.type == "starfield" || object.type == "sky" ||
-            object.type == "ui-message" ||
+            object.type == "ui-message" || object.type == "match-slot" ||
             (object.type == "rect" && object.scope == "world_path_config");
         object.x = numberField(entry, "x", 0.0f, !positionOptional);
         object.y = numberField(entry, "y", 0.0f, !positionOptional);
@@ -247,12 +247,16 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
             object.type == "bridge" || object.type == "bridge-support" || object.type == "gradient" ||
             object.type == "hotspot" || object.type == "pickup" ||
             object.type == "anchor" || object.type == "collision-box" ||
-            object.type == "viewport" || object.type == "light" || object.type == "ui-text" || object.type == "ui-panel" || object.type == "ui-message" || object.type == "ui-sprite" || object.type == "ui-icon" || object.type == "ui-line" || object.type == "dialogue" || object.type == "ui-prompt" || object.type == "path-point" || object.type == "waypoint" || object.type == "camera" || object.type == "fog-gradient" || object.type == "effect" || object.type == "starfield";
+            object.type == "viewport" || object.type == "light" || object.type == "ui-text" || object.type == "ui-panel" || object.type == "ui-message" || object.type == "ui-sprite" || object.type == "ui-icon" || object.type == "ui-line" || object.type == "dialogue" || object.type == "ui-prompt" || object.type == "path-point" || object.type == "waypoint" || object.type == "camera" || object.type == "fog-gradient" || object.type == "effect" || object.type == "starfield" || object.type == "match-slot";
         if (object.id.empty() || object.type.empty() ||
             (object.asset.empty() && !assetOptional))
             throw std::runtime_error("Level JSON: ogni oggetto richiede id, type e asset");
         if (!objectIds.insert(object.id).second)
             throw std::runtime_error("Level JSON: id oggetto duplicato: " + object.id);
+        if (object.type == "match-slot" &&
+            (object.stateIndex < 0 || !hasKey(entry, "x1") || !hasKey(entry, "y1") ||
+             !hasKey(entry, "x2") || !hasKey(entry, "y2")))
+            throw std::runtime_error("Level JSON: segmento match-slot incompleto: " + object.id);
         if (object.scale <= 0.0f)
             throw std::runtime_error("Level JSON: scala non valida per " + object.id);
         if (!positionOptional && object.width < 0.0f)
