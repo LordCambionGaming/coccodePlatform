@@ -25,7 +25,7 @@ private:
         std::string promptColor;
         bool walking = false;
     };
-    float _px = 0, _py = 0;    // posizione Coccode caricata dal JSON
+    float _px = 0, _py = 0, _playerFeetOffset = 52.0f; // posizione e ingombro dal JSON
     int _dir = 1;
     float _walk = 0;
     bool _moving = false;
