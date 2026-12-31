@@ -8135,7 +8135,7 @@
       "width": 48,
       "height": 34,
       "offsetX": -24,
-      "offsetY": 0,
+      "offsetY": -38,
       "label": "E",
       "behavior": "hotspot",
       "range": 2,
