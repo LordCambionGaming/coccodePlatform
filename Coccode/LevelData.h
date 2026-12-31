@@ -17,6 +17,8 @@ struct LevelData
     std::vector<std::array<float, 2>> ground;
     std::vector<std::array<float, 3>> platforms;
     std::vector<std::array<float, 2>> penPosts, penAnimals;
+    std::array<float, 4> penViewport{}; // x, y, width, height dal JSON
+    bool hasPenViewport = false;
     LevelTerrainStyle terrainStyle;
 
     static LevelData load(const std::string& path);
