@@ -292,7 +292,9 @@
       "y": 558,
       "width": 72,
       "direction": -1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pig_2",
@@ -303,7 +305,9 @@
       "y": 546,
       "width": 72,
       "direction": 1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pig_3",
@@ -314,7 +318,9 @@
       "y": 558,
       "width": 72,
       "direction": -1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pig_4",
@@ -325,7 +331,9 @@
       "y": 546,
       "width": 72,
       "direction": 1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pig_5",
@@ -336,7 +344,9 @@
       "y": 558,
       "width": 72,
       "direction": -1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pig_6",
@@ -347,7 +357,9 @@
       "y": 546,
       "width": 72,
       "direction": 1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "frog_guest",
@@ -358,7 +370,9 @@
       "y": 546,
       "width": 72,
       "direction": 1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "sheep_guest",
@@ -369,7 +383,9 @@
       "y": 558,
       "width": 72,
       "direction": -1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "rabbit_guest",
@@ -380,7 +396,9 @@
       "y": 546,
       "width": 72,
       "direction": 1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pig_extra",
@@ -391,7 +409,9 @@
       "y": 560,
       "width": 112,
       "direction": -1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "cow",
@@ -402,7 +422,9 @@
       "y": 464,
       "width": 128,
       "direction": -1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "deer",
@@ -413,7 +435,9 @@
       "y": 464,
       "width": 96,
       "direction": -1,
-      "depth": 6
+      "depth": 6,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "sign",
@@ -610,7 +634,9 @@
       "depth": 6,
       "behavior": "patrol",
       "range": 60,
-      "phase": 0
+      "phase": 0,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "walking_chick_2",
@@ -624,7 +650,9 @@
       "depth": 6,
       "behavior": "patrol",
       "range": 60,
-      "phase": 0.5
+      "phase": 0.5,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "walking_chick_3",
@@ -638,7 +666,9 @@
       "depth": 6,
       "behavior": "patrol",
       "range": 60,
-      "phase": 1
+      "phase": 1,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pigpen_fence",
@@ -1521,7 +1551,9 @@
       "animation": "idle",
       "width": 96,
       "direction": -1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_animal_2",
@@ -1534,7 +1566,9 @@
       "animation": "idle",
       "width": 96,
       "direction": 1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_animal_3",
@@ -1547,7 +1581,9 @@
       "animation": "idle",
       "width": 96,
       "direction": -1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_animal_4",
@@ -1560,7 +1596,9 @@
       "animation": "idle",
       "width": 96,
       "direction": 1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_animal_5",
@@ -1573,7 +1611,9 @@
       "animation": "idle",
       "width": 96,
       "direction": -1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_animal_6",
@@ -1586,7 +1626,9 @@
       "animation": "idle",
       "width": 96,
       "direction": 1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_animal_7",
@@ -1599,7 +1641,9 @@
       "animation": "idle",
       "width": 96,
       "direction": -1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_animal_8",
@@ -1612,7 +1656,9 @@
       "animation": "idle",
       "width": 96,
       "direction": 1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_animal_9",
@@ -1625,7 +1671,9 @@
       "animation": "idle",
       "width": 96,
       "direction": -1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_animal_10",
@@ -1638,7 +1686,9 @@
       "animation": "idle",
       "width": 96,
       "direction": 1,
-      "offsetY": 24
+      "offsetY": 24,
+      "shadowAsset": "art/porcile/ombra",
+      "opacity": 0.84
     },
     {
       "id": "pen_post_1",
