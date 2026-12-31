@@ -7141,7 +7141,9 @@
       "height": 0.25,
       "scale": 2,
       "speed": 30,
-      "depth": 3
+      "depth": 3,
+      "color": "#52341E",
+      "range": 8
     },
     {
       "id": "water_channel",
@@ -7151,7 +7153,11 @@
       "y": 2.2,
       "width": 4.5,
       "height": 1.2,
-      "depth": 2
+      "depth": 2,
+      "color": "#4696BE",
+      "color2": "#246496",
+      "color3": "#BEE8F0",
+      "speed": 1
     },
     {
       "id": "grandma_chicken",
@@ -7239,7 +7245,11 @@
       "y": 1,
       "width": 0.25,
       "height": 1.5,
-      "depth": 3
+      "depth": 3,
+      "color": "#18120E",
+      "color2": "#7A522E",
+      "phase": 10,
+      "range": 0.57
     },
     {
       "id": "bridge_support_2",
@@ -7249,7 +7259,11 @@
       "y": 1,
       "width": 0.25,
       "height": 1.5,
-      "depth": 3
+      "depth": 3,
+      "color": "#18120E",
+      "color2": "#7A522E",
+      "phase": 10,
+      "range": 0.57
     },
     {
       "id": "bridge_support_3",
@@ -7259,7 +7273,11 @@
       "y": 1,
       "width": 0.25,
       "height": 1.5,
-      "depth": 3
+      "depth": 3,
+      "color": "#18120E",
+      "color2": "#7A522E",
+      "phase": 10,
+      "range": 0.57
     },
     {
       "id": "bridge",
@@ -7269,7 +7287,12 @@
       "y": 2.5,
       "width": 3,
       "height": 0.22,
-      "depth": 4
+      "depth": 4,
+      "color": "#52341E",
+      "color2": "#C48E52",
+      "spacing": 0.25,
+      "range": 14,
+      "phase": 9
     },
     {
       "id": "mill_gate",
