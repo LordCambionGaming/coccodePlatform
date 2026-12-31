@@ -39,6 +39,8 @@ struct LevelObjectData
     float selectedOffsetY = 0.0f;
     float interactionY = 0.0f;
     float interactionOffsetY = 0.0f;
+    float triggerWidth = 0.0f, triggerOffsetY = 0.0f, exitOffsetY = 0.0f;
+    float zoomMin = 0.0f, zoomMax = 0.0f, zoomStep = 0.0f;
     float interactionRange = 0.0f;
     float interactionVerticalRange = 0.0f;
     float width = 0.0f;
