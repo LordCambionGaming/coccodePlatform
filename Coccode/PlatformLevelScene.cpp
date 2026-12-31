@@ -1842,7 +1842,10 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
     for (int i = 0; i < 4; i++)
     {
         const match_puzzle::Slot& k = match_puzzle::SLOT[_puzzle.at[i]];
-        float x1 = boardX(k.x1), y1 = boardY(k.y1), x2 = boardX(k.x2), y2 = boardY(k.y2);
+        float x1 = boardX(k.x1, board->x, board->width);
+        float y1 = boardY(k.y1, board->y, board->height);
+        float x2 = boardX(k.x2, board->x, board->width);
+        float y2 = boardY(k.y2, board->y, board->height);
         if (i == _dragMatch)
         {
             const float dx = (x2 - x1) / 2, dy = (y2 - y1) / 2;
