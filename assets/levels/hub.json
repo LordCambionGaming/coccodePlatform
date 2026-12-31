@@ -252,7 +252,8 @@
       "scope": "world",
       "asset": "",
       "x": 300,
-      "y": 512
+      "y": 512,
+      "feetOffset": 52
     },
     {
       "id": "hub_gate",
