@@ -1,6 +1,6 @@
 #include "HubScene.h"
 #include "CoccodeActor.h"
-#include "ForestScene.h"
+#include "PorcileScene.h"
 #include "PlatformLevelScene.h"
 #include "CoccodeGame.h"
 #include "PauseMenu.h"
@@ -195,7 +195,7 @@ void HubScene::update(float dt)
         if (stage == 0)
             Game::instance()->pushScene(new PlatformLevelScene(0));
         else if (stage == 1)
-            Game::instance()->pushScene(new ForestScene());
+            Game::instance()->pushScene(new PorcileScene());
         else
         {
             _py = 590.0f;
@@ -325,7 +325,7 @@ void HubScene::hintForest()
 {
     for (auto& n : _npcs)
         n.lines = { "Un uovo e' tornato, ma ne mancano altri.",
-                    "Prova nel bosco, prima che cali il sole." };
+                    "Al porcile di Setola c'e' parapiglia: va' a vedere." };
 }
 
 void HubScene::event(SDL_Event& evt)

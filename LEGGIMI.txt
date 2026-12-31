@@ -1,0 +1,8 @@
+LIVELLO 2 - PORCILE
+
+1. Copia il contenuto di questo zip nella cartella del progetto, sovrascrivendo.
+2. Puoi cancellare Coccode/ForestScene.cpp e Coccode/ForestScene.h: non sono piu' usati.
+3. Rigenera CMake (e' cambiata la lista dei sorgenti) e compila.
+
+Comandi: A/D muovi, Spazio salta e plana, T cambia forma, E agisci.
+Tile e sprite del porcile: assets/art/porcile (rigenerabili con tools/make_porcile.py).

@@ -1,0 +1,567 @@
+#include "PorcileScene.h"
+#include "CoccodeActor.h"
+#include "CoccodeGame.h"
+#include "Window.h"
+#include <SDL_image.h>
+#include <algorithm>
+#include <cmath>
+#include <map>
+
+using namespace lordcambion;
+using namespace draw;
+namespace pp = pig_puzzle;
+
+namespace
+{
+    constexpr float PX = 330, PY = 50;   // recinto nella schermata enigma
+    constexpr int T = 32;                // tile 16x16 disegnato x2
+    // Livello a scorrimento, y verso il basso. Salite di mezzo
+    // tile per tile, cosi' i tile combaciano.
+    constexpr float LENGTH = 3392.0f;
+    const float HILLS[][2] = { { 0, 560 }, { 512, 560 }, { 640, 496 }, { 1152, 496 }, { 1280, 560 },
+                               { 2048, 560 }, { 2240, 464 }, { 3392, 464 } };
+    float groundY(float x)
+    {
+        for (int i = 1; i < 8; i++)
+            if (x <= HILLS[i][0])
+                return HILLS[i - 1][1] + (HILLS[i][1] - HILLS[i - 1][1]) *
+                       (x - HILLS[i - 1][0]) / (HILLS[i][0] - HILLS[i - 1][0]);
+        return HILLS[7][1];
+    }
+    // Piattaforme (si reggono solo da sopra): x, larghezza, quota.
+    const float LEDGES[][3] = { { 768, 96, 432 }, { 896, 128, 368 }, { 1024, 192, 304 },  // assi e tettoia
+                                { 2720, 96, 400 }, { 2848, 128, 336 } };                  // balle di fieno
+
+    enum Spot { SIGN, SETOLA, BRUNILDE, PIPPO, LINE, PUDDLE, CARROTS, HAY, TROUGH, CRATE, PENGATE, SPOTS };
+    struct Place { float x, y; };        // dove si sta per interagire
+    const Place PLACES[SPOTS] = {
+        { 300, 560 }, { 1360, 560 }, { 2360, 464 }, { 3180, 464 }, { 420, 560 }, { 1216, 528 },
+        { 2580, 464 }, { 2912, 336 }, { 1960, 560 }, { 1130, 304 }, { 1660, 560 } };
+
+    // Tutto quello che si vede e' un'immagine: qui stanno le texture.
+    SDL_Texture* texture(SDL_Renderer* r, const std::string& name)
+    {
+        static std::map<std::string, SDL_Texture*> cache;
+        SDL_Texture*& t = cache[name];
+        if (!t) t = IMG_LoadTexture(r, ("assets/" + name + ".png").c_str());
+        return t;
+    }
+
+    void image(SDL_Renderer* r, const std::string& name, float x, float y, float w, float h,
+               double angle = 0.0, bool flip = false)
+    {
+        const SDL_FRect d{ x, y, w, h };
+        if (SDL_Texture* t = texture(r, name))
+            SDL_RenderCopyExF(r, t, nullptr, &d, angle, nullptr,
+                              flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+    }
+
+    // Sprite ingrandita k volte, centrata in cx e appoggiata a bottom.
+    void art(SDL_Renderer* r, const std::string& name, float cx, float bottom, int k = 2)
+    {
+        int w = 0, h = 0;
+        SDL_Texture* t = texture(r, "art/" + name);
+        if (t && !SDL_QueryTexture(t, nullptr, nullptr, &w, &h))
+            image(r, "art/" + name, std::floor(cx) - w * k / 2, bottom - h * k, float(w * k), float(h * k));
+    }
+
+    // Riempie un rettangolo ripetendo un tile 16x16.
+    void tiles(SDL_Renderer* r, const std::string& name, float x, float y, int cols, int rows)
+    {
+        for (int i = 0; i < cols; i++)
+            for (int j = 0; j < rows; j++)
+                image(r, "art/porcile/" + name, x + i * T, y + j * T, T, T);
+    }
+
+    // Riquadro a nove tasselli: angoli fissi, lati e centro stirati.
+    void panel(SDL_Renderer* r, const std::string& name, float x, float y, float w, float h)
+    {
+        SDL_Texture* t = texture(r, "art/porcile/" + name);
+        if (!t) return;
+        const int sx[4] = { 0, 8, 16, 24 };
+        const float dx[4] = { x, x + 16, x + w - 16, x + w }, dy[4] = { y, y + 16, y + h - 16, y + h };
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
+            {
+                const SDL_Rect src{ sx[i], sx[j], 8, 8 };
+                const SDL_FRect dst{ dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j] };
+                SDL_RenderCopyF(r, t, &src, &dst);
+            }
+    }
+
+    void beast(SDL_Renderer* r, const std::string& id, float x, float feet, float size,
+               int dir, float time)
+    {
+        image(r, "art/porcile/ombra", x - size * 0.28f, feet - size * 0.07f, size * 0.56f, size * 0.14f);
+        coccode_actor::drawAnimal(r, id, x, feet, size, dir, time, 0.84f);
+    }
+
+    // Segni particolari dei tre maiali degli indizi.
+    void pigMark(SDL_Renderer* r, int i, float x, float y)
+    {
+        if (i == pp::BOW) art(r, "porcile/fiocco", x, y - 32);
+        if (i == pp::MUD) art(r, "porcile/macchie", x, y - 8);
+        if (i == pp::HAT) art(r, "porcile/cappello", x, y - 40);
+    }
+
+    // Staccionata in qualsiasi direzione: traverse ripetute e ruotate.
+    void fence(SDL_Renderer* r, float x1, float y1, float x2, float y2)
+    {
+        const float len = std::hypot(x2 - x1, y2 - y1);
+        const double angle = std::atan2(y2 - y1, x2 - x1) * 180.0 / 3.14159265;
+        const int n = std::max(1, int(len / 32.0f + 0.5f));
+        for (int i = 0; i < n; i++)
+        {
+            const float f = (i + 0.5f) / n;
+            image(r, "art/porcile/traversa", x1 + (x2 - x1) * f - len / n / 2 - 1,
+                  y1 + (y2 - y1) * f - 6, len / n + 2, 12, angle);
+        }
+    }
+
+    bool inside(float x, float y, const SDL_FRect& b)
+    {
+        return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+    }
+
+    // Tasti dell'enigma: conferma, cancella, suggerimento, esci.
+    const SDL_FRect BUTTONS[4] = { { 1000, 560, 240, 60 }, { 1000, 480, 240, 60 },
+                                   { 1000, 80, 240, 60 }, { 1000, 160, 240, 60 } };
+}
+
+PorcileScene::PorcileScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1))
+{
+    setBlocking(true);
+    say("COCCODE", "Il porcile di Sora Setola... che parapiglia!", "Sara' meglio guardarsi in giro. E chiedere.");
+}
+
+void PorcileScene::say(const std::string& name, const std::string& a, const std::string& b)
+{
+    _name = name; _line1 = a; _line2 = b;
+}
+
+int PorcileScene::nearest() const
+{
+    int best = -1;
+    float dist = 70.0f;
+    for (int i = 0; i < SPOTS; i++)
+    {
+        const float d = std::fabs(_x - PLACES[i].x);
+        if (d < dist && std::fabs(_y - PLACES[i].y) < 40.0f) { dist = d; best = i; }
+    }
+    return best;
+}
+
+// Corsa, salto e planata con gli stessi valori del mulino.
+void PorcileScene::step(float dt, float move, bool jump)
+{
+    const float target = move * (_animal ? 166.0f : 269.0f);
+    const float accel = (_grounded ? 1150.0f : 640.0f) * dt;
+    _vx += std::clamp(target - _vx, -accel, accel);
+    if (move != 0) _dir = move > 0 ? 1 : -1;
+    _coyote = _grounded ? 0.12f : _coyote - dt;
+    if (jump && !_jumpWas && _coyote > 0.0f) { _vy = -563.0f; _coyote = 0.0f; _grounded = false; }
+    if (!jump && _vy < -205.0f) _vy = -205.0f;              // salto corto
+    _jumpWas = jump;
+    _gliding = !_animal && jump && !_grounded && _vy > 0.0f;
+    _vy = std::min(_vy + 1792.0f * dt, _gliding ? 90.0f : 640.0f);
+
+    const float prevY = _y;
+    const bool wasGrounded = _grounded;
+    _x = std::clamp(_x + _vx * dt, 24.0f, LENGTH - 24.0f);
+    _y += _vy * dt;
+    _grounded = false;
+    float floor = groundY(_x);
+    for (const auto& l : LEDGES)
+        if (_x > l[0] - 8 && _x < l[0] + l[1] + 8 && prevY <= l[2] + 1.0f && l[2] < floor)
+            floor = l[2];
+    // In discesa resta attaccato al terreno.
+    if (_vy >= 0.0f && (_y >= floor || (wasGrounded && floor - _y < 10.0f)))
+    {
+        _y = floor;
+        _vy = 0.0f;
+        _grounded = true;
+    }
+    if (_grounded && std::fabs(_vx) > 5.0f) _walk += dt * 10.0f;
+}
+
+// Gli animali si capiscono solo in forma di pollo, come all'hub.
+void PorcileScene::examine(int s)
+{
+    if ((s == SETOLA || s == BRUNILDE || s == PIPPO) && !_animal)
+    {
+        say(s == SETOLA ? "SORA SETOLA" : s == BRUNILDE ? "BRUNILDE" : "PIPPO",
+            s == SETOLA ? "GRUNF! GRU-GRUNF!" : s == BRUNILDE ? "MUUUU. MU." : "...SNIF.",
+            "Da eroe non ci capisci niente. Con T diventi pollo.");
+        return;
+    }
+    auto feather = [&](int i, const std::string& where) {
+        if (_feather[i]) return false;
+        _feather[i] = true;
+        say(where, "Tra le assi spunta qualcosa di leggero...", "Hai trovato una PIUMA INDIZIO!");
+        return true;
+    };
+    switch (s)
+    {
+    case SIGN:
+        _clue[0] = true;
+        say("CARTELLO", "TRE STACCIONATE, DRITTE, DA PALETTO A PALETTO.",
+            "E MAI SOPRA UNA BESTIA: LA DIREZIONE.");
+        break;
+    case SETOLA:
+        _clue[1] = true;
+        say("SORA SETOLA", "I miei sette tesori? Due nello stesso angolo e sono musate!",
+            "E la pecora e' tornata color cioccolato. Si strofina, quella.");
+        break;
+    case BRUNILDE:
+        say("BRUNILDE", "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
+            "Sul morbido e sul ROSSO. Muu-to come un pesce, eh.");
+        break;
+    case PIPPO:
+        say("PIPPO", "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
+            "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici.");
+        break;
+    case LINE:
+        _clue[2] = true;
+        say("STENDINO", "Due mollette vuote e un cartellino: FIOCCO ROSSO DELLA DOMENICA.",
+            "Impronte a zoccoletto portano dritte al porcile.");
+        break;
+    case PUDDLE:
+        _clue[3] = true;
+        say("POZZANGHERA", "Fango rimestato e ciuffi di lana impiastricciati.",
+            "Qualcuno si e' rotolato qui, e la pecora gli si e' appiccicata.");
+        break;
+    case CARROTS:
+        _clue[4] = true;
+        say("CAROTE ROSICCHIATE", "Fili di paglia intrecciata e pelo di coniglio.",
+            "Il chiodo del cappello di Sora Setola, li' accanto, e' vuoto.");
+        break;
+    case HAY:
+        if (!_hammer)
+        {
+            _hammer = true;
+            say("FIENO", "Sotto il fieno c'e' un MAZZUOLO di legno!",
+                "Ora si possono piantare le staccionate.");
+        }
+        else if (!feather(0, "FIENO"))
+            say("FIENO", "Solo fieno. E uno starnuto.", "");
+        break;
+    case TROUGH:
+        if (!feather(1, "ABBEVERATOIO"))
+            say("ABBEVERATOIO", "Acqua pulita. Strano, per un porcile.", "");
+        break;
+    case CRATE:
+        if (!feather(2, "CASSE"))
+            say("CASSE", "C'e' scritto GHIANDE SCELTE. Dentro: bucce.", "");
+        break;
+    default:
+        _puzzleOpen = true;
+        _first = -1;
+        _msg.clear();
+    }
+}
+
+void PorcileScene::puzzleClick(float mx, float my)
+{
+    if (inside(mx, my, BUTTONS[3])) { _puzzleOpen = false; return; }
+    if (inside(mx, my, BUTTONS[1])) { _count = 0; _first = -1; return; }
+    if (inside(mx, my, BUTTONS[2]))
+    {
+        const int found = _feather[0] + _feather[1] + _feather[2];
+        if (_hints >= found) message("SERVE UN'ALTRA PIUMA INDIZIO");
+        else _hints++;
+        return;
+    }
+    if (inside(mx, my, BUTTONS[0]))
+    {
+        static const char* text_[] = {
+            "", "SERVONO TUTTE E TRE LE STACCIONATE", "DUE MAIALI INSIEME: VOLANO MUSATE!",
+            "LA RANA GRACIDA OFFESA: VUOLE IL SUO VICINO",
+            "LA PECORA BELA: NON E' COL SUO AMICO", "IL CONIGLIO PESTA LA ZAMPA: E IL MIO POSTO?" };
+        const pp::Result res = pp::check(_fences, _count);
+        if (res == pp::OK)
+        {
+            _solved = true;
+            _puzzleOpen = false;
+            say("SORA SETOLA", "Grunf! Ognuno a casa sua! Guarda cosa covava il coniglio...",
+                "Un UOVO del villaggio! Riportalo al pollaio.");
+        }
+        else message(text_[res]);
+        return;
+    }
+    if (!_hammer) { message("SENZA MAZZUOLO LE STACCIONATE NON SI PIANTANO"); return; }
+    for (int i = 0; i < pp::POSTS; i++)
+    {
+        const auto p = pp::post(i);
+        if (std::hypot(mx - PX - p[0], my - PY - p[1]) > 22) continue;
+        if (_first < 0 || _first == i) _first = _first == i ? -1 : i;
+        else if (_count == 3) { message("HAI GIA' TRE STACCIONATE"); _first = -1; }
+        else
+        {
+            if (!pp::allowed({ _first, i })) message("DI LI' NON PASSA: STESSO LATO O BESTIA DI MEZZO");
+            else { _fences[_count++] = { _first, i }; _msgTime = 0; }
+            _first = -1;
+        }
+        return;
+    }
+    // Click su una staccionata gia' piantata: la si toglie.
+    for (int j = 0; j < _count; j++)
+        if (std::fabs(pp::side(_fences[j], mx - PX, my - PY)) < 10 &&
+            inside(mx, my, { PX, PY, pp::SIZE, pp::SIZE }))
+        {
+            _fences[j] = _fences[--_count];
+            return;
+        }
+}
+
+void PorcileScene::event(SDL_Event& evt)
+{
+    Scene::event(evt);
+    PauseMenu::Action action;
+    if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
+    {
+        if (action == PauseMenu::MAIN_MENU) // porcile, pollaio
+        {
+            Game::instance()->popSceneLater();
+            Game::instance()->popSceneLater();
+        }
+        return;
+    }
+    const bool click = evt.type == SDL_MOUSEBUTTONDOWN && evt.button.button == SDL_BUTTON_LEFT;
+    const SDL_Keycode k = evt.type == SDL_KEYDOWN && !evt.key.repeat ? evt.key.keysym.sym : 0;
+    if (!_name.empty())
+    {
+        if (click || k == SDLK_e || k == SDLK_RETURN || k == SDLK_ESCAPE) _name.clear();
+        return;
+    }
+    if (_puzzleOpen)
+    {
+        if (k == SDLK_ESCAPE) _puzzleOpen = false;
+        else if (click) puzzleClick(float(evt.button.x), float(evt.button.y));
+        return;
+    }
+    if (k == SDLK_ESCAPE) { _pause.open = true; _pause.sel = 0; }
+    else if (_solved) return;
+    else if (k == SDLK_t) _animal = !_animal;
+    else if (k == SDLK_e && nearest() >= 0) examine(nearest());
+}
+
+void PorcileScene::update(float dt)
+{
+    if (_pause.open) return;
+    dt = std::min(dt, 0.033f);
+    _time += dt;
+    _msgTime = std::max(0.0f, _msgTime - dt);
+    if (_solved && _name.empty())
+    {
+        // Uovo preso: dissolvenza e ritorno al pollaio, di sera.
+        _endT += dt;
+        if (_endT > 3.0f && !_leaving)
+        {
+            _leaving = true;
+            CoccodeGame::game()->progress.stage = 2;
+            Game::instance()->popSceneLater();
+        }
+        return;
+    }
+    if (_puzzleOpen || !_name.empty()) return;
+    const Uint8* k = SDL_GetKeyboardState(nullptr);
+    float move = 0;
+    if (k[SDL_SCANCODE_A] || k[SDL_SCANCODE_LEFT]) move -= 1;
+    if (k[SDL_SCANCODE_D] || k[SDL_SCANCODE_RIGHT]) move += 1;
+    step(dt, move, k[SDL_SCANCODE_SPACE] || k[SDL_SCANCODE_W] || k[SDL_SCANCODE_UP]);
+    _camX += (std::clamp(_x - 640.0f + _dir * 80.0f, 0.0f, LENGTH - 1280.0f) - _camX) *
+             std::min(1.0f, dt * 5.0f);
+}
+
+void PorcileScene::renderWorld(SDL_Renderer* r)
+{
+    const float cam = std::floor(_camX);
+    image(r, "art/cielo_giorno", 0, 0, 1280, 720);
+    for (int i = 0; i < 4; i++)
+        art(r, i % 2 ? "nuvola1" : "nuvola0",
+            std::fmod(i * 430.0f + _time * (8 + i * 3) - cam * 0.05f + 1760.0f, 1600.0f) - 160.0f,
+            130.0f + (i * 67) % 120, 1);
+    for (int i = 0; i < 5; i++)   // uccellini
+    {
+        const float bx = std::fmod(i * 317.0f + _time * (18.0f + i * 3) - cam * 0.08f + 1560.0f, 1560.0f) - 140.0f;
+        const float by = 70.0f + (i * 71) % 150 + std::sin(_time * 1.4f + i * 2.0f) * 5.0f;
+        Sprite* bird = coccode_actor::sprite("bird_" + std::to_string((i % 2) * 3 + int(_time * 7 + i) % 3));
+        if (bird)
+            bird->render(r, RectF(bx, by, 40, 40), [](const Vec2Df& p) { return p; },
+                         Point(1, 1), 0.0f, SDL_FLIP_NONE);
+    }
+    // Parallasse come al mulino: montagne, colline, alberi lontani.
+    auto layer = [&](const char* name, float speed, float y) {
+        for (float x = -std::fmod(cam * speed, 1024.0f); x < 1280.0f; x += 1023)
+            image(r, name, x, y, 1024, 400);
+    };
+    layer("fx/mountains", 0.1f, 72);
+    layer("fx/hills", 0.3f, 251);
+    for (int i = 0; i < 16; i++)
+        image(r, "fx/tree_far", i * 190.0f - cam * 0.55f, 480, 48, 64);
+    for (float x : { 120.0f, 2130.0f, 3300.0f })
+        image(r, "fx/tree", x - cam - 72, groundY(x) - 188, 144, 192);
+
+    // Terreno a tile: erba (piana o in pendenza), terra, strato fondo.
+    const int first = int(cam) / T;
+    for (int c = first; c <= first + 40; c++)
+    {
+        const float x = c * T - cam, left = groundY(float(c * T)), right = groundY(float((c + 1) * T));
+        const float top = std::min(left, right);
+        for (float y = std::max(left, right) + 44; y < 720; y += T)
+            tiles(r, y > 660 ? "terra_fonda" : "terra", x, y, 1, 1);
+        tiles(r, "strato", x, 672, 1, 1);
+        if (left == right)
+            image(r, c % 3 ? "art/porcile/erba" : "art/porcile/erba2", x, top - 20, T, 64);
+        else
+        {
+            const float low = std::max(left, right);
+            image(r, "art/porcile/erba_salita", x, low - 20, T, 64, 0.0, right > left);
+        }
+    }
+    // Sorprese sottoterra, come al mulino.
+    static const char* finds[6] = { "sasso", "osso", "teschio", "sasso", "tesoro", "osso" };
+    for (int i = 0; i < 6; i++)
+        art(r, finds[i], 260.0f + i * 560 - cam, 650.0f - (i % 3) * 12);
+    // Casa di Sora Setola, pali della tettoia, casse e piattaforme.
+    art(r, "casa", 1376 - cam, 560, 2);
+    for (float x : { 1040.0f, 1200.0f })
+        for (int j = 0; j < 6; j++) art(r, "porcile/palo", x - cam, 496.0f - j * 32);
+    art(r, "cassa", 816 - cam, 496);
+    art(r, "cassa", 944 - cam, 496);
+    for (const auto& l : LEDGES)
+        for (int i = 0; i * T < l[1]; i++)
+            if (l[0] > 2000) image(r, "art/porcile/balla", l[0] - cam + i * T, l[2], T, 34);
+            else image(r, "art/porcile/asse", l[0] - cam + i * T, l[2], T, 20);
+    // Il porcile: fango, ospiti e staccionata bassa davanti.
+    tiles(r, "fango", 1472 - cam, 548, 14, 1);
+    static const char* ids[3] = { "rana", "pecora", "coniglio" };
+    for (int i = 0; i < pp::ANIMALS; i++)
+    {
+        const std::string id = i < pp::PIGS ? "maiale" : ids[i - pp::PIGS];
+        beast(r, id + (_solved ? "_azione" : "_idle"), 1500.0f + i * 43 - cam,
+              i % 2 ? 546.0f : 558.0f, 72, i % 2 ? 1 : -1, _time);
+    }
+    fence(r, 1472 - cam, 536, 1920 - cam, 536);
+    for (int i = 0; i <= 7; i++) art(r, "porcile/paletto", 1472 + i * 64.0f - cam, 562);
+    // Oggetti da esaminare.
+    art(r, "cartello", 300 - cam, 562);
+    art(r, "porcile/stendino", 420 - cam, 562);
+    art(r, "porcile/pozzanghera", 1216 - cam, groundY(1216) + 16);
+    art(r, "porcile/abbeveratoio", 1960 - cam, 564);
+    art(r, "porcile/carote", 2580 - cam, 468);
+    art(r, "fieno", 2912 - cam, 338);
+    for (float x : { 200.0f, 660.0f, 2080.0f, 2680.0f, 3330.0f })
+        art(r, "cespuglio", x - cam, groundY(x) + 4, 3);
+    for (float x : { 60.0f, 560.0f, 2000.0f, 2460.0f, 3040.0f })
+        art(r, "fiori", x - cam, groundY(x) + 2);
+    // Abitanti.
+    beast(r, "maiale_idle", 1420 - cam, 560, 112, -1, _time);
+    beast(r, "mucca_azione", 2420 - cam, 464, 128, -1, _time);
+    beast(r, "cerbiatto_idle", 3240 - cam, 464, 96, -1, _time);
+    for (int i = 0; i < 3; i++)      // pulcini in passeggiata
+    {
+        const float phase = _time * 0.5f + i * 0.5f;
+        const float x = 2150 + std::sin(phase) * 60;
+        beast(r, "pulcino_walk", x - cam, groundY(x), 48, std::cos(phase) > 0 ? 1 : -1, _time);
+    }
+    coccode_actor::State actor;
+    actor.time = _time; actor.walk = _walk; actor.dir = _dir; actor.animal = _animal;
+    actor.run = _grounded && std::fabs(_vx) > 5 ? 0.8f : 0.0f;
+    actor.air = _grounded ? 0.0f : 1.0f;
+    actor.vy = -_vy / 64.0f;
+    actor.glide = _gliding ? 1.0f : 0.0f;
+    coccode_actor::drawCoccode(r, _x - cam, _y, coccode_actor::COCCODE_H * 1.6f, actor);
+    const int n = nearest();
+    if (n >= 0 && _name.empty() && !_solved)
+    {
+        panel(r, "etichetta", PLACES[n].x - cam - 24, PLACES[n].y - 130, 48, 36);
+        textCenter(r, PLACES[n].x - cam, PLACES[n].y - 119, "E", YELLOW, 1.8f);
+    }
+    if (_solved) image(r, "fx/egg", 1676 - cam, 440, 48, 64);
+    panel(r, "pannello", 390, 12, 500, 46);
+    textCenter(r, 640, 27, "DIVIDI IL PORCILE", DBROWN, 2.4f);
+    textCenter(r, 640, 698, "A/D MUOVI   SPAZIO SALTA E PLANA   T FORMA   E AGISCI", WHITE, 1.6f);
+}
+
+void PorcileScene::renderPuzzle(SDL_Renderer* r)
+{
+    tiles(r, "parete", 0, 0, 40, 23);
+    tiles(r, "prato", PX - 22, PY - 22, 21, 21);
+    for (int i = 0; i < 18; i++)
+        art(r, "ciuffo", PX + float((i * 241) % 600), PY + 40 + float((i * 139) % 560));
+    for (int j = 0; j < _count; j++)
+    {
+        const auto a = pp::post(_fences[j].first), b = pp::post(_fences[j].second);
+        fence(r, PX + a[0], PY + a[1], PX + b[0], PY + b[1]);
+    }
+    static const char* ids[3] = { "rana_idle", "pecora_idle", "coniglio_idle" };
+    for (int i = 0; i < pp::ANIMALS; i++)
+    {
+        const float x = PX + pp::POS[i][0], y = PY + pp::POS[i][1] + 24;
+        beast(r, i < pp::PIGS ? "maiale_idle" : ids[i - pp::PIGS], x, y, 96, i % 2 ? 1 : -1, _time);
+        if (i < pp::PIGS) pigMark(r, i, x, y);
+    }
+    for (int i = 0; i < pp::POSTS; i++)
+    {
+        const auto p = pp::post(i);
+        if (i == _first) art(r, "porcile/paletto_scelto", PX + p[0], PY + p[1] + 16);
+        art(r, "porcile/paletto", PX + p[0], PY + p[1] + 12);
+    }
+    static const char* notes[5][2] = {
+        { "3 STACCIONATE DRITTE", "" }, { "UN MAIALE PER ZONA", "" },
+        { "RANA: COL FIOCCO", "ROSSO" }, { "PECORA: COL MAIALE", "INFANGATO" },
+        { "CONIGLIO: ALL'OMBRA", "DEL CAPPELLO" } };
+    panel(r, "pannello", 20, 60, 264, 420);
+    text(r, 40, 80, "TACCUINO", PETROL, 2.6f);
+    for (int i = 0; i < 5; i++)
+    {
+        text(r, 36, 130 + i * 68.0f, _clue[i] ? notes[i][0] : "???", DBROWN, 1.8f);
+        if (_clue[i]) text(r, 36, 152 + i * 68.0f, notes[i][1], DBROWN, 1.8f);
+    }
+    const char* labels[4] = { "CONFERMA", "CANCELLA", "SUGGERIMENTO", "ESCI" };
+    for (int i = 0; i < 4; i++)
+    {
+        const SDL_FRect& b = BUTTONS[i];
+        panel(r, i == 0 ? "bottone_arancio" : "bottone", b.x, b.y, b.w, b.h);
+        textCenter(r, b.x + b.w / 2, b.y + 22, labels[i], WHITE, 2.4f);
+    }
+    static const char* hints[3][2] = {
+        { "PRIMA I SOLI MAIALI:", "3 TAGLI, 7 ZONE" },
+        { "I TAGLI FORMANO UN", "TRIANGOLO AL CENTRO" },
+        { "QUEL TRIANGOLO DEVE", "AVERE IL SUO MAIALE" } };
+    for (int i = 0; i < _hints; i++)
+        for (int l = 0; l < 2; l++)
+            text(r, 1000, 240 + i * 70.0f + l * 24, hints[i][l], CREAM, 1.7f);
+    text(r, 20, 510, "PALETTO, PALETTO:", CREAM, 1.7f);
+    text(r, 20, 534, "STACCIONATA.", CREAM, 1.7f);
+    text(r, 20, 558, "CLICK SOPRA: TOGLI", CREAM, 1.7f);
+    if (_msgTime > 0)
+    {
+        panel(r, "etichetta", 290, 320, 700, 56);
+        textCenter(r, 640, 340, _msg, CREAM, 1.8f);
+    }
+}
+
+void PorcileScene::render()
+{
+    SDL_Renderer* r = Game::instance()->window()->renderer();
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    if (_puzzleOpen) renderPuzzle(r);
+    else renderWorld(r);
+    if (!_name.empty())
+    {
+        panel(r, "pannello", 190, 520, 900, 170);
+        text(r, 230, 542, _name, PETROL, 3);
+        text(r, 230, 592, _line1, DARK, 1.9f);
+        text(r, 230, 626, _line2, DARK, 1.9f);
+        text(r, 930, 660, "E AVANTI", GREY, 2);
+    }
+    if (_endT > 0)
+    {
+        // Dissolvenza: non e' un oggetto, solo un velo sullo schermo.
+        draw::rect(r, 0, 0, 1280, 720, { 10, 8, 16, Uint8(std::min(255.0f, _endT * 100.0f)) });
+        textCenter(r, 640, 340, "UN ALTRO UOVO! SI TORNA AL POLLAIO...", CREAM, 2.6f);
+    }
+    _pause.render(r);
+}

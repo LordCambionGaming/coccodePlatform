@@ -31,6 +31,11 @@ SpriteFactory::SpriteFactory()
 	loadSheet("dog", "assets/critters/crt_dog.png", 32, 32, 6, 10);
 	loadSheet("cat", "assets/critters/crt_cat.png", 32, 32, 6, 10);
 
+	// Animali del porcile (Cozy Critters): righe idle/walk/azione.
+	for (const char* a : { "maiale", "mucca", "pecora", "coniglio", "rana", "cerbiatto" })
+		loadSheet(a, std::string("assets/critters/") + a + ".png", 32, 32, 7, 10);
+	loadSheet("pulcino", "assets/critters/pulcino.png", 16, 16, 7, 10);
+
 	// Mappa tutta sprite: tileset nostro 16x16 e props 32x32
 	// (sole, nuvole, alberi, case di sfondo, ruota del mulino).
 	// Sfondo magenta da cancellare, come per Coccode.
@@ -103,6 +108,18 @@ static std::vector<RectI> framesInRow(
 
 Sprite* SpriteFactory::get(const std::string& id)
 {
+	// "maiale_idle", "mucca_azione"...: righe che guardano a destra.
+	for (const char* a : { "maiale", "mucca", "pecora", "coniglio", "rana", "cerbiatto", "pulcino" })
+	{
+		const std::string n = a;
+		if (id == n + "_idle")
+			return new AnimatedSprite(_spriteSheets[n], framesInRow(_autoTiles[n], 3, 0, 4), 2.2f);
+		if (id == n + "_walk")
+			return new AnimatedSprite(_spriteSheets[n], framesInRow(_autoTiles[n], 7, 0, 6), 8);
+		if (id == n + "_azione")
+			return new AnimatedSprite(_spriteSheets[n], framesInRow(_autoTiles[n], 9, 0, 6), 5);
+	}
+
 	// Coccode: un foglio solo, 12 frame in fila.
 	// idle 0-1, corsa 2-5, salto 6, caduta 7-8, planata 9-10, atterraggio 11.
 	if (id == "coccode_idle")
