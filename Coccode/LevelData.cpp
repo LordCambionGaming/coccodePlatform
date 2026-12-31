@@ -105,6 +105,12 @@ namespace
     }
 }
 
+void LevelData::updateObjects(float deltaSeconds)
+{
+    for (auto& object : objects)
+        object.updateRuntime(deltaSeconds);
+}
+
 LevelData LevelData::load(const std::string& path)
 {
     std::ifstream file(path);
