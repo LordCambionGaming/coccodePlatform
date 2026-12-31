@@ -1495,7 +1495,7 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
             const float top = SY(object.y + object.height);
             const float bottom = SY(object.y);
             const float topInset = object.phase;
-            const float outerWidth = object.thickness > 0.0f ? object.thickness : object.width * scale;
+            const float outerWidth = object.thickness;
             const float innerWidth = outerWidth * std::clamp(object.parallax, 0.05f, 1.0f);
             const float outerHeight = std::max(0.0f, bottom - top - topInset);
             const float innerHeight = outerHeight * std::clamp(object.range, 0.05f, 1.0f);
@@ -1506,9 +1506,9 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         }
         else if (object.type == "bridge")
         {
-            const float step = object.spacing > 0.0f ? object.spacing : 0.25f;
-            const float outerHeight = object.range > 0.0f ? object.range : 14.0f;
-            const float innerHeight = object.phase > 0.0f ? object.phase : 9.0f;
+            const float step = object.spacing;
+            const float outerHeight = object.range;
+            const float innerHeight = object.phase;
             const Col outer = colorFromHex(object.color);
             const Col inner = colorFromHex(object.color2);
             for (float wx = object.x; wx < object.x + object.width - 0.01f; wx += step)
@@ -1537,7 +1537,6 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
     const b2Vec2 at = b2Body_GetPosition(_player);
     const float feet = at.y - formSpec(_animal).halfH;
     const bool moving = std::fabs(b2Body_GetLinearVelocity(_player).x) > 0.3f || _returning;
-    const float npcH = 38.0f * _zoom;
     for (const auto& object : _levelData.objects)
     {
         if (object.scope != "world" || !object.visible || object.id == "gate_lock") continue;
@@ -1566,7 +1565,7 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
             shadowSprite(r, SX(wx), SY(groundY(wx)) + 2.0f * _zoom,
                          (object.shadowSize > 0.0f ? object.shadowSize : 30.0f) * _zoom);
             coccode_actor::drawAnimal(r, object.asset + (walking ? "_walk" : "_idle"),
-                SX(wx), SY(groundY(wx)), object.width > 0.0f ? object.width * _zoom : npcH,
+                SX(wx), SY(groundY(wx)), object.width * _zoom,
                 std::cos(_time * object.speed + object.phase) >= 0 ? 1 : -1,
                 _time, object.opacity);
         }
@@ -1588,7 +1587,7 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         {
             line(r, SX(object.x), SY(object.y),
                  SX(object.x + object.width), SY(object.y),
-                 colorFromHex(object.color), object.range > 0.0f ? object.range : 8.0f);
+                 colorFromHex(object.color), object.range);
             pix(r, object.asset, SX(object.x), SY(object.y) + object.offsetY * _zoom,
                 std::max(1, static_cast<int>(std::round(object.scale))),
                 _time * object.speed);
