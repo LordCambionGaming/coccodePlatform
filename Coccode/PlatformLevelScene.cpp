@@ -25,8 +25,7 @@ namespace
     constexpr float SPRITE_H = coccode_actor::COCCODE_H; // 32 px = 1,6 tile
     // Porta della casa sul layer front: colonna 22, grass a
     // quota 3 m. Da qui si entra con E.
-    constexpr float HOUSE_NEST_X = -999.0f;
-
+    
     // Hitbox diversa per forma. I piedi restano il riferimento
     // comune: trasformando cambia il centro, non dove appoggia.
     struct FormSpec
@@ -1846,7 +1845,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
                 openDialogue("CAMINO",
                              "Il fuoco e' acceso da poco. La cenere e' calda.",
                              "Chi e' passato di qui non e' lontano.");
-            else if (std::fabs(_houseX - HOUSE_NEST_X) < 62.0f)
+            else if (std::fabs(_houseX - houseObjectX("house_nest", -999.0f)) < 62.0f)
                 openDialogue("NIDO",
                              "Due uova al sicuro, contate e segnate.",
                              "Le altre mancano. Bisogna ritrovarle tutte.");
