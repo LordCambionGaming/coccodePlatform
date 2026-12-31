@@ -429,6 +429,7 @@ void PorcileScene::event(SDL_Event& evt)
 
 void PorcileScene::update(float dt)
 {
+    _levelData.updateObjects(dt);
     if (_pause.open) return;
     dt = std::min(dt, 0.033f);
     _time += dt;
