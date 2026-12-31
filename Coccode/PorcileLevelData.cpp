@@ -137,6 +137,7 @@ namespace
             object.asset = stringValue(entry, "asset");
             object.animation = stringValue(entry, "animation", "idle");
             object.interaction = stringValue(entry, "interaction");
+            object.behavior = stringValue(entry, "behavior");
             object.x = number(entry, "x");
             object.y = number(entry, "y");
             object.width = optionalNumber(entry, "width", 0.0f);
@@ -144,6 +145,8 @@ namespace
             object.scale = optionalNumber(entry, "scale", 1.0f);
             object.rotation = optionalNumber(entry, "rotation", 0.0f);
             object.depth = optionalNumber(entry, "depth", 0.0f);
+            object.range = optionalNumber(entry, "range", 0.0f);
+            object.phase = optionalNumber(entry, "phase", 0.0f);
             object.direction = static_cast<int>(optionalNumber(entry, "direction", 1.0f));
             object.visible = optionalBool(entry, "visible", true);
             object.flipX = optionalBool(entry, "flipX", false);
