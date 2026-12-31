@@ -21,6 +21,7 @@ struct LevelObjectData
     std::string dialogueAltLine1, dialogueAltLine2, dialogueAltLine3;
     std::string dialogueFoundLine1, dialogueFoundLine2;
     std::string dialogueKeyLine2, dialogueOpenLine1, dialogueOpenLine2;
+    std::string dialogueNightLine1, dialogueNightAltLine1;
     std::string clueLine1, clueLine2;
     std::string parent;
     std::string color;
@@ -44,6 +45,7 @@ struct LevelObjectData
     float targetX = 0.0f, targetY = 0.0f;
     float rangeY = 0.0f, speedY = 0.0f;
     float promptOffsetY = 0.0f;
+    float feetOffset = 0.0f;
     float thickness = 0.0f;
     float rotation = 0.0f;
     float depth = 0.0f;
