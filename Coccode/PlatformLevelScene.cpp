@@ -1387,8 +1387,19 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
     pix(r, "lucchetto", SX(26.75f), SY(2.85f));
     put("cartello", 2.2f);    put("cartello", 5.9f);
     put("bandiera", 9.0f);    put("barile", 14.75f);  put("cassa", 15.3f);
-    put("pozzo", 17.5f);      put("lampione", 16.2f); put("cespuglio", 24.9f);
-    for (float bx : { 3.6f, 8.0f, 12.9f, 29.2f }) put("cespuglio", bx);
+    put("pozzo", 17.5f);      put("lampione", 16.2f);
+    // Cespugli solo su tratti piani (sulle pendenze restavano sospesi);
+    // frusciano quando Coccode li attraversa.
+    const b2Vec2 at = b2Body_GetPosition(_player);
+    const float feet = at.y - formSpec(_animal).halfH;
+    const bool moving = std::fabs(b2Body_GetLinearVelocity(_player).x) > 0.3f || _returning;
+    for (float bx : { 3.6f, 7.25f, 12.9f, 24.9f, 29.2f })
+    {
+        const bool crossed = moving && std::fabs(at.x - bx) < 0.55f &&
+                             std::fabs(feet - groundY(bx)) < 0.4f;
+        pix(r, "cespuglio", SX(bx) + (crossed ? coccode_actor::rustle(_time) : 0.0f),
+            SY(groundY(bx)) + 2);
+    }
     for (float x : { 1.0f, 8.6f, 16.0f, 25.0f, 29.6f }) put("fiori", x);
     // Ruota dietro l'acqua: la parte immersa si vede sotto il velo.
     line(r, SX(23.75f), SY(2.75f), SX(25.7f), SY(2.75f), Col{ 82, 52, 30, 255 }, 8.0f);

@@ -35,6 +35,7 @@ private:
     int _cut = 0;                  // passo della cutscene serale
     int _line = 0;                 // battuta mostrata
     float _introT = 0.0f;
+    float _gate = 0.0f;            // cancelletto: 0 chiuso, 1 aperto
     int _savedKey = -1;            // ultimo stato scritto su disco
     void renderWorld(SDL_Renderer* r, int down = 0);
     void renderThief(SDL_Renderer* r);
@@ -42,6 +43,7 @@ private:
     void advanceCutscene();
     bool walkTo(float x, float y, float dt);
     void hintForest();
+    void updateGate(float dt);
     float _dogPause = 1.0f;
     float _catX = 430, _catY = 580, _duckX = 660, _duckY = 430;
     int _catDir = 1, _duckDir = -1;

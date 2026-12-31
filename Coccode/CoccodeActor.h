@@ -41,6 +41,10 @@ namespace coccode_actor
         bool animal = false;  // true = forma pollo normale
     };
 
+    // Fruscio di un cespuglio attraversato (ladro e Coccode):
+    // spostamento orizzontale in pixel.
+    inline float rustle(float time) { return std::sin(time * 30.0f) * 3.0f; }
+
     // Le sprite chieste alla SpriteFactory restano qui, una per
     // nome, cosi' l'animazione continua da dove era arrivata.
     inline lordcambion::Sprite* sprite(const std::string& id)
