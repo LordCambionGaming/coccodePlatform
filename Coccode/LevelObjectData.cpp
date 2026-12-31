@@ -259,11 +259,14 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
                 throw std::runtime_error(std::string("Level JSON: dimensioni mancanti per ") +
                                          type + ": " + object.id);
         };
-        if (object.type == "animal" || object.type == "image" ||
-            object.type == "platform" || object.type == "tile-strip" ||
-            object.type == "parallax-layer" || object.type == "fog-layer")
+        if (object.type == "animal" && object.width <= 0.0f)
+            throw std::runtime_error("Level JSON: larghezza mancante per animal: " + object.id);
+        if (object.type == "image" || object.type == "platform" ||
+            object.type == "tile-strip" || object.type == "parallax-layer" ||
+            object.type == "fog-layer")
             requireSize(object.type.c_str());
-        if (object.type == "bird")
+        if (object.type == "bird" &&
+            (object.scope == "sky" || object.behavior == "porcile-flight"))
         {
             requireSize("bird");
             if (object.range <= 0.0f || object.frameRate <= 0.0f || object.frameCount <= 0)
