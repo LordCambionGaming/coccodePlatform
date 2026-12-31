@@ -417,9 +417,8 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
             image(r, "art/porcile/erba_salita", x, low - 20, T, 64, 0.0, right > left);
         }
     }
-    // Tutti gli elementi di scena vengono istanziati dai dati JSON.
-    // Il renderer conosce i tipi generici; posizione, asset, scala e profondita'
-    // appartengono esclusivamente al livello.
+    // Catalogo ordinato per profondita': gli elementi con depth < 0
+    // vengono disegnati dietro al terreno, gli altri davanti.
     std::vector<const LevelObjectData*> orderedObjects;
     orderedObjects.reserve(_levelData.objects.size());
     for (const auto& object : _levelData.objects)
@@ -429,45 +428,54 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
             return a->depth < b->depth;
         });
 
-    for (const LevelObjectData* object : orderedObjects)
-    {
-        const float worldX = object->x;
-        if (object->type == "art")
+    auto renderLevelObject = [&](const LevelObjectData& object) {
+        const float worldX = object.x;
+        if (object.type == "art")
         {
-            art(r, object->asset, worldX - cam, object->y,
-                std::max(1, static_cast<int>(std::round(object->scale))));
+            if (object.width > 0.0f && object.height > 0.0f)
+                image(r, "art/" + object.asset, worldX - cam - object.width * 0.5f,
+                      object.y - object.height, object.width, object.height,
+                      object.rotation, object.flipX);
+            else
+                art(r, object.asset, worldX - cam, object.y,
+                    std::max(1, static_cast<int>(std::round(object.scale))));
         }
-        else if (object->type == "image")
+        else if (object.type == "image")
         {
-            image(r, object->asset, worldX - cam - object->width * 0.5f,
-                  object->y, object->width, object->height,
-                  object->rotation, object->flipX);
+            image(r, object.asset, worldX - cam - object.width * 0.5f,
+                  object.y, object.width, object.height,
+                  object.rotation, object.flipX);
         }
-        else if (object->type == "animal")
+        else if (object.type == "animal")
         {
             float x = worldX;
-            float feet = object->y;
-            int direction = object->direction;
-            if (object->behavior == "patrol" && object->range > 0.0f)
+            float feet = object.y;
+            int direction = object.direction;
+            if (object.behavior == "patrol" && object.range > 0.0f)
             {
-                const float phase = _time * 0.5f + object->phase;
-                x += std::sin(phase) * object->range;
+                const float phase = _time * 0.5f + object.phase;
+                x += std::sin(phase) * object.range;
                 direction = std::cos(phase) >= 0.0f ? 1 : -1;
                 feet = groundY(x);
             }
-            std::string animation = object->animation.empty() ? "idle" : object->animation;
-            if (object->asset == "maiale" && worldX >= 1500.0f && worldX < 1900.0f)
+            std::string animation = object.animation.empty() ? "idle" : object.animation;
+            if (object.asset == "maiale" && worldX >= 1500.0f && worldX < 1900.0f)
                 animation = _solved ? "azione" : "idle";
-            beast(r, object->asset + "_" + animation, x - cam, feet,
-                  object->width > 0.0f ? object->width : 72.0f,
+            beast(r, object.asset + "_" + animation, x - cam, feet,
+                  object.width > 0.0f ? object.width : 72.0f,
                   direction, _time);
         }
-        else if (object->type == "fence")
+        else if (object.type == "fence")
         {
-            fence(r, worldX - cam, object->y,
-                  worldX + object->width - cam, object->y + object->height);
+            fence(r, worldX - cam, object.y,
+                  worldX + object.width - cam, object.y + object.height);
         }
-    }
+    };
+    for (const LevelObjectData* object : orderedObjects)
+        if (object->depth < 0.0f) renderLevelObject(*object);
+
+    for (const LevelObjectData* object : orderedObjects)
+        if (object->depth >= 0.0f) renderLevelObject(*object);
 
     // Le piattaforme fisiche sono ancora lette da ledges nel JSON;
     // il prossimo passaggio le converte nel catalogo oggetti universale.
