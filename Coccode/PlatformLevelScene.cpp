@@ -1471,15 +1471,28 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
             const float x = SX(object.x);
             const float top = SY(object.y + object.height);
             const float bottom = SY(object.y);
-            draw::rect(r, x - 7, top + 10, 14, bottom - top - 10, ink);
-            draw::rect(r, x - 4, top + 10, 8, bottom - top - 13, Col{ 122, 82, 46, 255 });
+            const float topInset = object.phase;
+            const float outerWidth = std::max(1.0f, object.width * scale - 2.0f);
+            const float innerWidth = outerWidth * std::clamp(object.parallax, 0.05f, 1.0f);
+            const float outerHeight = std::max(0.0f, bottom - top - topInset);
+            const float innerHeight = outerHeight * std::clamp(object.range, 0.05f, 1.0f);
+            draw::rect(r, x - outerWidth * 0.5f, top + topInset, outerWidth,
+                       outerHeight, colorFromHex(object.color));
+            draw::rect(r, x - innerWidth * 0.5f, top + topInset, innerWidth,
+                       innerHeight, colorFromHex(object.color2));
         }
         else if (object.type == "bridge")
         {
-            for (float wx = object.x; wx < object.x + object.width - 0.01f; wx += 0.25f)
+            const float step = object.spacing > 0.0f ? object.spacing : 0.25f;
+            const float outerHeight = object.range > 0.0f ? object.range : 14.0f;
+            const float innerHeight = object.phase > 0.0f ? object.phase : 9.0f;
+            const Col outer = colorFromHex(object.color);
+            const Col inner = colorFromHex(object.color2);
+            for (float wx = object.x; wx < object.x + object.width - 0.01f; wx += step)
             {
-                draw::rect(r, SX(wx), SY(object.y), 0.25f * scale + 1, 14, Col{ 82, 52, 30, 255 });
-                draw::rect(r, SX(wx) + 2, SY(object.y) + 2, 0.25f * scale - 3, 9, Col{ 196, 142, 82, 255 });
+                draw::rect(r, SX(wx), SY(object.y), step * scale + 1, outerHeight, outer);
+                draw::rect(r, SX(wx) + 2, SY(object.y) + 2,
+                           step * scale - 3, innerHeight, inner);
             }
         }
     }
@@ -1520,11 +1533,12 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
             const float s = std::sin(_time * object.speed + object.phase) * 1.8f;
             const float wx = object.x + std::clamp(s, -1.0f, 1.0f) * object.range;
             const bool walking = std::fabs(s) < 1.0f;
-            shadowSprite(r, SX(wx), SY(groundY(wx)) + 2.0f * _zoom, 30.0f * _zoom);
+            shadowSprite(r, SX(wx), SY(groundY(wx)) + 2.0f * _zoom,
+                         (object.shadowSize > 0.0f ? object.shadowSize : 30.0f) * _zoom);
             coccode_actor::drawAnimal(r, object.asset + (walking ? "_walk" : "_idle"),
                 SX(wx), SY(groundY(wx)), object.width > 0.0f ? object.width * _zoom : npcH,
                 std::cos(_time * object.speed + object.phase) >= 0 ? 1 : -1,
-                _time, 0.875f);
+                _time, object.opacity);
         }
         else if (object.type == "water")
         {
@@ -1544,15 +1558,14 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         {
             line(r, SX(object.x), SY(object.y),
                  SX(object.x + object.width), SY(object.y),
-                 Col{ 82, 52, 30, 255 }, 8.0f);
-            pix(r, object.asset, SX(object.x), SY(object.y) + 61.0f * _zoom,
+                 colorFromHex(object.color), object.range > 0.0f ? object.range : 8.0f);
+            pix(r, object.asset, SX(object.x), SY(object.y) + object.offsetY * _zoom,
                 std::max(1, static_cast<int>(std::round(object.scale))),
                 _time * object.speed);
         }
         else if (object.type == "pickup")
         {
-            const int index = object.id == "matchstick_pickup_1" ? 0 :
-                              object.id == "matchstick_pickup_2" ? 1 : -1;
+            const int index = object.stateIndex;
             if (index >= 0 && !_matchFound[index])
                 pix(r, object.asset, SX(object.x), SY(groundY(object.x)) + 2.0f,
                     std::max(1, static_cast<int>(std::round(object.scale))));
