@@ -30,6 +30,32 @@ namespace
         return json.substr(begin);
     }
 
+    std::string stringValue(const std::string& json, const std::string& key)
+    {
+        const std::string tail = valueAfter(json, key);
+        const auto begin = tail.find('"');
+        if (begin == std::string::npos)
+            throw std::runtime_error("Level JSON: stringa non valida: " + key);
+        std::string value;
+        bool escaped = false;
+        for (std::size_t i = begin + 1; i < tail.size(); ++i)
+        {
+            const char c = tail[i];
+            if (escaped)
+            {
+                if (c == 'n') value.push_back('\n');
+                else if (c == 'r') value.push_back('\r');
+                else if (c == 't') value.push_back('\t');
+                else value.push_back(c);
+                escaped = false;
+            }
+            else if (c == '\\') escaped = true;
+            else if (c == '"') return value;
+            else value.push_back(c);
+        }
+        throw std::runtime_error("Level JSON: stringa non terminata: " + key);
+    }
+
     float number(const std::string& json, const std::string& key, float fallback, bool required)
     {
         if (!hasKey(json, key))
@@ -103,6 +129,19 @@ namespace
         }
         return result;
     }
+}
+
+LevelData LevelData::loadById(const std::string& levelId)
+{
+    if (levelId.empty())
+        throw std::runtime_error("LevelData::loadById: id vuoto");
+    for (unsigned char c : levelId)
+        if (!std::isalnum(c) && c != '_' && c != '-')
+            throw std::runtime_error("LevelData::loadById: id non valido: " + levelId);
+    LevelData data = load("assets/levels/" + levelId + ".json");
+    if (data.id != levelId)
+        throw std::runtime_error("Level JSON: id interno non corrisponde al file: " + levelId);
+    return data;
 }
 
 void LevelData::updateObjects(float deltaSeconds)
