@@ -1819,6 +1819,17 @@
       "y": 55,
       "depth": 4,
       "scale": 2
+    },
+    {
+      "id": "pen_viewport",
+      "type": "viewport",
+      "scope": "pen",
+      "asset": "",
+      "x": 330,
+      "y": 50,
+      "width": 620,
+      "height": 620,
+      "depth": -20
     }
   ],
   "terrainStyle": {
