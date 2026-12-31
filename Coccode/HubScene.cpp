@@ -19,12 +19,13 @@ using namespace draw;
 namespace
 {
     void spr(SDL_Renderer* r, const std::string& id,
-             float x, float y, float w, float h)
+             float x, float y, float w, float h, bool flipX = false)
     {
         Sprite* s = coccode_actor::sprite(id);
         if (s) s->render(r, RectF(x, y, w, h),
                          [](const Vec2Df& p) { return p; },
-                         Point(1, 1), 0.0f, SDL_FLIP_NONE);
+                         Point(1, 1), 0.0f,
+                         flipX ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
     }
     struct Box { float x, y, w, h; };
     // Scene Object senza hitbox: fieno, nido, lampioni,
@@ -685,38 +686,38 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     // Chi sta piu' in basso sul prato copre chi sta piu' in alto:
     // si disegna tutto in ordine di piedi, cespugli compresi.
     std::vector<std::pair<float, std::function<void()>>> order;
-    // Oggetti di scena: la chiave e' il punto in cui toccano terra.
-    auto prop = [&](const std::string& id, float x, float y, float w, float h, float base) {
-        order.push_back({ base, [=] {
-            if (id != "interior_14") shadow(r, x + w / 2, base - 3, w * 0.45f);
-            spr(r, id, x, y, w, h);
-        } });
-    };
-    auto pic = [&](const char* name, float cx, float bottom) {
-        order.push_back({ bottom, [=] { art(r, name, cx, bottom); } });
-    };
-    pic("hub_pollaio", 228, 408);
-    // Il nido parte vuoto: l'uovo compare dopo la consegna.
-    // La sera il nido resta vuoto finche' Coccode non posa l'uovo.
     const bool carrying = CoccodeGame::game()->progress.stage == 2 && _cut < 2;
-    if ((CoccodeGame::game()->progress.eggs > 0 && !carrying) || (intro && _introT < 9.9f))
-        prop("interior_14", 306, 356, 40, 40, 409);
-    if ((intro && _introT < 9.0f) || (CoccodeGame::game()->progress.eggs > 1 && !carrying))
-        prop("interior_14", 330, 360, 40, 40, 409);
-    pic("hub_albero", 495, 408);
-    pic("hub_albero", 1045, 408);
-    prop("village_7", 820, 330, 72, 72, 402);
-    prop("village_8", 600, 578, 64, 64, 641);
-    prop("village_9", 664, 584, 56, 56, 637);
-    prop("village_4", 250, 552, 96, 56, 606);
-    prop("village_3", 450, 610, 84, 56, 659);
-    prop("village_5", 760, 620, 72, 48, 667);
-    prop("village_14", 500, 430, 56, 56, 486);
-    prop("village_6", 720, 350, 56, 56, 406);
-    prop("village_6", 160, 470, 56, 56, 526);
-    prop("village_11", 930, 600, 96, 56, 652);
-    prop("village_10", 350, 588, 56, 56, 640);
-    prop("village_10", 880, 436, 56, 56, 488);
+    const auto& progress = CoccodeGame::game()->progress;
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "world" ||
+            (object.type != "art" && object.type != "sprite")) continue;
+        bool visible = object.visible;
+        if (object.condition == "egg_one")
+            visible = visible && ((progress.eggs > 0 && !carrying) || (intro && _introT < 9.9f));
+        else if (object.condition == "egg_two")
+            visible = visible && ((progress.eggs > 1 && !carrying) || (intro && _introT < 9.0f));
+        if (!visible) continue;
+        float x = object.x;
+        if (object.behavior == "rustle")
+        {
+            const bool crossed = _moving && std::fabs(_px - object.x) < object.interactionRange &&
+                _py + 52 > object.y - 36.0f && _py + 52 < object.y + 24.0f;
+            if (crossed || std::fabs(thiefX - object.x) < object.range)
+                x += coccode_actor::rustle(_time);
+        }
+        const float base = object.depth > 0.0f ? object.depth : object.y + object.height;
+        order.push_back({ base, [&, object, x, base] {
+            if (object.type == "art")
+                art(r, object.asset, x, object.y, std::max(1, int(object.scale)));
+            else
+            {
+                if (object.shadowSize > 0.0f)
+                    shadow(r, x + object.width * 0.5f, base - 3.0f, object.shadowSize);
+                spr(r, object.asset, x, object.y, object.width, object.height, object.flipX);
+            }
+        } });
+    }
     order.push_back({ _dogY, [&] {
         shadow(r, _dogX, _dogY, 30);
         if (dogAsleep)
@@ -764,17 +765,6 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
                        : _introT < 8.0f ? 500.0f - (_introT - 6.5f) / 1.5f * 115.0f
                        : _introT < 10.4f ? 385.0f : 385.0f + (_introT - 10.4f) * 230.0f;
     order.push_back({ 436.0f, [&] { renderThief(r); } });
-    const float bushes[6][2] = { { 455, 446 }, { 590, 446 }, { 760, 448 }, { 930, 446 }, { 1150, 448 }, { 45, 450 } };
-    for (const auto& b : bushes)
-    {
-        // Si muove se ci passa il ladro o se Coccode lo attraversa camminando.
-        const bool crossed = _moving && std::fabs(_px - b[0]) < 55.0f &&
-                             _py + 52 > b[1] - 36.0f && _py + 52 < b[1] + 24.0f;
-        const float x = b[0] + (crossed || std::fabs(thiefX - b[0]) < 70.0f
-                                ? coccode_actor::rustle(_time) : 0.0f);
-        const float bottom = b[1];
-        order.push_back({ bottom, [r, x, bottom] { art(r, "cespuglio", x, bottom, 4); } });
-    }
     std::stable_sort(order.begin(), order.end(),
                      [](const auto& a, const auto& b) { return a.first < b.first; });
     for (const auto& item : order) item.second();
@@ -782,24 +772,17 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
         for (const auto& n : _npcs)
             if (std::hypot(_px - n.x, _py - n.y) < 82 && _talkNpc < 0 && !CoccodeGame::game()->progress.delivering && std::hypot(_px - _dogX, _py + 50 - _dogY) > std::hypot(_px - n.x, _py - n.y))
                 textCenter(r, n.x, n.y - 34, "E", YELLOW, 3);
-    // Staccionata davanti a chi sta nel prato. Il palo destro e' lo
-    // stesso del sinistro specchiato, cosi' niente assi nel varco.
-    for (float x = -34; x < 1040; x += 64)
-        spr(r, "village_0", x, 636, 64, 64);
-    spr(r, "village_15", 1046, 636, 64, 64);
-    if (Sprite* post = coccode_actor::sprite("village_15"))
-        post->render(r, RectF(1149, 636, 64, 64), [](const Vec2Df& p) { return p; },
-                     Point(1, 1), 0.0f, SDL_FLIP_HORIZONTAL);
-    spr(r, "village_0", 1210, 636, 64, 64);
-    spr(r, "village_0", 1270, 636, 64, 64);
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world_front" && object.type == "sprite" && object.visible)
+            spr(r, object.asset, object.x, object.y, object.width, object.height, object.flipX);
     static SDL_Texture* gate = nullptr;
     if (!gate) gate = IMG_LoadTexture(r, "assets/art/cancelletto.png");
-    const SDL_Rect leaf{ int(_gate * 4.0f + 0.5f) * 89, 0, 89, 92 };
     const LevelObjectData* gateObject = nullptr;
     for (const auto& object : _levelData.objects)
         if (object.id == "hub_gate") { gateObject = &object; break; }
     if (gateObject)
     {
+        const SDL_Rect leaf{ int(_gate * 4.0f + 0.5f) * 89, 0, 89, 92 };
         const SDL_Rect spot{ int(gateObject->x), int(gateObject->y),
                              int(gateObject->width), int(gateObject->height) };
         SDL_RenderCopy(r, gate, &leaf, &spot);
