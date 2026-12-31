@@ -2016,6 +2016,62 @@
       "asset": "",
       "range": 240,
       "speed": 4.5
+    },
+    {
+      "id": "hub_fog_gradient",
+      "type": "fog-gradient",
+      "scope": "fog",
+      "asset": "",
+      "startY": 180,
+      "endY": 640,
+      "peakY": 372,
+      "sigmaTop": 62,
+      "sigmaBottom": 95,
+      "opacity": 0.6470588235294118,
+      "breath": 0.04,
+      "speed": 0.5,
+      "bankStartY": 560,
+      "bankCenterY": 668,
+      "bankSigma": 52,
+      "bankOpacity": 0.49019607843137253,
+      "thickness": 2,
+      "color": "#707EA4"
+    },
+    {
+      "id": "hub_fog_far",
+      "type": "fog-layer",
+      "scope": "fog",
+      "asset": "nebbia",
+      "y": 600,
+      "width": 1024,
+      "height": 130,
+      "speed": 6,
+      "phase": 30,
+      "opacity": 0.27450980392156865
+    },
+    {
+      "id": "hub_fog_mid",
+      "type": "fog-layer",
+      "scope": "fog",
+      "asset": "nebbia",
+      "y": 290,
+      "width": 1024,
+      "height": 130,
+      "speed": 7,
+      "phase": 0,
+      "opacity": 0.29411764705882354
+    },
+    {
+      "id": "hub_fog_near",
+      "type": "fog-layer",
+      "scope": "fog",
+      "asset": "nebbia",
+      "y": 350,
+      "width": 1024,
+      "height": 160,
+      "speed": -5,
+      "phase": 90,
+      "opacity": 0.23529411764705882
     }
   ]
 }
