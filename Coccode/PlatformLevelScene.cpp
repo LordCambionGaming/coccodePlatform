@@ -5,7 +5,7 @@
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
 #include "DebugMacros.h"
-#include "LevelCleanData.h"
+#include "LevelData.h"
 #include "SpriteFactory.h"
 #include "Window.h"
 #include <algorithm>
@@ -21,9 +21,6 @@ using namespace draw;
 namespace
 {
     constexpr float PPM = 40.0f;          // pixel per metro a zoom 1
-    constexpr float SPAWN_X = level_clean::SPAWN_X;
-    constexpr float SPAWN_FEET_Y = level_clean::SPAWN_FEET_Y;
-    constexpr float TILE = level_clean::TILE_METERS;
     constexpr float SPRITE_H = coccode_actor::COCCODE_H; // 32 px = 1,6 tile
     // Porta della casa sul layer front: colonna 22, grass a
     // quota 3 m. Da qui si entra con E.
@@ -173,24 +170,25 @@ namespace
 }
 
 PlatformLevelScene::PlatformLevelScene(int levelIndex)
-    : Scene(RectF(0, 0, 1280, 720), Point(1, 1)), _levelIndex(levelIndex)
+    : Scene(RectF(0, 0, 1280, 720), Point(1, 1)), _levelIndex(levelIndex),
+      _levelData(LevelData::load("assets/levels/mulino.json"))
 {
     setBlocking(true);
 
     // La camera deve partire centrata sullo spawn reale. Il valore
     // predefinito 10.0 mostrava il personaggio vicino al bordo sinistro
     // e inquadrava in anticipo una porzione molto piu' avanti del livello.
-    _camX = SPAWN_X;
+    _camX = _levelData.spawnX;
 
     b2WorldDef worldDef = b2DefaultWorldDef();
     worldDef.gravity = { 0.0f, -28.0f };
     _world = b2CreateWorld(&worldDef);
 
     buildLevel();
-    createPlayerBody(SPAWN_X, SPAWN_FEET_Y, { 0.0f, 0.0f });
+    createPlayerBody(_levelData.spawnX, _levelData.spawnFeetY, { 0.0f, 0.0f });
 
-    LOG_INFO(false, "Livello clean: spawn piedi x=", SPAWN_X,
-             " y=", SPAWN_FEET_Y,
+    LOG_INFO(false, "Livello JSON: spawn piedi x=", _levelData.spawnX,
+             " y=", _levelData.spawnFeetY,
              " collider ON (C), griglia ON (G), pannello ON (F1)");
 }
 
@@ -230,6 +228,7 @@ void PlatformLevelScene::addSolid(const Solid& solid)
 
 void PlatformLevelScene::buildLevel()
 {
+    const float TILE = _levelData.tileMeters;
     // Scene Object del livello: si vedono e basta. Muri e
     // fondazione della casa stanno sul layer SCENE con
     // collisioni 0, quindi per loro non nasce nessun corpo
@@ -254,21 +253,21 @@ void PlatformLevelScene::buildLevel()
 
     auto flushRun = [&](const RectRun& run) { finished.push_back(run); };
 
-    for (int row = 0; row < level_clean::HEIGHT; row++)
+    for (int row = 0; row < _levelData.height; row++)
     {
         std::vector<RectRun> next;
         int col = 0;
-        while (col < level_clean::WIDTH)
+        while (col < _levelData.width)
         {
-            const int cell = row * level_clean::WIDTH + col;
-            if (level_clean::COLLISION[cell] != 1)
+            const int cell = row * _levelData.width + col;
+            if (_levelData.collision[cell] != 1)
             {
                 col++;
                 continue;
             }
             const int startCol = col;
-            while (col < level_clean::WIDTH &&
-                   level_clean::COLLISION[row * level_clean::WIDTH + col] == 1)
+            while (col < _levelData.width &&
+                   _levelData.collision[row * _levelData.width + col] == 1)
                 col++;
             RectRun run = { startCol, row, col - startCol, 1 };
 
@@ -304,7 +303,7 @@ void PlatformLevelScene::buildLevel()
     for (const RectRun& run : finished)
     {
         const float x = run.x * TILE;
-        const float top = (level_clean::HEIGHT - run.y) * TILE;
+        const float top = (_levelData.height - run.y) * TILE;
         const float y = top - run.h * TILE;
         const float w = run.w * TILE;
         Solid solid;
@@ -322,7 +321,7 @@ void PlatformLevelScene::buildLevel()
         for (int cx = run.x; cx < run.x + run.w; cx++)
         {
             const int tileId =
-                level_clean::TERRAIN[run.y * level_clean::WIDTH + cx];
+                _levelData.terrain[run.y * _levelData.width + cx];
             if (tileId == 9 || tileId == 10 || tileId == 32 ||
                 tileId == 33 || (tileId >= 43 && tileId <= 46))
                 solid.label = "TETTO CASA";
@@ -368,17 +367,17 @@ void PlatformLevelScene::buildLevel()
         }
     };
 
-    for (int row = 0; row < level_clean::HEIGHT; row++)
+    for (int row = 0; row < _levelData.height; row++)
     {
-        for (int col = 0; col < level_clean::WIDTH; col++)
+        for (int col = 0; col < _levelData.width; col++)
         {
             const int collision =
-                level_clean::COLLISION[row * level_clean::WIDTH + col];
+                _levelData.collision[row * _levelData.width + col];
             if (collision < 2 || collision > 11)
                 continue;
 
             const float x = col * TILE;
-            const float y = (level_clean::HEIGHT - row - 1) * TILE;
+            const float y = (_levelData.height - row - 1) * TILE;
             float leftH = 0.0f, rightH = 0.0f;
             slopeHeights(collision, leftH, rightH);
 
@@ -433,7 +432,7 @@ void PlatformLevelScene::buildLevel()
             solid.collision = collision;
             solid.kind = ObjectKind::Collidable;
             const int tileId =
-                level_clean::TERRAIN[row * level_clean::WIDTH + col];
+                _levelData.terrain[row * _levelData.width + col];
             const bool roofTile = tileId == 9 || tileId == 10 ||
                 tileId == 32 || tileId == 33 ||
                 (tileId >= 43 && tileId <= 46);
@@ -445,7 +444,7 @@ void PlatformLevelScene::buildLevel()
     }
 
     // Bordi invisibili del livello: non si esce dalla mappa.
-    for (float edgeX : { -1.0f, level_clean::WIDTH * TILE })
+    for (float edgeX : { -1.0f, _levelData.width * TILE })
     {
         Solid wall;
         wall.vertices = { { edgeX, 0.0f }, { edgeX + 1.0f, 0.0f },
@@ -479,7 +478,7 @@ void PlatformLevelScene::buildLevel()
     // esplori e raccogli, poi ragionamenti al mulino.
 
     LOG_INFO(false, "Livello clean caricato: solidi=", _solids.size(),
-             " tile=", level_clean::WIDTH, "x", level_clean::HEIGHT);
+             " tile=", _levelData.width, "x", _levelData.height);
 }
 
 void PlatformLevelScene::createPlayerBody(float feetX, float feetY,
@@ -2005,11 +2004,11 @@ void PlatformLevelScene::update(float dt)
             _matchFound[i] = true;
             toast("FIAMMIFERO PRESO!");
         }
-    if (!_checkpointActive && pos.x >= level_clean::CHECKPOINT_X)
+    if (!_checkpointActive && pos.x >= _levelData.checkpointX)
     {
         _checkpointActive = true;
-        _respawnX = level_clean::CHECKPOINT_X;
-        _respawnFeetY = level_clean::CHECKPOINT_FEET_Y;
+        _respawnX = _levelData.checkpointX;
+        _respawnFeetY = _levelData.checkpointFeetY;
         toast("CHECKPOINT");
         LOG_INFO(false, "Checkpoint casa attivato x=", pos.x);
     }
@@ -2021,9 +2020,9 @@ void PlatformLevelScene::update(float dt)
         return;
     }
     if (_gateUnlocked && !_eggCollected &&
-        std::fabs(pos.x - level_clean::EGG_X) < 0.55f &&
+        std::fabs(pos.x - _levelData.eggX) < 0.55f &&
         std::fabs((pos.y - formSpec(_animal).halfH) -
-                  (level_clean::EGG_Y - 0.25f)) < 0.85f)
+                  (_levelData.eggY - 0.25f)) < 0.85f)
     {
         _eggCollected = true;
         toast("HAI L'UOVO! TORNA AL POLLAIO");
@@ -2168,10 +2167,10 @@ void PlatformLevelScene::render()
     renderGround(r, scale);
     renderPuzzleWorld(r, scale);
 
-    const float nestY = SY(groundY(level_clean::EGG_X)) + 2;
-    pix(r, "fieno", SX(level_clean::EGG_X), nestY);
+    const float nestY = SY(groundY(_levelData.eggX)) + 2;
+    pix(r, "fieno", SX(_levelData.eggX), nestY);
     if (!_eggCollected)
-        art(r, "egg", 0, 1, SX(level_clean::EGG_X) - 11 * _zoom,
+        art(r, "egg", 0, 1, SX(_levelData.eggX) - 11 * _zoom,
             nestY - 36 * _zoom, 22 * _zoom, 29 * _zoom);
 
     // Coccode sopra il terreno, sotto i collider debug.
