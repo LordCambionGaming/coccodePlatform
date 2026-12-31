@@ -152,6 +152,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.dialogueNightAltLine1 = stringField(entry, "dialogueNightAltLine1");
         object.dialogueHumanLine1 = stringField(entry, "dialogueHumanLine1");
         object.dialogueHumanLine2 = stringField(entry, "dialogueHumanLine2");
+        object.dialogueExitLine = stringField(entry, "dialogueExitLine");
         object.clueLine1 = stringField(entry, "clueLine1");
         object.clueLine2 = stringField(entry, "clueLine2");
         object.parent = stringField(entry, "parent");
@@ -185,6 +186,8 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.shadowOffsetY = numberField(entry, "shadowOffsetY", -0.07f, false);
         object.targetX = numberField(entry, "targetX", 0.0f, false);
         object.targetY = numberField(entry, "targetY", 0.0f, false);
+        object.patrolX = numberField(entry, "patrolX", 0.0f, false);
+        object.patrolY = numberField(entry, "patrolY", 0.0f, false);
         object.exitOffsetX = numberField(entry, "exitOffsetX", 0.0f, false);
         object.exitWidth = numberField(entry, "exitWidth", 0.0f, false);
         object.exitY = numberField(entry, "exitY", 0.0f, false);
