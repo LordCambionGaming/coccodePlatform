@@ -15,7 +15,6 @@ namespace pp = pig_puzzle;
 
 namespace
 {
-    constexpr float PX = 330, PY = 50;   // recinto nella schermata enigma
     constexpr int T = 32;                // tile 16x16 disegnato x2
     // Livello a scorrimento, y verso il basso. Salite di mezzo
     // tile per tile, cosi' i tile combaciano.
@@ -155,6 +154,35 @@ float PorcileScene::groundY(float x) const
         }
     return points.back()[1];
 }
+
+float PorcileScene::penOriginX() const
+{
+    for (const auto& object : _levelData.objects)
+        if (object.id == "pen_viewport") return object.x;
+    return 330.0f;
+}
+
+float PorcileScene::penOriginY() const
+{
+    for (const auto& object : _levelData.objects)
+        if (object.id == "pen_viewport") return object.y;
+    return 50.0f;
+}
+
+float PorcileScene::penWidth() const
+{
+    for (const auto& object : _levelData.objects)
+        if (object.id == "pen_viewport") return object.width;
+    return 620.0f;
+}
+
+float PorcileScene::penHeight() const
+{
+    for (const auto& object : _levelData.objects)
+        if (object.id == "pen_viewport") return object.height;
+    return 620.0f;
+}
+
 
 int PorcileScene::nearest() const
 {
@@ -315,7 +343,7 @@ void PorcileScene::puzzleClick(float mx, float my)
     for (int i = 0; i < static_cast<int>(_levelData.penPosts.size()); i++)
     {
         const auto& p = _levelData.penPosts[i];
-        if (std::hypot(mx - PX - p[0], my - PY - p[1]) > 22) continue;
+        if (std::hypot(mx - penOriginX() - p[0], my - penOriginY() - p[1]) > 22) continue;
         if (_first < 0 || _first == i) _first = _first == i ? -1 : i;
         else if (_count == 3) { message("HAI GIA' TRE STACCIONATE"); _first = -1; }
         else
@@ -328,8 +356,8 @@ void PorcileScene::puzzleClick(float mx, float my)
     }
     // Click su una staccionata gia' piantata: la si toglie.
     for (int j = 0; j < _count; j++)
-        if (std::fabs(pp::side(_fences[j], mx - PX, my - PY, _levelData.penPosts)) < 10 &&
-            inside(mx, my, { PX, PY, pp::SIZE, pp::SIZE }))
+        if (std::fabs(pp::side(_fences[j], mx - penOriginX(), my - penOriginY(), _levelData.penPosts)) < 10 &&
+            inside(mx, my, { penOriginX(), penOriginY(), penWidth(), penHeight() }))
         {
             _fences[j] = _fences[--_count];
             return;
@@ -586,20 +614,20 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     for (const auto& object : _levelData.objects)
         if (object.scope == "pen" && object.type == "art" &&
             object.depth < 2.0f && object.visible)
-            art(r, object.asset, PX + object.x, PY + object.y,
+            art(r, object.asset, penOriginX() + object.x, penOriginY() + object.y,
                 std::max(1, static_cast<int>(std::round(object.scale))));
 
     for (int j = 0; j < _count; j++)
     {
         const auto& a = _levelData.penPosts.at(_fences[j].first);
         const auto& b = _levelData.penPosts.at(_fences[j].second);
-        fence(r, PX + a[0], PY + a[1], PX + b[0], PY + b[1]);
+        fence(r, penOriginX() + a[0], penOriginY() + a[1], penOriginX() + b[0], penOriginY() + b[1]);
     }
 
     for (const auto& object : _levelData.objects)
         if (object.scope == "pen" && object.type == "animal" && object.visible)
             beast(r, object.asset + "_" + object.animation,
-                  PX + object.x, PY + object.y + 24.0f,
+                  penOriginX() + object.x, penOriginY() + object.y + 24.0f,
                   object.width > 0.0f ? object.width : 96.0f,
                   object.direction, _time);
 
@@ -608,7 +636,7 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     {
         if (object.scope != "pen" || object.type != "post" || !object.visible)
             continue;
-        const float x = PX + object.x, y = PY + object.y;
+        const float x = penOriginX() + object.x, y = penOriginY() + object.y;
         if (postIndex == _first) art(r, "porcile/paletto_scelto", x, y + 16.0f);
         art(r, object.asset, x, y + 12.0f,
             std::max(1, static_cast<int>(std::round(object.scale))));
@@ -618,7 +646,7 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     for (const auto& object : _levelData.objects)
         if (object.scope == "pen" && object.type == "art" &&
             object.depth >= 2.0f && object.visible)
-            art(r, object.asset, PX + object.x, PY + object.y,
+            art(r, object.asset, penOriginX() + object.x, penOriginY() + object.y,
                 std::max(1, static_cast<int>(std::round(object.scale))));
 
     static const char* notes[5][2] = {
