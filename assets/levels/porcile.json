@@ -2106,6 +2106,88 @@
       "y": 558,
       "label": "CLICK SOPRA: TOGLI",
       "requiredHints": 0
+    },
+    {
+      "id": "puzzle_msg_need_hint",
+      "type": "ui-message",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "label": "SERVE UN'ALTRA PIUMA INDIZIO"
+    },
+    {
+      "id": "puzzle_msg_missing_fences",
+      "type": "ui-message",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "label": "SERVONO TUTTE E TRE LE STACCIONATE"
+    },
+    {
+      "id": "puzzle_msg_pigs_together",
+      "type": "ui-message",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "label": "DUE MAIALI INSIEME: VOLANO MUSATE!"
+    },
+    {
+      "id": "puzzle_msg_frog_wrong",
+      "type": "ui-message",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "label": "LA RANA GRACIDA OFFESA: VUOLE IL SUO VICINO"
+    },
+    {
+      "id": "puzzle_msg_sheep_wrong",
+      "type": "ui-message",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "label": "LA PECORA BELA: NON E' COL SUO AMICO"
+    },
+    {
+      "id": "puzzle_msg_rabbit_wrong",
+      "type": "ui-message",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "label": "IL CONIGLIO PESTA LA ZAMPA: E IL MIO POSTO?"
+    },
+    {
+      "id": "puzzle_msg_need_hammer",
+      "type": "ui-message",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "label": "SENZA MAZZUOLO LE STACCIONATE NON SI PIANTANO"
+    },
+    {
+      "id": "puzzle_msg_three_fences",
+      "type": "ui-message",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "label": "HAI GIA' TRE STACCIONATE"
+    },
+    {
+      "id": "puzzle_msg_invalid_fence",
+      "type": "ui-message",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "label": "DI LI' NON PASSA: STESSO LATO O BESTIA DI MEZZO"
+    },
+    {
+      "id": "puzzle_message_panel",
+      "type": "ui-panel",
+      "scope": "puzzle_ui",
+      "asset": "etichetta",
+      "x": 290,
+      "y": 320,
+      "width": 700,
+      "height": 56
+    },
+    {
+      "id": "puzzle_message_text",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 640,
+      "y": 340,
+      "behavior": "runtime-message"
     }
   ],
   "terrainStyle": {
