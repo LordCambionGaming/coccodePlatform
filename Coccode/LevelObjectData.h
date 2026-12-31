@@ -1,0 +1,54 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+// Definizione universale di un elemento configurabile di una scena.
+struct LevelObjectData
+{
+    std::string id;
+    std::string type;
+    std::string asset;
+    std::string animation;
+    std::string interaction;
+    std::string behavior;
+    std::string condition;
+    std::string color;
+    float x = 0.0f;
+    float y = 0.0f;
+    float interactionX = 0.0f;
+    float interactionY = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    float scale = 1.0f;
+    float rotation = 0.0f;
+    float depth = 0.0f;
+    float range = 0.0f;
+    float phase = 0.0f;
+    float speed = 0.0f;
+    float parallax = 1.0f;
+    int direction = 1;
+    int repeatX = 1;
+    bool visible = true;
+    bool flipX = false;
+};
+
+struct LevelTerrainStyle
+{
+    std::string soil = "terra";
+    std::string deepSoil = "terra_fonda";
+    std::string base = "strato";
+    std::string flatSurfaceA = "art/porcile/erba";
+    std::string flatSurfaceB = "art/porcile/erba2";
+    std::string slopeSurface = "art/porcile/erba_salita";
+    float deepSoilY = 660.0f;
+    float soilOffset = 44.0f;
+    float baseY = 672.0f;
+    float surfaceOffset = 20.0f;
+    float tileSize = 32.0f;
+};
+
+// Carica il catalogo comune di istanze e lo stile del terreno dal JSON.
+// Se "objects" o "terrainStyle" non esistono restituisce valori vuoti/default.
+std::vector<LevelObjectData> loadLevelObjects(const std::string& path);
+LevelTerrainStyle loadLevelTerrainStyle(const std::string& path);
