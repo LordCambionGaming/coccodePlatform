@@ -33,10 +33,11 @@ namespace draw
     inline void mouseLogical(SDL_Renderer* r, int windowX, int windowY,
                              float* logicalX, float* logicalY)
     {
-        SDL_RenderSetLogicalSize(r, 1280, 720);
-        SDL_RenderSetIntegerScale(r, SDL_FALSE);
-        SDL_RenderWindowToLogical(r, windowX, windowY,
-                                  logicalX, logicalY);
+        // Con la risoluzione logica SDL converte gia' le coordinate
+        // degli eventi mouse: convertirle di nuovo le sfalsa.
+        (void)r;
+        *logicalX = float(windowX);
+        *logicalY = float(windowY);
     }
 
     inline void rect(SDL_Renderer* r, float x, float y, float w, float h, Col c)

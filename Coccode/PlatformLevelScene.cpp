@@ -1,3 +1,5 @@
+#include <SDL_image.h>
+#include <map>
 #include "PlatformLevelScene.h"
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
@@ -30,7 +32,7 @@ namespace
     constexpr float HOUSE_DOOR_SCREEN_X = 300.0f;
     constexpr float HOUSE_TABLE_X = 640.0f;
     constexpr float HOUSE_WINDOW_X = 470.0f;
-    constexpr float HOUSE_NEST_X = 800.0f;
+    constexpr float HOUSE_NEST_X = -999.0f;
     constexpr float HOUSE_FIRE_X = 950.0f;
 
     // Hitbox diversa per forma. I piedi restano il riferimento
@@ -123,7 +125,11 @@ namespace
     void shadowSprite(SDL_Renderer* r, float cx, float cy,
                       float w)
     {
-        objectSprite(r, 1, cx - w / 2, cy - w / 8, w, w / 4);
+        for (int i = -4; i <= 4; i++)
+        {
+            const float half = w / 2 * std::sqrt(1.0f - i * i / 25.0f);
+            draw::rect(r, cx - half, cy + i * w / 40, half * 2, w / 40 + 0.5f, Col{ 30, 18, 12, 55 });
+        }
     }
     void bgSprite(SDL_Renderer* r, int n, float x, float y,
                   float w, float h)
@@ -447,33 +453,19 @@ void PlatformLevelScene::buildLevel()
         addSolid(wall);
     }
 
-    // Cancello del mulino: alto fino in cima al livello, cosi'
-    // non si salta con planata o wall-jump. Collision 99: blocca
-    // in Box2D ma non e' una parete per il wall-jump.
+    // Cancello del mulino: misura normale, collider uguale al disegno.
     {
         Solid gate;
-        gate.vertices = { { 28.35f, 2.5f }, { 29.55f, 2.5f },
-                          { 29.55f, 8.8f }, { 28.35f, 8.8f } };
-        gate.minX = 28.35f; gate.maxX = 29.55f;
-        gate.minY = 2.5f; gate.maxY = 8.8f;
-        gate.surfaceLeftY = 8.8f; gate.surfaceRightY = 8.8f;
+        gate.vertices = { { 28.5f, 2.5f }, { 28.9f, 2.5f }, { 28.9f, 3.75f }, { 28.5f, 3.75f } };
+        gate.minX = 28.5f; gate.maxX = 28.9f;
+        gate.minY = 2.5f; gate.maxY = 3.75f;
+        gate.surfaceLeftY = 3.75f; gate.surfaceRightY = 3.75f;
         gate.collision = 99;
         gate.kind = ObjectKind::Collidable;
         gate.label = "CANCELLO MULINO";
         addSolid(gate);
     }
 
-    {
-        Solid table;
-        table.vertices = { { 26.35f, 3.0f }, { 27.15f, 3.0f },
-                           { 27.15f, 3.42f }, { 26.35f, 3.42f } };
-        table.minX = 26.35f; table.maxX = 27.15f;
-        table.minY = 3.0f; table.maxY = 3.42f;
-        table.surfaceLeftY = 3.42f; table.surfaceRightY = 3.42f;
-        table.collision = 1;
-        table.label = "TAVOLO MULINO";
-        addSolid(table);
-    }
     // Pezzi del grande enigma, sparsi lungo il percorso: prima
     // esplori e raccogli, poi ragionamenti al mulino.
 
@@ -674,7 +666,7 @@ void PlatformLevelScene::respawn(const char* why)
 namespace
 {
     constexpr float STATION_X = 26.75f;
-    constexpr float STATION_FEET_Y = 3.0f;
+    constexpr float STATION_FEET_Y = 2.5f;
 
     // Hotspot della scena: cartello, animali, casa, ponte,
     // mulino, cancello. Coordinate in metri mondo.
@@ -683,9 +675,9 @@ namespace
         { 2.25f, 2.0f, "CARTELLO", false },
         { 6.25f, 2.5f, "NONNA CHIOCCIA", true },
         { 10.25f, 3.0f, "FINESTRA DELLA CASA", false },
-        { 15.25f, 3.0f, "PONTE", false },
-        { 22.75f, 2.5f, "PINA L'ANATRA", true },
-        { 26.75f, 3.0f, "MULINO", false },
+        { 21.0f, 2.5f, "PONTE", false },
+        { 18.75f, 2.5f, "PINA L'ANATRA", true },
+        { 26.75f, 2.5f, "MULINO", false },
         { 28.55f, 2.5f, "CANCELLO", false },
     };
 
@@ -701,6 +693,10 @@ namespace
     constexpr float EXIT_X = 1062.0f, EXIT_W = 140.0f;
     const float HINT_X[3] = { 70.0f, 182.0f, 294.0f };
     constexpr float HINT_Y = 596.0f, HINT_W = 96.0f, HINT_H = 52.0f;
+
+    constexpr float BOARD_L = 160.0f;
+    float boardX(float u) { return 854.0f + (u - 0.5f) * BOARD_L; }
+    float boardY(float v) { return 385.0f - v * BOARD_L; }
 
     bool inside(float mx, float my, float x, float y, float w, float h)
     {
@@ -765,37 +761,9 @@ namespace
             px, py, { m.x1, m.y1, m.x2, m.y2 });
     }
 
-    MatchSeg currentMatchSeg(const match_puzzle::Puzzle& puzzle,
-                             const std::vector<MatchSeg>& matches,
-                             const std::vector<MatchSeg>& slots, int i)
-    {
-        if (puzzle.movedMatch == i && puzzle.movedSlot >= 0 &&
-            puzzle.movedSlot < int(slots.size()))
-            return slots[puzzle.movedSlot];
-        return matches[i];
-    }
 
-    int pickMatchAt(const match_puzzle::Puzzle& puzzle,
-                    const std::vector<MatchSeg>& matches,
-                    const std::vector<MatchSeg>& slots,
-                    float mx, float my)
-    {
-        std::vector<match_input::Seg> current;
-        std::vector<bool> allowed;
-        current.reserve(matches.size());
-        allowed.reserve(matches.size());
-        for (int i = 0; i < int(matches.size()); i++)
-        {
-            const MatchSeg m = currentMatchSeg(puzzle, matches, slots, i);
-            current.push_back({ m.x1, m.y1, m.x2, m.y2 });
-            // Solo pochi fiammiferi sensati si spostano. Quello
-            // gia' spostato resta prendibile per correggerlo.
-            allowed.push_back(
-                match_puzzle::Puzzle::movableMatch(puzzle.phase, i) ||
-                puzzle.movedMatch == i);
-        }
-        return match_input::nearestMatch(current, allowed, mx, my);
-    }
+
+
 
     int pickSlotAt(const std::vector<MatchSeg>& slots,
                    float centerX, float centerY)
@@ -844,45 +812,7 @@ namespace
 
     // Il conto unico. L'ordine dei fiammiferi e delle
     // posizioni fantasma e' quello di MatchPuzzle.h.
-    void figureMatches(int phase, std::vector<MatchSeg>& matches,
-                       std::vector<MatchSeg>& slots)
-    {
-        (void)phase;
-        matches.clear();
-        slots.clear();
-        // Unico conto sulla serratura: 6 + 2 = 2.
-        const int digits[3] = { 6, 2, 2 };
-        const float cellX[3] = { 540.0f, 790.0f, 1040.0f };
-        const float y = 285.0f;
-        for (int cell = 0; cell < 3; cell++)
-        {
-            if (cell == 1)
-            {
-                matches.push_back({ 672, 373, 752, 373 });
-                matches.push_back({ 712, 333, 712, 413 });
-            }
-            if (cell == 2)
-            {
-                matches.push_back({ 922, 348, 1002, 348 });
-                matches.push_back({ 922, 398, 1002, 398 });
-            }
-            for (int seg = 0; seg < 7; seg++)
-                if (digitHas(digits[cell], seg))
-                    matches.push_back(digitSeg(cellX[cell], y, seg));
-            for (int seg = 0; seg < 7; seg++)
-                slots.push_back(digitSeg(cellX[cell], y, seg));
-            if (cell == 1)
-            {
-                slots.push_back({ 672, 373, 752, 373 });
-                slots.push_back({ 712, 333, 712, 413 });
-            }
-            if (cell == 2)
-            {
-                slots.push_back({ 922, 348, 1002, 348 });
-                slots.push_back({ 922, 398, 1002, 398 });
-            }
-        }
-    }
+
 }
 
 bool PlatformLevelScene::nearPuzzleStation() const
@@ -936,48 +866,33 @@ void PlatformLevelScene::examineHotspot(int index)
     {
     case 0:
         feather = 0;
-        line1 = "\"UOVA CONTATE OGNI SERA: SEI.\"";
-        line2 = "Sotto, graffiato nella polvere: due sono in casa.";
+        line1 = "\"UOVA CONTATE OGNI SERA.\"";
+        line2 = _animal ? "C'e' un fiammifero, ma servono le mani." : "Ai piedi c'era un fiammifero: preso!";
+        if (!_animal) _matchFound[0] = true;
         break;
     case 1:
-        if (_animal)
-        {
-            line1 = "\"Ieri sera ho contato sei uova.";
-            line2 = "Stamattina nel pollaio non ce n'era nemmeno una.\"";
-        }
-        else
-        {
-            line1 = "\"COCCODE'! COCCO-COCCODE'!\"";
-            line2 = "Non capisci. Con T diventi pollo e la capisci.";
-        }
+        line1 = _animal ? "\"Il mulino ha quattro solchi vuoti.\"" : "\"COCCODE'! COCCO-COCCODE'!\"";
+        line2 = _animal ? "\"Cerca ponte, anatra, casa e cartello.\"" : "Non capisci. Con T diventi pollo.";
         break;
     case 2:
         feather = 1;
         line1 = "Dalla finestra si vede il tavolo di casa.";
-        line2 = "Sul foglio ci sono segni, uova e impronte.";
+        line2 = "Qualcosa di rosso spunta dal foglio.";
         break;
     case 3:
         feather = 2;
-        _foundTracks = true;
-        line1 = "Sotto il ponte, impronte piccole nella polvere.";
-        line2 = "Vanno verso il mulino. E non tornano indietro.";
+        line1 = "Sotto il ponte, impronte verso il mulino.";
+        line2 = _animal ? "Un fiammifero incastrato: servono le mani." : "Tra le assi c'era un fiammifero: preso!";
+        if (!_animal) _matchFound[1] = true;
         break;
     case 4:
-        if (_animal)
-        {
-            line1 = "\"Due uova sono al sicuro in casa.";
-            line2 = "La serratura del mulino ascolta solo conti veri.\"";
-        }
-        else
-        {
-            line1 = "\"QUA QUA! QUA-QUA QUA!\"";
-            line2 = "Non capisci. Con T diventi pollo e la capisci.";
-        }
+        line1 = _animal ? "\"Ho trovato questo stecco. Tienilo!\"" : "\"QUA QUA! QUA-QUA QUA!\"";
+        line2 = _animal ? "Pina ti da' un fiammifero." : "Ha qualcosa nel becco. Con T la capisci.";
+        if (_animal) _matchFound[2] = true;
         break;
     case 5:
-        line1 = "Sul mulino c'e' una serratura a fiammiferi.";
-        line2 = _hasKey ? "Hai la chiave. Usala sul cancello."
-                                : "Premi E per guardarle da vicino.";
+        line1 = "Una serratura con un uovo inciso.";
+        line2 = _hasKey ? "Hai la chiave. Usala sul cancello." : "Premi E per guardarla da vicino.";
         break;
     default:
         line1 = _gateUnlocked ? "Il cancello e' aperto. L'uovo ti aspetta."
@@ -1014,96 +929,30 @@ void PlatformLevelScene::examineHotspot(int index)
 int PlatformLevelScene::cluesFound() const
 {
     int n = 0;
-    if (_foundHouseNote) n++;
-    if (_foundTracks) n++;
-    if (_examined[0]) n++;
-    if (_examined[1] || _examined[4]) n++;
+    for (bool f : _matchFound) n += f;
     return n;
 }
-void PlatformLevelScene::ensureFreeMatches(bool force)
-{
-    if (!force && _freePhase == _puzzle.phase &&
-        !_freeMatches.empty())
-        return;
-    std::vector<MatchSeg> matches, slots;
-    figureMatches(_puzzle.phase, matches, slots);
-    _freeMatches.clear();
-    for (const MatchSeg& m : matches)
-        _freeMatches.push_back({
-            (m.x1 + m.x2) / 2.0f, (m.y1 + m.y2) / 2.0f,
-            std::atan2(m.y2 - m.y1, m.x2 - m.x1),
-            std::hypot(m.x2 - m.x1, m.y2 - m.y1) });
-    _freePhase = _puzzle.phase;
-}
-bool PlatformLevelScene::freeArrangementSolved() const
-{
-    // Soluzione unica: 0 + 2 = 2.
-    std::vector<MatchSeg> sol;
-    const int digits[3] = { 0, 2, 2 };
-    const float cellX[3] = { 540.0f, 790.0f, 1040.0f };
-    for (int cell = 0; cell < 3; cell++)
-    {
-        if (cell == 1)
-        {
-            sol.push_back({ 672, 373, 752, 373 });
-            sol.push_back({ 712, 333, 712, 413 });
-        }
-        if (cell == 2)
-        {
-            sol.push_back({ 922, 348, 1002, 348 });
-            sol.push_back({ 922, 398, 1002, 398 });
-        }
-        for (int seg = 0; seg < 7; seg++)
-            if (digitHas(digits[cell], seg))
-                sol.push_back(digitSeg(cellX[cell], 285.0f, seg));
-    }
-    if (sol.size() != _freeMatches.size())
-        return false;
-    std::vector<bool> used(sol.size(), false);
-    for (const FreeMatch& f : _freeMatches)
-    {
-        bool ok = false;
-        for (size_t i = 0; i < sol.size(); i++)
-        {
-            if (used[i]) continue;
-            const float cx = (sol[i].x1 + sol[i].x2) / 2.0f;
-            const float cy = (sol[i].y1 + sol[i].y2) / 2.0f;
-            float da = std::fabs(std::fmod(f.angle -
-                std::atan2(sol[i].y2 - sol[i].y1,
-                           sol[i].x2 - sol[i].x1), 3.14159f));
-            if (da > 1.5708f) da = 3.14159f - da;
-            if (std::hypot(f.cx - cx, f.cy - cy) < 58.0f && da < 0.50f)
-            {
-                used[i] = true; ok = true; break;
-            }
-        }
-        if (!ok) return false;
-    }
-    return true;
-}
+
+
 void PlatformLevelScene::openPuzzle()
 {
-    // Loop livello: esplori, cerchi e trovi indizi, poi alla
-    // fine risolvi l'enigma. Senza indizi non si apre.
-    if (!_puzzle.solved() && cluesFound() < 3)
+    int n = 0;
+    for (bool f : _matchFound) n += f;
+    if (!_puzzle.solved() && n < 4)
     {
-        openDialogue("SERRATURA DEL MULINO",
-                     "Un conto di fiammiferi. Non lo capisci ancora.",
-                     "Esplora il villaggio: casa, cartelli, animali, impronte.");
+        openDialogue("SERRATURA DEL MULINO", "Un uovo inciso, e quattro solchi vuoti.",
+                     "Fiammiferi trovati: " + std::to_string(n) + " su 4.");
         return;
     }
-    ensureFreeMatches();
     _puzzleOpen = true;
-    cancelHeldMatch();
     _puzzleResult = 0;
-    b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
-    LOG_INFO(false, "Enigma 001 aperto, parte=", _puzzle.phase);
+    _dragMatch = -1;
 }
 
 void PlatformLevelScene::closePuzzle()
 {
     _puzzleOpen = false;
-    cancelHeldMatch();
+    _dragMatch = -1;
     setPuzzleCursor(false);
 }
 
@@ -1123,10 +972,10 @@ void PlatformLevelScene::answerPuzzle()
 {
     if (_puzzle.solved() || _puzzleResult != 0)
         return;
-    if (freeArrangementSolved())
+    if (_puzzle.correct())
     {
         _puzzleResult = 1;
-        _puzzleResultTime = 4.5f;
+        _puzzleResultTime = 0.8f;
     }
     else
     {
@@ -1138,174 +987,48 @@ void PlatformLevelScene::answerPuzzle()
     }
 }
 
-void PlatformLevelScene::cancelHeldMatch(bool returnToStart)
-{
-    if (returnToStart)
-        ensureFreeMatches(true);
-    _dragMatch = -1;
-    _mouseDownOnMatch = false;
-    _dragMoved = false;
-}
 
-bool PlatformLevelScene::placeHeldMatch(float mx, float my)
-{
-    if (_dragMatch < 0 || _dragMatch >= int(_freeMatches.size()))
-        return false;
-    FreeMatch& f = _freeMatches[_dragMatch];
-    f.cx = std::clamp(mx + _dragOffX, RIGHT_X + 40, RIGHT_X + RIGHT_W - 40);
-    f.cy = std::clamp(my + _dragOffY, 150.0f, 620.0f);
-    // Vicino a uno slot si aggancia; lontano resta libero e
-    // anche disordinato, come vuole lordcambion.
-    std::vector<MatchSeg> base, slots;
-    figureMatches(_puzzle.phase, base, slots);
-    float best = 72.0f;
-    for (const MatchSeg& slot : slots)
-    {
-        const float cx = (slot.x1 + slot.x2) / 2.0f;
-        const float cy = (slot.y1 + slot.y2) / 2.0f;
-        bool occupied = false;
-        for (int i = 0; i < int(_freeMatches.size()); i++)
-            if (i != _dragMatch &&
-                std::hypot(_freeMatches[i].cx - cx,
-                           _freeMatches[i].cy - cy) < 45.0f)
-                occupied = true;
-        if (occupied)
-            continue;
-        const float d = std::hypot(f.cx - cx, f.cy - cy);
-        if (d < best)
-        {
-            best = d;
-            f.cx = cx; f.cy = cy;
-            f.angle = std::atan2(slot.y2 - slot.y1, slot.x2 - slot.x1);
-            f.len = std::hypot(slot.x2 - slot.x1, slot.y2 - slot.y1);
-        }
-    }
-    _moves++;
-    cancelHeldMatch();
-    _puzzleMsg = "FIAMMIFERO POSATO: RISPONDI O CONTINUA A SPOSTARE";
-    _puzzleMsgTime = 2.2f;
-    return true;
-}
 
-void PlatformLevelScene::puzzleMouseDown(float mx, float my, int clicks)
-{
-    if (_puzzleResult != 0)
-        return;
 
-    const bool onExit = inside(mx, my, EXIT_X, ANSWER_Y, EXIT_W, BTN_H);
-    const bool onAnswer =
-        inside(mx, my, ANSWER_X, ANSWER_Y, ANSWER_W, BTN_H);
-    const bool onReset =
-        inside(mx, my, RESET_X, ANSWER_Y, RESET_W, BTN_H);
-    int onHint = -1;
+
+void PlatformLevelScene::puzzleMouseDown(float mx, float my, int)
+{
+    if (_puzzleResult != 0) return;
+    if (inside(mx, my, EXIT_X, ANSWER_Y, EXIT_W, BTN_H)) { closePuzzle(); return; }
+    if (_puzzle.solved()) return;
+    if (inside(mx, my, ANSWER_X, ANSWER_Y, ANSWER_W, BTN_H)) { answerPuzzle(); return; }
+    if (inside(mx, my, RESET_X, ANSWER_Y, RESET_W, BTN_H)) { _puzzle.reset(); _moves = 0; return; }
     for (int i = 0; i < 3; i++)
         if (inside(mx, my, HINT_X[i], HINT_Y, HINT_W, HINT_H))
-            onHint = i;
-
-    if (onExit)
-    {
-        closePuzzle();
-        return;
-    }
-    if (_puzzle.solved())
-        return;
-    if (onAnswer)
-    {
-        cancelHeldMatch();
-        answerPuzzle();
-        return;
-    }
-    if (onReset)
-    {
-        cancelHeldMatch();
-        ensureFreeMatches(true);
-        _puzzleMsg = "FIAMMIFERI A POSTO";
-        _puzzleMsgTime = 2.0f;
-        return;
-    }
-    if (onHint >= 0)
-    {
-        const int level = _hintLevel[_puzzle.phase];
-        if (onHint < level)
-            return;
-        if (onHint > level)
         {
-            _puzzleMsg =
-                "PRIMA IL SUGGERIMENTO " + std::to_string(level + 1);
-            _puzzleMsgTime = 2.5f;
+            if (i < _hintLevel[0]) return;
+            if (_piume > 0) { _piume--; _hintLevel[0]++; }
+            else toast("TI SERVE UNA PIUMA INDIZIO");
             return;
         }
-        if (_piume <= 0)
-        {
-            _puzzleMsg = "TI SERVE UNA PIUMA INDIZIO: ESAMINA LA SCENA";
-            _puzzleMsgTime = 3.0f;
-            return;
-        }
-        _piume--;
-        _hintLevel[_puzzle.phase]++;
-        LOG_INFO(false, "Suggerimento usato, piume rimaste=", _piume);
-        return;
-    }
-
-    ensureFreeMatches();
-    if (_dragMatch >= 0 && !_mouseDownOnMatch)
+    float best = 36.0f;
+    for (int i = 0; i < 4; i++)
     {
-        if (clicks >= 2)
-        {
-            _freeMatches[_dragMatch].angle += 0.7854f;
-            _puzzleMsg = "RUOTATO: CLICCA PER POSARLO";
-            _puzzleMsgTime = 2.0f;
-            return;
-        }
-        placeHeldMatch(mx, my);
-        return;
+        const match_puzzle::Slot& k = match_puzzle::SLOT[_puzzle.at[i]];
+        const float d = match_input::distanceToSeg(mx, my,
+            { boardX(k.x1), boardY(k.y1), boardX(k.x2), boardY(k.y2) });
+        if (d < best) { best = d; _dragMatch = i; }
     }
-    // Tutti spostabili: prende il piu' vicino, anche fuori
-    // dall'uguale, anche per fare casino e disordinarli.
-    int picked = -1;
-    float best = 78.0f;
-    for (int i = 0; i < int(_freeMatches.size()); i++)
-    {
-        const FreeMatch& f = _freeMatches[i];
-        const MatchSeg seg = {
-            f.cx - std::cos(f.angle) * f.len / 2,
-            f.cy - std::sin(f.angle) * f.len / 2,
-            f.cx + std::cos(f.angle) * f.len / 2,
-            f.cy + std::sin(f.angle) * f.len / 2 };
-        const float d = distToSeg(mx, my, seg);
-        if (d < best) { best = d; picked = i; }
-    }
-    if (picked < 0)
-        return;
-    if (clicks >= 2)
-    {
-        _freeMatches[picked].angle += 0.7854f;
-        _puzzleMsg = "RUOTATO";
-        _puzzleMsgTime = 1.6f;
-        return;
-    }
-    _dragMatch = picked;
-    _dragOffX = _freeMatches[picked].cx - mx;
-    _dragOffY = _freeMatches[picked].cy - my;
-    _mouseDownX = mx;
-    _mouseDownY = my;
-    _mouseDownOnMatch = true;
-    _dragMoved = false;
 }
 void PlatformLevelScene::puzzleMouseUp(float mx, float my)
 {
-    if (_dragMatch < 0 || !_mouseDownOnMatch)
-        return;
-    _mouseDownOnMatch = false;
-    if (!_dragMoved &&
-        std::hypot(mx - _mouseDownX, my - _mouseDownY) < 10.0f)
+    if (_dragMatch < 0) return;
+    int target = -1;
+    float best = 70.0f;
+    for (int i = 0; i < match_puzzle::SLOTS; i++)
     {
-        // Click semplice: resta in mano, il prossimo click lo posa.
-        _puzzleMsg = "PRESO: CLICCA DOVE VUOI POSARLO";
-        _puzzleMsgTime = 2.5f;
-        return;
+        const match_puzzle::Slot& k = match_puzzle::SLOT[i];
+        const float d = std::hypot(mx - boardX((k.x1 + k.x2) / 2),
+                                   my - boardY((k.y1 + k.y2) / 2));
+        if (d < best && !_puzzle.used(i)) { best = d; target = i; }
     }
-    placeHeldMatch(mx, my);
+    if (target >= 0) { _puzzle.at[_dragMatch] = target; _moves++; }
+    _dragMatch = -1;
 }
 
 bool PlatformLevelScene::nearHouseDoor() const
@@ -1359,8 +1082,18 @@ void PlatformLevelScene::updateHouse(float dt)
 
     if (_moveInput != 0.0f)
         _dir = _moveInput > 0.0f ? 1 : -1;
-    _houseX = std::clamp(_houseX + _moveInput * 230.0f * dt,
-                         250.0f, 1030.0f);
+    const float top = HOUSE_FLOOR_Y - 64.0f, oldX = _houseX;
+    _houseX = std::clamp(_houseX + _moveInput * 230.0f * dt, 250.0f, 868.0f);
+    const bool over = std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f;
+    if (!_animal && over && _houseFeetY > top + 1.0f)
+    {
+        _houseX = std::fabs(oldX - HOUSE_TABLE_X) >= 100.0f ? oldX
+                : HOUSE_TABLE_X + (oldX < HOUSE_TABLE_X ? -100.0f : 100.0f);
+    }
+    const bool onTable = !_animal && std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
+                         _houseFeetY <= top + 1.0f;
+    if (_houseGrounded && _houseFeetY < HOUSE_FLOOR_Y && !onTable)
+        _houseGrounded = false;
     if (_moveInput != 0.0f && _houseGrounded)
         _walk += dt * 9.0f;
     _runBlend += ((_moveInput != 0.0f && _houseGrounded ? 0.65f : 0.0f) -
@@ -1368,7 +1101,7 @@ void PlatformLevelScene::updateHouse(float dt)
 
     if (_jumpPressed && _houseGrounded)
     {
-        _houseVy = -330.0f;
+        _houseVy = -430.0f;
         _houseGrounded = false;
         _squash = -0.55f;
     }
@@ -1376,9 +1109,12 @@ void PlatformLevelScene::updateHouse(float dt)
     {
         _houseVy += 900.0f * dt;
         _houseFeetY += _houseVy * dt;
-        if (_houseFeetY >= HOUSE_FLOOR_Y)
+        const float ground = !_animal && std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
+                             _houseVy > 0 && _houseFeetY - _houseVy * dt <= top + 1.0f
+                             ? top : HOUSE_FLOOR_Y;
+        if (_houseFeetY >= ground)
         {
-            _houseFeetY = HOUSE_FLOOR_Y;
+            _houseFeetY = ground;
             _houseVy = 0.0f;
             _houseGrounded = true;
             _squash = 0.55f;
@@ -1392,6 +1128,83 @@ void PlatformLevelScene::updateHouse(float dt)
 
 }
 
+// Sprite a fotogrammi in striscia: assets/fx/<nome>.png.
+static void art(SDL_Renderer* r, const char* name, int frame, int frames,
+                float x, float y, float w, float h, double angle = 0.0)
+{
+    static std::map<std::string, SDL_Texture*> cache;
+    SDL_Texture*& t = cache[name];
+    if (!t) t = IMG_LoadTexture(r, (std::string("assets/fx/") + name + ".png").c_str());
+    int tw = 0, th = 0;
+    if (!t || SDL_QueryTexture(t, nullptr, nullptr, &tw, &th)) return;
+    const SDL_Rect src{ tw / frames * (frame % frames), 0, tw / frames, th };
+    const SDL_FRect dst{ x, y, w, h };
+    SDL_RenderCopyExF(r, t, &src, &dst, angle, nullptr, SDL_FLIP_NONE);
+}
+
+// Sprite di assets/art ingrandito di k volte, appoggiato in basso al centro.
+static void pix(SDL_Renderer* r, const std::string& name, float cx, float bottom,
+                int k = 2, double angle = 0.0)
+{
+    static std::map<std::string, SDL_Texture*> cache;
+    SDL_Texture*& t = cache[name];
+    if (!t) t = IMG_LoadTexture(r, ("assets/art/" + name + ".png").c_str());
+    int w = 0, h = 0;
+    if (!t || SDL_QueryTexture(t, nullptr, nullptr, &w, &h)) return;
+    const SDL_Rect d{ int(std::floor(cx)) - w * k / 2, int(std::floor(bottom)) - h * k, w * k, h * k };
+    SDL_RenderCopyEx(r, t, nullptr, &d, angle, nullptr, SDL_FLIP_NONE);
+}
+
+// Acqua calma: velo azzurro e pochi riflessi che scorrono piano.
+static void water(SDL_Renderer* r, float x, float y, float w, float h, float time)
+{
+    draw::rect(r, x, y, w, h, Col{ 70, 150, 190, 190 });
+    draw::rect(r, x, y + h * 0.55f, w, h * 0.45f, Col{ 36, 100, 150, 130 });
+    draw::rect(r, x, y, w, 2, Col{ 190, 232, 240, 230 });
+    for (int i = 0; i < int(w / 24); i++)
+    {
+        const float dx = std::fmod(i * 37.0f + time * 10.0f, w - 14.0f);
+        const float dy = 8.0f + float((i * 13) % std::max(1, int(h) - 16));
+        draw::rect(r, x + dx, y + dy, 12, 2, Col{ 196, 232, 240, 120 });
+    }
+}
+
+// Mappa di luce: buio d'ambiente piu' aloni, moltiplicata sulla stanza.
+struct Light { float x, y, radius; Uint8 r, g, b; };
+static void lighting(SDL_Renderer* r, const std::vector<Light>& lights)
+{
+    static SDL_Texture* map = nullptr;
+    static SDL_Texture* glow = nullptr;
+    if (!glow)
+    {
+        SDL_Surface* sf = SDL_CreateRGBSurfaceWithFormat(0, 128, 128, 32, SDL_PIXELFORMAT_RGBA32);
+        for (int y = 0; y < 128; y++)
+            for (int x = 0; x < 128; x++)
+            {
+                const float d = std::hypot(x - 63.5f, y - 63.5f) / 64.0f;
+                const float a = d < 1 ? (1 - d) * (1 - d) : 0;
+                static_cast<Uint32*>(sf->pixels)[y * 128 + x] =
+                    SDL_MapRGBA(sf->format, 255, 255, 255, Uint8(a * 255));
+            }
+        glow = SDL_CreateTextureFromSurface(r, sf);
+        SDL_FreeSurface(sf);
+        SDL_SetTextureBlendMode(glow, SDL_BLENDMODE_ADD);
+        map = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, 1280, 720);
+        if (map) SDL_SetTextureBlendMode(map, SDL_BLENDMODE_MOD);
+    }
+    if (!map || SDL_SetRenderTarget(r, map)) return;
+    SDL_SetRenderDrawColor(r, 112, 104, 140, 255);
+    SDL_RenderClear(r);
+    for (const Light& l : lights)
+    {
+        SDL_SetTextureColorMod(glow, l.r, l.g, l.b);
+        const SDL_FRect d{ l.x - l.radius, l.y - l.radius, l.radius * 2, l.radius * 2 };
+        SDL_RenderCopyF(r, glow, nullptr, &d);
+    }
+    SDL_SetRenderTarget(r, nullptr);
+    SDL_RenderCopy(r, map, nullptr, nullptr);
+}
+
 void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
 {
     // Interno tutto sprite/tile via SpriteFactory: parete,
@@ -1400,49 +1213,31 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
     // PNG dei fogli interior/objects/tiles. Niente rettangoli
     // o cerchi vettoriali per mondo e oggetti; restano solo
     // testo e prompt UI.
-    draw::rect(r, 0, 0, 1280, 720, Col{ 38, 34, 38, 255 });
-    // Stanza grande quanto la casa fuori: Coccode dentro non
-    // e' minuscolo, usa la stessa scala visiva del livello.
-    constexpr float ROOM_X = 180.0f, ROOM_W = 920.0f;
-    constexpr float WALL_Y = 250.0f, FLOOR_Y = HOUSE_FLOOR_Y;
-    // Dentro niente tetto esterno e niente striscia verde:
-    // soffitto con travi sprite sopra la parete.
-    for (float x = ROOM_X; x < ROOM_X + ROOM_W; x += 80)
-        interiorSprite(r, 16, x, WALL_Y - 80, 80, 80);
-    interiorSprite(r, 3, ROOM_X, WALL_Y - 18, ROOM_W, 34);
-    for (float x = ROOM_X; x < ROOM_X + ROOM_W; x += 80)
+    draw::rect(r, 0, 0, 1280, 720, Col{ 24, 20, 28, 255 });
+    constexpr float FLOOR_Y = HOUSE_FLOOR_Y;
+    for (float x = 184; x < 1120; x += 48)
     {
-        interiorSprite(r, 0, x, WALL_Y, 80, 80);
-        interiorSprite(r, 0, x, WALL_Y + 80, 80, 80);
-        interiorSprite(r, 0, x, WALL_Y + 160, 80, 80);
-        interiorSprite(r, 1, x, 490, 80, 120);
+        for (int row = 1; row <= 8; row++)
+            pix(r, row <= 2 ? "boiserie" : "muro", x, FLOOR_Y - (row - 1) * 48, 3);
+        pix(r, "trave", x, FLOOR_Y - 8 * 48 + 8, 3);
+        pix(r, "trave", x, FLOOR_Y - 2 * 48 + 8, 3);
+        pix(r, "pavimento", x, FLOOR_Y + 48, 3);
     }
-    interiorSprite(r, 3, ROOM_X, WALL_Y, ROOM_W, 34);
-    interiorSprite(r, 3, ROOM_X, WALL_Y, 30, FLOOR_Y - WALL_Y);
-    interiorSprite(r, 3, ROOM_X + ROOM_W - 30, WALL_Y, 30,
-                   FLOOR_Y - WALL_Y);
-    for (float x = ROOM_X; x < ROOM_X + ROOM_W; x += 80)
-        interiorSprite(r, 2, x, FLOOR_Y, 80, 52);
-    interiorSprite(r, 7, 470, FLOOR_Y - 6, 360, 50);
-    shadowSprite(r, HOUSE_DOOR_SCREEN_X, FLOOR_Y + 3, 76);
-    tile(r, 49, HOUSE_DOOR_SCREEN_X - 32, FLOOR_Y - 128, 64);
-    tile(r, 50, HOUSE_DOOR_SCREEN_X - 32, FLOOR_Y - 64, 64);
-    tile(r, 51, HOUSE_WINDOW_X - 42, 330, 84);
-    objectSprite(r, 3, HOUSE_WINDOW_X + 14, 414, 44, 44);
-    interiorSprite(r, 10, 560, 292, 64, 80);
-    interiorSprite(r, 8, 552, 372, 160, 80);
-    interiorSprite(r, 9, 608, 250, 80, 80);
-    shadowSprite(r, HOUSE_TABLE_X, FLOOR_Y + 3, 180);
-    interiorSprite(r, 5, HOUSE_TABLE_X - 88, FLOOR_Y - 64, 176, 64);
-    // Foglio piccolo sul tavolo, da ispezionare con E: fuori
-    // dal primo piano niente scritte e fiammiferi giganti.
-    blit(r, cachedSprite("paper"), HOUSE_TABLE_X - 34,
-         FLOOR_Y - 72, 68, 34);
-    shadowSprite(r, HOUSE_NEST_X, FLOOR_Y + 3, 110);
-    interiorSprite(r, 6, HOUSE_NEST_X - 55, FLOOR_Y - 55, 110, 55);
-    shadowSprite(r, HOUSE_FIRE_X, FLOOR_Y + 3, 130);
-    interiorSprite(r, 4, HOUSE_FIRE_X - 65, FLOOR_Y - 210, 130, 210);
-
+    pix(r, "tappeto", 640, FLOOR_Y + 30, 3);
+    pix(r, "porta", HOUSE_DOOR_SCREEN_X, FLOOR_Y, 3);
+    pix(r, "finestra", HOUSE_WINDOW_X, FLOOR_Y - 105, 3);
+    pix(r, "quadro", 590, FLOOR_Y - 210, 3);
+    pix(r, "mensola", 730, FLOOR_Y - 170, 3);
+    pix(r, "tavolo", HOUSE_TABLE_X, FLOOR_Y, 3);
+    pix(r, "foglio", HOUSE_TABLE_X, FLOOR_Y - 63, 3);
+    if (!_matchFound[3]) pix(r, "fiammifero", HOUSE_TABLE_X, FLOOR_Y - 4, 3);
+    pix(r, "camino", HOUSE_FIRE_X, FLOOR_Y, 3);
+    pix(r, "fuoco" + std::to_string(int(_time * 6) % 6), HOUSE_FIRE_X, FLOOR_Y - 2, 3);
+    const float sway = std::sin(_time * 0.9f) * 5.0f;
+    line(r, 780, FLOOR_Y - 376, 780 + sway, FLOOR_Y - 300, Col{ 70, 46, 34, 255 }, 3.0f);
+    pix(r, "lampada", 780 + sway, FLOOR_Y - 260, 3);
+    const float side = std::clamp((_houseX - HOUSE_FIRE_X) * 0.08f, -24.0f, 0.0f);
+    draw::rect(r, _houseX - 24 + side, _houseFeetY - 2, 48, 5, Col{ 20, 10, 8, 80 });
     coccode_actor::State actor;
     actor.time = _time;
     actor.walk = _walk;
@@ -1453,15 +1248,19 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
     actor.grounded = _houseGrounded;
 
     actor.animal = _animal;
-    shadowSprite(r, _houseX, _houseFeetY + 2, 44);
-    coccode_actor::drawCoccode(r, _houseX, _houseFeetY, 64.0f, actor, 52.0f);
+    coccode_actor::drawCoccode(r, _houseX, _houseFeetY, 96.0f, actor, 64.0f);
+    const float f = 1.0f + 0.04f * std::sin(_time * 7.0f) + 0.03f * std::sin(_time * 13.0f);
+    lighting(r, { { HOUSE_FIRE_X, FLOOR_Y - 40, 430 * f, 255, 160, 80 },
+                  { HOUSE_FIRE_X, FLOOR_Y - 30, 140 * f, 255, 190, 100 },
+                  { 780 + sway, FLOOR_Y - 250, 330, 255, 214, 150 },
+                  { HOUSE_WINDOW_X, FLOOR_Y - 140, 230, 120, 170, 255 },
+                  { _houseX, _houseFeetY - 45, 110, 90, 70, 60 } });
 
     struct Prompt { float x; const char* label; };
-    const Prompt prompts[5] = {
+    const Prompt prompts[4] = {
         { HOUSE_DOOR_SCREEN_X, "E" },
         { HOUSE_WINDOW_X, "E" },
         { HOUSE_TABLE_X, "E" },
-        { HOUSE_NEST_X, "E" },
         { HOUSE_FIRE_X, "E" },
     };
     for (const Prompt& prompt : prompts)
@@ -1489,14 +1288,25 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
     // capiti solo in forma pollo.
     // Impronte sprite appoggiate sulla superficie del ponte/
     // sentiero, non fluttuanti in aria.
-    bgSprite(r, 8, SX(14.35f), SY(3.04f), 1.9f * scale, 0.36f * scale);
-    bgSprite(r, 8, SX(24.7f), SY(2.54f), 1.9f * scale, 0.36f * scale);
+    auto put = [&](const char* id, float wx, float feet) { pix(r, id, SX(wx), SY(feet)); };
+    put("casa", 11.0f, 3.0f);
+    put("mulino", 26.75f, 2.5f);
+    put("lucchetto", 26.75f, 2.85f);
+    put("fieno", 3.4f, 2.5f);   put("cartello", 2.2f, 2.5f);  put("cartello", 5.6f, 2.5f);
+    put("bandiera", 9.0f, 3.0f); put("barile", 13.4f, 3.0f); put("cassa", 13.9f, 3.0f);
+    put("pozzo", 17.2f, 2.5f);  put("lampione", 19.5f, 2.5f); put("cespuglio", 22.4f, 2.5f);
+    for (float x : { 1.0f, 7.2f, 16.0f, 25.0f, 29.6f }) put("fiori", x, 2.5f);
+    // Ruota dietro l'acqua: la parte immersa si vede sotto il velo.
+    line(r, SX(23.75f), SY(2.75f), SX(25.7f), SY(2.75f), Col{ 82, 52, 30, 255 }, 8.0f);
+    pix(r, "ruota", SX(23.75f), SY(2.75f) + 61, 2, _time * 30.0f);
+    water(r, SX(23.0f), SY(2.2f), 1.5f * scale, 1.2f * scale, _time);
+    water(r, SX(20.0f), SY(1.9f), 2.0f * scale, 0.4f * scale, _time);
     const float npcH = 38.0f * _zoom;
     // Piedi sulla superficie vera e ombra a terra: Nonna sul
     // piano a 2,5 m, Pina sul grass a 2,5 m (prima stava a
     // 3,0 m e volava mezzo metro sopra il terreno).
     const float nonnaX = 6.25f + std::sin(_time * 0.55f) * 0.22f;
-    const float pinaX = 22.75f + std::sin(_time * 0.7f + 2.0f) * 0.25f;
+    const float pinaX = 18.75f + std::sin(_time * 0.7f + 2.0f) * 0.25f;
     shadowSprite(r, SX(nonnaX), SY(2.5f) + 2.0f * _zoom, 30.0f * _zoom);
     coccode_actor::drawAnimal(r, "chicken_walk", SX(nonnaX), SY(2.5f),
                               npcH, std::cos(_time * 0.55f) >= 0 ? 1 : -1,
@@ -1516,58 +1326,17 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         textCenter(r, x, y - 9, "E", YELLOW, 1.8f);
     }
 
-    // Il mulino con il tavolo delle scritte. A enigma risolto
-    // la ruota gira: la scena e' cambiata.
-    const float mx = SX(STATION_X);
-    const float groundY = SY(STATION_FEET_Y);
-    if (mx > -220 && mx < 1500)
+    if (nearPuzzleStation() && !_puzzleOpen)
     {
-        // Mulino intero sprite appoggiato a terra, ruota sul
-        // fianco e tavolo davanti: niente pezzi fluttuanti.
-        const float millW = 190.0f * _zoom;
-        bgSprite(r, 6, mx - millW / 2, groundY - millW, millW, millW);
-        Sprite* wheel = cachedSprite("interior_12");
-        if (wheel)
-            wheel->render(r, RectF(mx - 118.0f * _zoom,
-                                   groundY - 118.0f * _zoom,
-                                   104.0f * _zoom, 104.0f * _zoom),
-                          [](const Vec2Df& q) { return q; },
-                          Point(1, 1),
-                          _puzzle.solved() ? -_time * 70.0f : -20.0f,
-                          SDL_FLIP_NONE);
-        interiorSprite(r, 5, mx - 42.0f * _zoom,
-                       groundY - 34.0f * _zoom,
-                       84.0f * _zoom, 34.0f * _zoom);
-        interiorSprite(r, _hasKey ? 17 : 18, mx - 20.0f * _zoom,
-                       groundY - 58.0f * _zoom,
-                       40.0f * _zoom, 40.0f * _zoom);
-        if (nearPuzzleStation() && !_puzzleOpen)
-        {
-            roundedRect(r, mx - 24, groundY - 248.0f * _zoom, 48, 34, 10,
-                        Col{ 24, 24, 28, 215 });
-            textCenter(r, mx, groundY - 238.0f * _zoom, "E",
-                       YELLOW, 1.8f);
-        }
+        roundedRect(r, SX(STATION_X) - 24, SY(5.9f), 48, 34, 10, Col{ 24, 24, 28, 215 });
+        textCenter(r, SX(STATION_X), SY(5.9f) + 9, "E", YELLOW, 1.8f);
     }
-
-    // Cancello alto: si abbassa solo a enigma risolto.
-    const float gateX = SX(28.35f);
-    const float gateW = 1.2f * scale;
-    const float gateBottom = SY(2.5f);
-    const float gateTop = SY(8.8f - 6.3f * _gateOpenT);
-    if (gateX > -120 && gateX < 1400 && _gateOpenT < 1.0f)
+    if (!_matchFound[0]) put("fiammifero", HOTSPOTS[0].x + 0.4f, HOTSPOTS[0].feetY);
+    if (!_matchFound[1]) put("fiammifero", HOTSPOTS[3].x + 0.4f, HOTSPOTS[3].feetY);
+    if (_hasKey && !_gateUnlocked && nearestHotspot() == 6)
     {
-        bgSprite(r, 10, gateX, gateTop, gateW, gateBottom - gateTop);
-        if (!_gateUnlocked)
-            interiorSprite(r, 18, gateX + gateW / 2 - 24.0f * _zoom,
-                           SY(4.15f), 48.0f * _zoom, 48.0f * _zoom);
-        if (_hasKey && !_gateUnlocked && nearestHotspot() == 6)
-        {
-            roundedRect(r, gateX + gateW / 2 - 24, SY(5.25f), 48, 34, 10,
-                        Col{ 24, 24, 28, 215 });
-            textCenter(r, gateX + gateW / 2, SY(5.25f) + 9, "E",
-                       YELLOW, 1.8f);
-        }
+        roundedRect(r, SX(28.7f) - 24, SY(4.6f), 48, 34, 10, Col{ 24, 24, 28, 215 });
+        textCenter(r, SX(28.7f), SY(4.6f) + 9, "E", YELLOW, 1.8f);
     }
 
     // Hotspot vicino: piccolo rombo e prompt, come esaminare
@@ -1579,7 +1348,6 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         const float x = SX(HOTSPOTS[hot].x);
         const float y = SY(HOTSPOTS[hot].feetY + 1.05f) +
                         std::sin(_time * 4.0f) * 4.0f;
-        interiorSprite(r, 15, x - 13, y - 13, 26, 26);
         roundedRect(r, x - 24, y - 52, 48, 34, 10,
                     Col{ 24, 24, 28, 215 });
         textCenter(r, x, y - 43, "E", YELLOW, 1.6f);
@@ -1591,13 +1359,20 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
     text(r, 60, 26, "x " + std::to_string(_eggCollected ? 1 : 0), DBROWN, 2.4f);
     featherIcon(r, 132, 33, 34, _piume > 0);
     text(r, 154, 26, "x " + std::to_string(_piume), DBROWN, 2.4f);
+    roundedRect(r, 14, 56, 148, 44, 10, Col{ 40, 30, 26, 200 });
+    for (int m = 0; m < 4; m++)
+    {
+        const float x = 36.0f + m * 34.0f;
+        line(r, x, 92, x + 6, 66, _matchFound[m] ? Col{ 232, 182, 108, 255 } : Col{ 100, 88, 80, 255 }, 6.0f);
+        if (_matchFound[m]) roundedRect(r, x, 60, 13, 13, 6, Col{ 214, 62, 44, 255 });
+    }
     text(r, 214, 26, "PUNTI " + std::to_string(_punti), DBROWN, 2.0f);
     const std::string objective =
         _eggDelivered ? "CAPITOLO COMPLETATO"
         : _eggCollected ? "TORNA AL POLLAIO E CONSEGNA L'UOVO"
         : _gateUnlocked ? "PRENDI L'UOVO OLTRE IL CANCELLO"
         : _hasKey ? "APRI IL CANCELLO CON LA CHIAVE"
-        : cluesFound() < 3 ? "ESPLORA: CERCA INDIZI NEL VILLAGGIO"
+        : cluesFound() < 3 ? "CERCA I FIAMMIFERI NEL VILLAGGIO"
         : "VAI AL MULINO E RISOLVI L'ENIGMA";
     roundedRect(r, 640 - textWidth(objective, 1.6f) / 2 - 16, 14,
                 textWidth(objective, 1.6f) + 32, 38, 10,
@@ -1630,302 +1405,96 @@ void PlatformLevelScene::renderDialogue(SDL_Renderer* r)
 // RISPONDI, RESET ed ESCI in alto.
 void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
 {
-    draw::rect(r, 0, 0, 1280, 720, Col{ 44, 58, 52, 255 });
-    for (int i = 0; i < 40; i++)
-        ellipse(r, hash01(i * 3) * 1280, hash01(i * 7 + 1) * 720,
-                60, 18, Col{ 255, 255, 255, 14 });
-
-    // --- Pannello testo sinistra, crema e verde villaggio ---
-    roundedRect(r, LEFT_X + 6, LEFT_Y + 8, LEFT_W, LEFT_H, 16,
-                Col{ 20, 30, 26, 160 });
-    roundedRect(r, LEFT_X, LEFT_Y, LEFT_W, LEFT_H, 16,
-                Col{ 248, 232, 196, 255 });
-    rectOutline(r, LEFT_X, LEFT_Y, LEFT_W, LEFT_H, DBROWN, 4);
-    // Fascia alta: numero enigma, punti, piume.
-    roundedRect(r, LEFT_X, LEFT_Y, LEFT_W, 74, 16, DGREEN);
-    draw::rect(r, LEFT_X, LEFT_Y + 44, LEFT_W, 30, DGREEN);
-    text(r, LEFT_X + 24, LEFT_Y + 16, "ENIGMA 001",
-         Col{ 255, 240, 205, 255 }, 2.3f);
-    text(r, LEFT_X + 24, LEFT_Y + 46, "LA SERRATURA DEL MULINO",
-         Col{ 255, 240, 205, 255 }, 1.5f);
-    textCenter(r, LEFT_X + 292, LEFT_Y + 12,
-               std::to_string(_punti), YELLOW, 2.6f);
-    textCenter(r, LEFT_X + 292, LEFT_Y + 46, "PUNTI",
-               Col{ 255, 240, 205, 255 }, 1.4f);
-    featherIcon(r, LEFT_X + 356, LEFT_Y + 30, 34, _piume > 0);
-    textCenter(r, LEFT_X + 356, LEFT_Y + 50,
-               std::to_string(_piume), Col{ 255, 240, 205, 255 }, 1.6f);
-
-    const char* partTitle[1] = {
-        "IL CONTO DELLA SERRATURA",
-    };
-    float ty = LEFT_Y + 98;
-    auto line = [&](const std::string& s, Col c, float sc) {
-        text(r, LEFT_X + 28, ty, s, c, sc);
-        ty += sc * 10.0f + 5.0f;
-    };
-    if (_puzzle.solved())
-    {
-        line("CORRETTO!", DGREEN, 2.6f);
-        line("Il conto e' vero: 0 + 2 = 2.", DBROWN, 1.8f);
-        line("Nel pollaio non resta nessuna uova,", DBROWN, 1.8f);
-        line("due sono al sicuro in casa.", DBROWN, 1.8f);
-        line("La serratura lascia la chiave.", DBROWN, 1.8f);
-        line("Punti: " + std::to_string(_punti), PETROL, 2.0f);
-    }
-    else
-    {
-        line(partTitle[0], Col{ 138, 44, 38, 255 }, 1.9f);
-        line("Sposta un solo fiammifero", DBROWN, 1.8f);
-        line("e rendi vero il conto.", DBROWN, 1.8f);
-        line("Sei uova contate la sera.", DBROWN, 1.8f);
-        line("Due al sicuro in casa.", DBROWN, 1.8f);
-        line("Nel pollaio: nessuna.", DBROWN, 1.8f);
-        interiorSprite(r, 18, LEFT_X + 132, ty + 150, 136, 136);
-    }
-
-    // Suggerimento sbloccato, sopra i bottoni 1 2 3.
-    const char* hints[1][3] = {
-        { "Il primo numero deve dire",
-          "Il sei puo' diventare",
-          "Sposta il centro del sei" },
-    };
-    const char* hints2[1][3] = {
-        { "quante uova restano nel pollaio.", "un altro numero.", "in alto a destra." },
-    };
-    if (!_puzzle.solved() && _hintLevel[_puzzle.phase] > 0)
-    {
-        const int h = _hintLevel[_puzzle.phase] - 1;
-        roundedRect(r, LEFT_X + 20, 500, LEFT_W - 40, 78, 10,
-                    Col{ 238, 246, 224, 255 });
-        rectOutline(r, LEFT_X + 20, 500, LEFT_W - 40, 78, DGREEN, 2);
-        featherIcon(r, LEFT_X + 46, 528, 28, true);
-        text(r, LEFT_X + 68, 514,
-             "SUGGERIMENTO " + std::to_string(h + 1), DGREEN, 1.5f);
-        text(r, LEFT_X + 68, 538, hints[0][h], DBROWN, 1.55f);
-        text(r, LEFT_X + 68, 560, hints2[0][h], DBROWN, 1.55f);
-    }
-    text(r, LEFT_X + 28, HINT_Y - 26, "SUGGERIMENTI (1 PIUMA)",
-         DBROWN, 1.5f);
+    const Col ink{ 64, 45, 32, 255 }, paper{ 250, 240, 214, 255 };
+    draw::rect(r, 0, 0, 1280, 720, Col{ 38, 52, 46, 255 });
+    roundedRect(r, LEFT_X, LEFT_Y, LEFT_W, LEFT_H, 16, paper);
+    roundedRect(r, RIGHT_X, RIGHT_Y, RIGHT_W, RIGHT_H, 16, paper);
+    textCenter(r, 236, 66, "ENIGMA 001", ink, 3.2f);
+    textCenter(r, 236, 108, "L'UOVO NELLA COPPA", ink, 2.0f);
+    textCenter(r, 236, 150, "PUNTI " + std::to_string(_punti) + "   PIUME " +
+               std::to_string(_piume), ink, 1.8f);
+    const char* ask[] = { "L'uovo e' chiuso nella coppa.", "Liberalo senza toccarlo.",
+                          "Sposta solo 2 fiammiferi:", "la coppa deve restare intera." };
+    for (int i = 0; i < 4; i++) textCenter(r, 236, 210 + i * 34.0f, ask[i], ink, 1.7f);
+    const char* hint[3][2] = {
+        { "La coppa non deve per forza", "restare dritta." },
+        { "Il fiammifero orizzontale puo'", "scorrere di mezza lunghezza." },
+        { "Un lato della coppa diventa", "il nuovo gambo, o viceversa." } };
+    for (int i = 0; i < _hintLevel[0]; i++)
+        for (int j = 0; j < 2; j++)
+            textCenter(r, 236, 380 + i * 64.0f + j * 24.0f, hint[i][j], Col{ 150, 70, 30, 255 }, 1.4f);
+    textCenter(r, 236, 570, "SUGGERIMENTI (1 PIUMA)", ink, 1.4f);
     for (int i = 0; i < 3; i++)
+        puzzleButton(r, HINT_X[i], HINT_Y, HINT_W, HINT_H, std::to_string(i + 1),
+                     i < _hintLevel[0] ? Col{ 235, 190, 80, 255 } : Col{ 245, 222, 170, 255 }, ink);
+    text(r, 486, 70, "MOSSE: " + std::to_string(_moves), ink, 1.8f);
+    if (!_puzzle.solved())
     {
-        const bool unlocked = !_puzzle.solved() &&
-                              i < _hintLevel[_puzzle.phase];
-        puzzleButton(r, HINT_X[i], HINT_Y, HINT_W, HINT_H,
-                     std::to_string(i + 1),
-                     unlocked ? DGREEN : Col{ 246, 226, 182, 255 },
-                     unlocked ? Col{ 255, 240, 205, 255 } : DBROWN,
-                     inside(_mouseX, _mouseY, HINT_X[i], HINT_Y,
-                            HINT_W, HINT_H));
+        puzzleButton(r, ANSWER_X, ANSWER_Y, ANSWER_W, BTN_H, "RISPONDI", Col{ 70, 125, 60, 255 }, paper);
+        puzzleButton(r, RESET_X, ANSWER_Y, RESET_W, BTN_H, "RESET", Col{ 245, 222, 170, 255 }, ink);
     }
+    puzzleButton(r, EXIT_X, ANSWER_Y, EXIT_W, BTN_H, "ESCI", Col{ 80, 140, 185, 255 }, paper);
 
-    // --- Area fiammiferi destra, chiara e grande ---
-    roundedRect(r, RIGHT_X + 6, RIGHT_Y + 8, RIGHT_W, RIGHT_H, 16,
-                Col{ 20, 30, 26, 160 });
-    roundedRect(r, RIGHT_X, RIGHT_Y, RIGHT_W, RIGHT_H, 16,
-                Col{ 252, 244, 222, 255 });
-    rectOutline(r, RIGHT_X, RIGHT_Y, RIGHT_W, RIGHT_H, DBROWN, 4);
-    // Primo piano del foglio sul tavolo: i fiammiferi stanno
-    // sul foglio, proporzionati a lui, non giganti nel mondo.
-    blit(r, cachedSprite("paper_blank"), RIGHT_X + 54, 132, 672, 492);
-
-    const bool hoverAnswer = inside(_mouseX, _mouseY, ANSWER_X,
-                                    ANSWER_Y, ANSWER_W, BTN_H);
-    const bool hoverReset = inside(_mouseX, _mouseY, RESET_X,
-                                   ANSWER_Y, RESET_W, BTN_H);
-    const bool hoverExit = inside(_mouseX, _mouseY, EXIT_X,
-                                  ANSWER_Y, EXIT_W, BTN_H);
-    puzzleButton(r, ANSWER_X, ANSWER_Y, ANSWER_W, BTN_H, "RISPONDI",
-                 DGREEN, Col{ 255, 240, 205, 255 }, hoverAnswer);
-    puzzleButton(r, RESET_X, ANSWER_Y, RESET_W, BTN_H, "RESET",
-                 Col{ 246, 226, 182, 255 }, DBROWN, hoverReset);
-    puzzleButton(r, EXIT_X, ANSWER_Y, EXIT_W, BTN_H,
-                 _puzzle.solved() ? "AL CANCELLO" : "ESCI",
-                 Col{ 86, 150, 196, 255 }, WHITE, hoverExit);
-    text(r, RIGHT_X + 28, ANSWER_Y + 6,
-         _puzzle.solved() ? "ENIGMA RISOLTO" : "UN SOLO CONTO",
-         DBROWN, 1.8f);
-    text(r, RIGHT_X + 28, ANSWER_Y + 32,
-         "MOSSE: " + std::to_string(_moves),
-         PETROL, 1.55f);
-
+    // Tutte le posizioni possibili, tratteggiate.
+    for (int i = 0; i < match_puzzle::SLOTS; i++)
+    {
+        const match_puzzle::Slot& k = match_puzzle::SLOT[i];
+        const float x1 = boardX(k.x1), y1 = boardY(k.y1), x2 = boardX(k.x2), y2 = boardY(k.y2);
+        for (int d = 1; d < 9; d += 2)
+        {
+            const float a = d / 10.0f, b = (d + 1) / 10.0f;
+            line(r, x1 + (x2 - x1) * a, y1 + (y2 - y1) * a,
+                    x1 + (x2 - x1) * b, y1 + (y2 - y1) * b, Col{ 168, 148, 112, 255 }, 3.0f);
+        }
+    }
+    // Uovo.
+    for (int dy = -30; dy <= 30; dy++)
+    {
+        const float t = dy / 30.0f;
+        const float w = 23.0f * std::sqrt(1 - t * t) * (1.0f + 0.12f * t);
+        line(r, boardX(.5f) - w, boardY(.5f) + dy, boardX(.5f) + w, boardY(.5f) + dy,
+             Col{ 232, 178, 52, 255 }, 1.0f);
+    }
+    for (int i = 0; i < 4; i++)
+    {
+        const match_puzzle::Slot& k = match_puzzle::SLOT[_puzzle.at[i]];
+        float x1 = boardX(k.x1), y1 = boardY(k.y1), x2 = boardX(k.x2), y2 = boardY(k.y2);
+        if (i == _dragMatch)
+        {
+            const float dx = (x2 - x1) / 2, dy = (y2 - y1) / 2;
+            x1 = _mouseX - dx; y1 = _mouseY - dy; x2 = _mouseX + dx; y2 = _mouseY + dy;
+        }
+        const float ux = (x2 - x1) / BOARD_L, uy = (y2 - y1) / BOARD_L;
+        line(r, x1 + ux * 6, y1 + uy * 6, x2 - ux * 6, y2 - uy * 6, Col{ 214, 162, 92, 255 }, 12.0f);
+        roundedRect(r, x2 - ux * 12 - 9, y2 - uy * 12 - 9, 18, 18, 9, Col{ 190, 52, 40, 255 });
+    }
     if (_puzzle.solved())
-    {
-        interiorSprite(r, 17, 762, 330, 184, 184);
-        textCenter(r, 854, 596, "CHIAVE OTTENUTA", DGREEN, 2.4f);
-    }
+        textCenter(r, 854, 630, "Corretto! La chiave del cancello e' tua.", ink, 2.0f);
+    else if (_puzzleResult != 0)
+        textCenter(r, 854, 630, _puzzleResult > 0 ? "Corretto!" : "Non e' cosi'...", ink, 3.0f);
     else
-    {
-        ensureFreeMatches();
-        interiorSprite(r, 5, 560, 606, 588, 58);
-        int hoverMatch = _dragMatch;
-        if (hoverMatch < 0)
-        {
-            float best = 78.0f;
-            for (int i = 0; i < int(_freeMatches.size()); i++)
-            {
-                const FreeMatch& f = _freeMatches[i];
-                const MatchSeg seg = {
-                    f.cx - std::cos(f.angle) * f.len / 2,
-                    f.cy - std::sin(f.angle) * f.len / 2,
-                    f.cx + std::cos(f.angle) * f.len / 2,
-                    f.cy + std::sin(f.angle) * f.len / 2 };
-                const float d = distToSeg(_mouseX, _mouseY, seg);
-                if (d < best) { best = d; hoverMatch = i; }
-            }
-        }
-        // Slot appositi sempre visibili: tratteggiati vuoti,
-        // verde quello vicino al fiammifero trascinato.
-        std::vector<MatchSeg> baseMatches, slotSegs;
-        figureMatches(_puzzle.phase, baseMatches, slotSegs);
-        for (const MatchSeg& slot : slotSegs)
-        {
-            const float slotCx = (slot.x1 + slot.x2) / 2.0f;
-            const float slotCy = (slot.y1 + slot.y2) / 2.0f;
-            bool occupied = false;
-            for (int i = 0; i < int(_freeMatches.size()); i++)
-                if (i != _dragMatch &&
-                    std::hypot(_freeMatches[i].cx - slotCx,
-                               _freeMatches[i].cy - slotCy) < 45.0f)
-                    occupied = true;
-            if (occupied)
-                continue;
-            bool nearDrag = false;
-            if (_dragMatch >= 0 &&
-                _dragMatch < int(_freeMatches.size()))
-            {
-                const FreeMatch& f = _freeMatches[_dragMatch];
-                nearDrag = std::hypot(f.cx - (slot.x1 + slot.x2) / 2,
-                                      f.cy - (slot.y1 + slot.y2) / 2) < 72.0f;
-            }
-            drawMatch(r, slot, true, false, nearDrag);
-        }
-        for (int i = 0; i < int(_freeMatches.size()); i++)
-        {
-            const FreeMatch& f = _freeMatches[i];
-            const MatchSeg seg = {
-                f.cx - std::cos(f.angle) * f.len / 2,
-                f.cy - std::sin(f.angle) * f.len / 2,
-                f.cx + std::cos(f.angle) * f.len / 2,
-                f.cy + std::sin(f.angle) * f.len / 2 };
-            drawMatch(r, seg, false, i == _dragMatch,
-                      i == hoverMatch);
-        }
-        bool hoverHint = false;
-        for (int i = 0; i < 3; i++)
-            hoverHint = hoverHint ||
-                inside(_mouseX, _mouseY, HINT_X[i], HINT_Y,
-                       HINT_W, HINT_H);
-        setPuzzleCursor(hoverMatch >= 0 || hoverAnswer || hoverReset ||
-                        hoverExit || hoverHint);
-        textCenter(r, 854, 646,
-                   _dragMatch >= 0 ? "ROTELLA / R" : "",
-                   DBROWN, 1.35f);
-    }
-
-    if (_puzzleMsgTime > 0.0f && _puzzleResult == 0)
-    {
-        roundedRect(r, 590, 150, 528, 46, 12, Col{ 248, 232, 196, 245 });
-        rectOutline(r, 590, 150, 528, 46, DBROWN, 3);
-        textCenter(r, 854, 164, _puzzleMsg,
-                   Col{ 138, 44, 38, 255 }, 1.7f);
-    }
-
-    // Schermata soluzione: prima/dopo affiancati, fiammiferi
-    // cambiati evidenziati, spiegazione e punti. Struttura
-    // nostra, niente termini o asset di altri giochi.
-    if (_puzzleResult != 0)
-    {
-        draw::rect(r, 0, 0, 1280, 720, Col{ 30, 40, 36, 150 });
-        roundedRect(r, 150, 92, 980, 536, 20,
-                    Col{ 248, 232, 196, 255 });
-        rectOutline(r, 150, 92, 980, 536, DBROWN, 5);
-        rectOutline(r, 162, 104, 956, 512, BRASS, 3);
-        if (_puzzleResult > 0)
-        {
-            textCenter(r, 640, 122, "Corretto!", DGREEN, 4.0f);
-            textCenter(r, 390, 190, "PRIMA", DBROWN, 2.2f);
-            textCenter(r, 760, 190, "DOPO", DGREEN, 2.2f);
-            // Miniature prima/dopo: stessa figura, scala 0.42.
-            std::vector<MatchSeg> before, slots;
-            figureMatches(_puzzle.phase, before, slots);
-            std::vector<MatchSeg> after;
-            {
-                const int digits[3] = { 0, 2, 2 };
-                const float cellX[3] = { 540.0f, 790.0f, 1040.0f };
-                for (int cell = 0; cell < 3; cell++)
-                {
-                    if (cell == 1)
-                    {
-                        after.push_back({ 672, 373, 752, 373 });
-                        after.push_back({ 712, 333, 712, 413 });
-                    }
-                    if (cell == 2)
-                    {
-                        after.push_back({ 922, 348, 1002, 348 });
-                        after.push_back({ 922, 398, 1002, 398 });
-                    }
-                    for (int seg = 0; seg < 7; seg++)
-                        if (digitHas(digits[cell], seg))
-                            after.push_back(digitSeg(cellX[cell], 285.0f, seg));
-                }
-            }
-            auto mini = [&](const std::vector<MatchSeg>& segs,
-                            float ox, bool highlightChanged) {
-                for (const MatchSeg& m : segs)
-                {
-                    MatchSeg q = {
-                        ox + (m.x1 - 540.0f) * 0.38f,
-                        238.0f + (m.y1 - 285.0f) * 0.38f,
-                        ox + (m.x2 - 540.0f) * 0.38f,
-                        238.0f + (m.y2 - 285.0f) * 0.38f };
-                    bool changed = false;
-                    if (highlightChanged)
-                    {
-                        changed = true;
-                        for (const MatchSeg& b : before)
-                            if (std::hypot(m.x1 - b.x1, m.y1 - b.y1) < 2 &&
-                                std::hypot(m.x2 - b.x2, m.y2 - b.y2) < 2)
-                                changed = false;
-                    }
-                    drawMatch(r, q, false, false, changed);
-                }
-            };
-            mini(before, 250.0f, false);
-            // Freccia tra prima e dopo.
-            draw::line(r, 540, 292, 596, 292, PETROL, 7);
-            triangle(r, 596, 276, 596, 308, 626, 292, PETROL);
-            mini(after, 640.0f, true);
-            const char* explain[1][3] = {
-                { "Il centro del sei va in alto a destra:",
-                  "nel pollaio restano zero uova,",
-                  "due sono in casa: 0 + 2 = 2." },
-            };
-            float ey = 430.0f;
-            for (int i = 0; i < 3; i++)
-            {
-                textCenter(r, 640, ey, explain[0][i],
-                           DBROWN, 2.0f);
-                ey += 34.0f;
-            }
-            textCenter(r, 640, 552,
-                       "PUNTI: " + std::to_string(_punti), PETROL, 2.6f);
-        }
-        else
-        {
-            textCenter(r, 640, 250, "Non e' cosi'...",
-                       Col{ 138, 44, 38, 255 }, 4.0f);
-            textCenter(r, 640, 340,
-                       "Punti: " + std::to_string(_punti) +
-                           ". Riprova, con calma.",
-                       DBROWN, 2.2f);
-        }
-    }
+        textCenter(r, 854, 640, "Trascina un fiammifero su una linea tratteggiata", ink, 1.5f);
 }
 
 void PlatformLevelScene::event(SDL_Event& evt)
 {
     Scene::event(evt);
+
+    if (_puzzleOpen && (evt.type == SDL_MOUSEMOTION || evt.type == SDL_MOUSEBUTTONDOWN ||
+                        evt.type == SDL_MOUSEBUTTONUP || evt.type == SDL_MOUSEWHEEL))
+    {
+        if (evt.type == SDL_MOUSEWHEEL) return;
+        const bool motion = evt.type == SDL_MOUSEMOTION;
+        draw::mouseLogical(Game::instance()->window()->renderer(),
+                           motion ? evt.motion.x : evt.button.x,
+                           motion ? evt.motion.y : evt.button.y, &_mouseX, &_mouseY);
+        if (!motion && evt.button.button == SDL_BUTTON_LEFT)
+        {
+            if (evt.type == SDL_MOUSEBUTTONDOWN) puzzleMouseDown(_mouseX, _mouseY, 1);
+            else puzzleMouseUp(_mouseX, _mouseY);
+        }
+        return;
+    }
 
     // Mouse del grande enigma: coordinate logiche 1280x720.
     if (evt.type == SDL_MOUSEMOTION)
@@ -1933,21 +1502,6 @@ void PlatformLevelScene::event(SDL_Event& evt)
         draw::mouseLogical(Game::instance()->window()->renderer(),
                                   evt.motion.x, evt.motion.y,
                                   &_mouseX, &_mouseY);
-        if (_puzzleOpen && _mouseDownOnMatch &&
-            std::hypot(_mouseX - _mouseDownX,
-                       _mouseY - _mouseDownY) >= 10.0f)
-        {
-            _dragMoved = true;
-            if (_dragMatch >= 0 &&
-                _dragMatch < int(_freeMatches.size()))
-            {
-                _freeMatches[_dragMatch].cx =
-                    std::clamp(_mouseX + _dragOffX, RIGHT_X + 40,
-                               RIGHT_X + RIGHT_W - 40);
-                _freeMatches[_dragMatch].cy =
-                    std::clamp(_mouseY + _dragOffY, 150.0f, 620.0f);
-            }
-        }
         return;
     }
     if (evt.type == SDL_MOUSEBUTTONDOWN &&
@@ -1969,8 +1523,6 @@ void PlatformLevelScene::event(SDL_Event& evt)
             else if (mx >= 660 && mx <= 900 && my >= 470 && my <= 534)
                 toast("LIVELLO 2 BLOCCATO NELLA DEMO");
         }
-        else if (_puzzleOpen)
-            puzzleMouseDown(mx, my, evt.button.clicks);
         else if (_dialogueOpen)
             _dialogueOpen = false;
         else if (_transitionT > 0.0f)
@@ -1999,35 +1551,6 @@ void PlatformLevelScene::event(SDL_Event& evt)
         }
         return;
     }
-    if (evt.type == SDL_MOUSEBUTTONUP &&
-        evt.button.button == SDL_BUTTON_LEFT && _puzzleOpen)
-    {
-        float mx, my;
-        draw::mouseLogical(Game::instance()->window()->renderer(),
-                                  evt.button.x, evt.button.y, &mx, &my);
-        _mouseX = mx;
-        _mouseY = my;
-        puzzleMouseUp(mx, my);
-        return;
-    }
-
-    if (evt.type == SDL_MOUSEBUTTONDOWN &&
-        evt.button.button == SDL_BUTTON_RIGHT && _puzzleOpen)
-    {
-        cancelHeldMatch(true);
-        _puzzleMsg = "FIAMMIFERO RIMESSO A POSTO";
-        _puzzleMsgTime = 2.0f;
-        return;
-    }
-
-    if (evt.type == SDL_MOUSEWHEEL && _puzzleOpen &&
-        _dragMatch >= 0 && _dragMatch < int(_freeMatches.size()))
-    {
-        _freeMatches[_dragMatch].angle +=
-            (evt.wheel.y > 0 ? 0.2618f : -0.2618f);
-        return;
-    }
-    // Rotella: zoom solo in camera manuale, come nel suo GameScene.
     if (evt.type == SDL_MOUSEWHEEL && _cameraManual && !_puzzleOpen)
     {
         if (evt.wheel.y > 0)
@@ -2067,16 +1590,16 @@ void PlatformLevelScene::event(SDL_Event& evt)
         {
             if (std::fabs(_houseX - HOUSE_DOOR_SCREEN_X) < 62.0f)
                 exitHouse();
-            else if (std::fabs(_houseX - HOUSE_TABLE_X) < 62.0f)
+            else if (std::fabs(_houseX - HOUSE_TABLE_X) < 110.0f)
             {
-                _foundHouseNote = true;
-                _paperOpen = true; // si vede il foglio, non una spiegazione
+                if (_animal) { _matchFound[3] = true; toast("PRESO COL BECCO"); }
+                else toast("E' SOTTO IL TAVOLO: CI PASSA SOLO UN POLLO");
             }
             else if (std::fabs(_houseX - HOUSE_WINDOW_X) < 62.0f)
                 openDialogue("FINESTRA",
                              "Dal vetro si vede il mulino e il cancello.",
                              "Le impronte piccole vanno proprio da quella parte.");
-            else if (std::fabs(_houseX - HOUSE_FIRE_X) < 62.0f)
+            else if (std::fabs(_houseX - HOUSE_FIRE_X) < 90.0f)
                 openDialogue("CAMINO",
                              "Il fuoco e' acceso da poco. La cenere e' calda.",
                              "Chi e' passato di qui non e' lontano.");
@@ -2106,12 +1629,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
             examineHotspot(nearestHotspot());
         break;
     case SDLK_r:
-        if (_puzzleOpen && _dragMatch >= 0 &&
-            _dragMatch < int(_freeMatches.size()))
-        {
-            _freeMatches[_dragMatch].angle += 0.2618f;
-            break;
-        }
+
         // R qui e' respawn, non toggleRects come nel vecchio
         // GameScene: i rettangoli/collider stanno su C.
         if (_insideHouse)
@@ -2177,7 +1695,7 @@ void PlatformLevelScene::update(float dt)
         }
     }
     if (_gateUnlocked)
-        _gateOpenT = std::min(1.0f, _gateOpenT + dt * 0.45f);
+        _gateOpenT = std::min(1.0f, _gateOpenT + dt * 0.9f);
     // Enigma o dialogo aperti: mondo fermo, si ragiona.
     if (_puzzleOpen || _dialogueOpen || _paperOpen || _transitionT > 0.0f)
         return;
@@ -2317,7 +1835,14 @@ void PlatformLevelScene::update(float dt)
         toast("CHECKPOINT");
         LOG_INFO(false, "Checkpoint casa attivato x=", pos.x);
     }
-    if (!_eggCollected &&
+    if (pos.x > 23.0f && pos.x < 24.5f && pos.y - formSpec(_animal).halfH < 1.85f)
+    {
+        b2Body_SetTransform(_player, { 22.3f, 2.5f + formSpec(_animal).halfH }, b2Body_GetRotation(_player));
+        b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
+        toast("SPLASH! SALTA PER ATTRAVERSARE");
+        return;
+    }
+    if (_gateUnlocked && !_eggCollected &&
         std::fabs(pos.x - level_clean::EGG_X) < 0.55f &&
         std::fabs((pos.y - formSpec(_animal).halfH) -
                   (level_clean::EGG_Y - 0.25f)) < 0.85f)
@@ -2405,26 +1930,28 @@ void PlatformLevelScene::render()
              bx, by, size, size, toLeft);
     }
 
-    // Parallasse: montagne lente, colline, casette/recinti e
-    // alberi lontani, tutti sprite e senza collisioni.
-    for (int i = 0; i < 6; i++)
+    // Parallasse: montagne, colline, alberi lontani.
+    auto layer = [&](const char* name, float speed, float y, float w, float h) {
+        float x = -std::fmod(_camX * speed, w);
+        if (x > 0) x -= w;
+        for (; x < 1280.0f; x += w - 1) art(r, name, 0, 1, x, y, w, h);
+    };
+    // Piu' un piano e' lontano, meno segue la telecamera,
+    // in orizzontale e in verticale. Uccelli dietro a tutto.
+    constexpr float REST = 486.0f; // terreno a schermo a camera ferma
+    auto base = [&](float f) { return REST + (SY(2.5f) - REST) * f; };
+    layer("mountains", 4.0f, base(0.15f) - 414, 1024, 400);
+    layer("hills", 12.0f, base(0.35f) - 315, 1024, 400);
+    draw::rect(r, 0, base(0.35f) + 80, 1280, 720, Col{ 102, 160, 100, 255 });
+    const float shift = _camX * 22.0f;
+    const int first = int(std::floor(shift / 190.0f));
+    for (int i = first - 1; i < first + 9; i++)
     {
-        float x = std::fmod(i * 340.0f - _camX * 18.0f, 1700.0f);
-        if (x < -340) x += 1700;
-        bgSprite(r, 0, x - 120, 150, 360, 360);
+        const float x = i * 190.0f - shift + hash01(i + 40) * 80.0f;
+        art(r, "tree_far", 0, 1, x, base(0.6f) - 58, 48, 64);
     }
-    for (int i = 0; i < 6; i++)
-    {
-        float x = std::fmod(i * 340.0f - _camX * 38.0f, 1700.0f);
-        if (x < -340) x += 1700;
-        bgSprite(r, 1, x - 140, 300, 360, 360);
-    }
-    for (int i = 0; i < 7; i++)
-    {
-        float x = std::fmod(i * 270.0f - _camX * 68.0f, 1600.0f);
-        if (x < -270) x += 1600;
-        bgSprite(r, i % 2 ? 3 : 2, x - 100, 410, 240, 240);
-    }
+    for (float x : { 4.6f, 13.6f, 29.9f })
+        art(r, "tree", 0, 1, std::floor(SX(x)) - 72, std::floor(SY(2.5f)) - 188, 144, 192);
     // Griglia mondo: una linea ogni metro, assi piu' forti,
     // coordinate ogni 5 metri.
     if (_gridVisible)
@@ -2486,43 +2013,33 @@ void PlatformLevelScene::render()
             }
         }
     };
-    drawLayer(level_clean::BACKGROUND, true);
-    drawLayer(level_clean::TERRAIN, false);
-    drawLayer(level_clean::SCENE, false);
-    drawLayer(level_clean::DECOR, false);
-    drawLayer(level_clean::FRONT, false);
+    // Solo il terreno: casa e oggetti sono sprite di assets/art.
+    for (int row = 12; row < level_clean::HEIGHT; row++)
+        for (int col = firstCol; col <= lastCol; col++)
+        {
+            const int id = level_clean::TERRAIN[row * level_clean::WIDTH + col];
+            if (id >= 0)
+                tile(r, id, std::floor(SX(col * TILE)),
+                     std::floor(SY((level_clean::HEIGHT - row) * TILE)), ts + 1);
+        }
     // Sottosuolo: stessa terra del livello, varianti sempre
     // piu' scure scendendo e qualche fossile ogni tanto.
     {
         const float top = SY(0.0f);
-        const float cell = 64.0f * _zoom;
-        for (float y = top; y < 720.0f; y += cell)
-            for (float x = -cell; x < 1280.0f; x += cell)
-            {
-                const int col = int((x + _camX * scale) / cell);
-                const int row = int((y - top) / cell);
-                const int depth = std::min(6, row);
-                const int id = (std::abs(col * 17 + row * 29) % 23 == 0)
-                    ? 7 : std::min(6, depth + (std::abs(col + row) % 2));
-                blit(r, cachedSprite("underground_" + std::to_string(id)),
-                     x, y, cell, cell);
-            }
+        const float left = SX(0.0f) - std::ceil(SX(0.0f) / ts) * ts;
+        for (float y = top; y < 720.0f; y += ts)
+        {
+            for (float x = left; x < 1280.0f; x += ts)
+                tile(r, 1, x, y, ts + 1);
+            draw::rect(r, 0, y, 1280, ts + 1,
+                       Col{ 30, 16, 8, Uint8(std::min(150.0f, (y - top) * 0.5f)) });
+        }
     }
     renderPuzzleWorld(r, scale);
 
-    // Cartello spawn, checkpoint e uovo finale.
-    blit(r, cachedSprite("prop_8"), SX(2.0f), SY(2.5f), ts, ts);
-    blit(r, cachedSprite("prop_8"),
-         SX(level_clean::CHECKPOINT_X - 0.25f),
-         SY(level_clean::CHECKPOINT_FEET_Y + 0.5f), ts, ts);
-    // Bandierina checkpoint sprite: niente barra verde lime;
-    // la superficie debug si vede solo col tasto C.
-    objectSprite(r, 0, SX(level_clean::CHECKPOINT_X) - 8.0f * _zoom,
-                 SY(level_clean::CHECKPOINT_FEET_Y) - 52.0f * _zoom,
-                 52.0f * _zoom, 52.0f * _zoom);
     if (!_eggCollected)
-        tile(r, 21, SX(level_clean::EGG_X - 0.25f),
-             SY(level_clean::EGG_Y + 0.25f), ts);
+        art(r, "egg", 0, 1, SX(level_clean::EGG_X) - 11 * _zoom,
+            SY(level_clean::EGG_Y) - 16 * _zoom + std::sin(_time * 3) * 4, 22 * _zoom, 29 * _zoom);
 
     // Coccode sopra il terreno, sotto i collider debug.
     const b2Vec2 pos = b2Body_GetPosition(_player);
@@ -2546,6 +2063,18 @@ void PlatformLevelScene::render()
         shadowSprite(r, px, feetY + 2.0f * _zoom,
                      (_animal ? 22.0f : 28.0f) * _zoom);
     coccode_actor::drawCoccode(r, px, feetY, SPRITE_H * _zoom, actor);
+    {
+        const float gx = (28.7f - _camX) * scale + 640.0f;
+        const float gy = 360.0f - (2.5f - _camY) * scale;
+        const float open = std::clamp((_gateOpenT - 0.25f) / 0.75f, 0.0f, 1.0f);
+        const SDL_Rect clip{ 0, 0, 1280, int(std::floor(gy)) };
+        SDL_RenderSetClipRect(r, &clip);
+        pix(r, "cancello", gx, gy + open * open * (3 - 2 * open) * 74);
+        SDL_RenderSetClipRect(r, nullptr);
+        draw::rect(r, gx - 19, gy - 3, 38, 6, Col{ 104, 98, 108, 255 });
+        if (_gateOpenT < 0.5f)
+            pix(r, "lucchetto", gx, gy - 24 + _gateOpenT * _gateOpenT * 90);
+    }
     _particles.render(r, _camX * PPM - 640.0f, -_camY * PPM - 360.0f);
 
     // Collider veri, gialli spessi come il suo DrawOBB.

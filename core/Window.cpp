@@ -19,7 +19,7 @@ Window::Window(const std::string& title, int width, int height)
 
 void Window::init()
 {
-	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
+	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
 	preWindowCreation();
 	initWindow();
 	initRenderer();

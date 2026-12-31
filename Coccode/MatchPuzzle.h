@@ -1,62 +1,49 @@
 #pragma once
 #include <cmath>
-#include <vector>
 
-// Un solo grande enigma per livello, matematico e logico.
-// Livello 1: la serratura del mulino mostra 6 + 2 = 2.
-// Gli indizi dicono: sei uova contate la sera, due al sicuro
-// in casa, nessuna rimasta nel pollaio. Spostando un solo
-// fiammifero il conto diventa vero: 0 + 2 = 2. La serratura
-// lascia cadere la chiave del cancello.
+// Enigma 001, "L'uovo nella coppa": spostando 2 fiammiferi la coppa si
+// capovolge e l'uovo resta fuori. Unita' = lunghezza di un fiammifero,
+// y verso l'alto, uovo in (0.5, 0.5).
 namespace match_puzzle
 {
+struct Slot { float x1, y1, x2, y2; };
+inline constexpr int SLOTS = 13;
+// 0-2 orizzontali, 3-7 verticali sopra la linea, 8-12 sotto.
+inline constexpr Slot SLOT[SLOTS] = {
+    {-.5f,0,.5f,0}, {0,0,1,0}, {.5f,0,1.5f,0},
+    {-.5f,0,-.5f,1}, {0,0,0,1}, {.5f,0,.5f,1}, {1,0,1,1}, {1.5f,0,1.5f,1},
+    {-.5f,-1,-.5f,0}, {0,-1,0,0}, {.5f,-1,.5f,0}, {1,-1,1,0}, {1.5f,-1,1.5f,0},
+};
+inline constexpr int START[4] = { 1, 4, 6, 10 };
+
 struct Puzzle
 {
-    static constexpr int SOLUTION_MATCH[1] = { 6 };
-    static constexpr int SOLUTION_SLOT[1] = { 1 };
+    int phase = 0; // 0 da risolvere, 1 risolto
+    int at[4] = { START[0], START[1], START[2], START[3] };
 
-    // Tutti i fiammiferi sono spostabili liberamente: si
-    // possono anche disordinare e ruotare. Rispondi controlla
-    // la disposizione finale, non una singola mossa.
-    static bool movableMatch(int, int) { return true; }
-
-    int phase = 0;       // 0 da risolvere, 1 risolto
-    int movedMatch = -1; // fiammifero spostato, -1 nessuno
-    int movedSlot = -1;  // posizione fantasma scelta
-
-    void resetPhase()
+    bool used(int slot) const
     {
-        movedMatch = -1;
-        movedSlot = -1;
+        for (int a : at) if (a == slot) return true;
+        return false;
     }
-
-    bool phaseSolved() const
+    void reset() { for (int i = 0; i < 4; i++) at[i] = START[i]; }
+    // Due soluzioni speculari (scorrimento a destra o a sinistra).
+    bool correct() const
     {
-        return phase < 1 && movedMatch == SOLUTION_MATCH[phase] &&
-               movedSlot == SOLUTION_SLOT[phase];
+        return (used(2) && used(6) && used(10) && used(12)) ||
+               (used(0) && used(4) && used(8) && used(10));
     }
-
     bool solved() const { return phase >= 1; }
     bool advanceFree()
     {
         if (phase >= 1) return false;
-        phase++; resetPhase(); return true;
-    }
-
-    // Avanza solo con la risposta giusta, da Rispondi.
-    bool advance()
-    {
-        if (phase < 1 && phaseSolved())
-        {
-            phase++;
-            resetPhase();
-            return true;
-        }
-        return false;
+        phase = 1;
+        return true;
     }
 };
 }
 
+#include <vector>
 
 // Geometria del mouse, separata dalla scena cosi' si puo'
 // provare con coordinate finte: hitbox larghe, scelta del

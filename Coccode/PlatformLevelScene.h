@@ -92,18 +92,16 @@ private:
     // esplorano hotspot, dialoghi e piume indizio.
     match_puzzle::Puzzle _puzzle;
     bool _puzzleOpen = false;
+    bool _matchFound[4] = {};
     float _gateOpenT = 0.0f;   // 0 chiuso, 1 aperto del tutto
     float _mouseX = 0.0f, _mouseY = 0.0f;
     int _dragMatch = -1;       // fiammifero preso: trascinato o a click
     float _dragOffX = 0.0f, _dragOffY = 0.0f;
     float _mouseDownX = 0.0f, _mouseDownY = 0.0f;
-    bool _mouseDownOnMatch = false;
     bool _dragMoved = false;
     std::string _puzzleMsg;
     float _puzzleMsgTime = 0.0f;
     // Fiammiferi liberi: centro, angolo, lunghezza per ognuno.
-    struct FreeMatch { float cx, cy, angle, len; };
-    std::vector<FreeMatch> _freeMatches;
     int _freePhase = -1;
     bool _foundHouseNote = false;
     bool _paperOpen = false; // primo piano foglio ispezionato
@@ -169,11 +167,7 @@ private:
     void closePuzzle();
     void puzzleMouseDown(float mx, float my, int clicks = 1);
     void puzzleMouseUp(float mx, float my);
-    bool placeHeldMatch(float mx, float my);
-    void ensureFreeMatches(bool force = false);
-    bool freeArrangementSolved() const;
     int cluesFound() const;
-    void cancelHeldMatch(bool returnToStart = false);
     void checkPuzzleAdvance();
     void answerPuzzle();
     int nearestHotspot() const;
