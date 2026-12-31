@@ -1502,6 +1502,13 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
 {
     auto SX = [&](float wx) { return (wx - _camX) * scale + 640.0f; };
     auto SY = [&](float wy) { return 360.0f - (wy - _camY) * scale; };
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
 
     // Oggetti, abitanti e ambiente del livello provengono dal catalogo JSON.
     const b2Vec2 at = b2Body_GetPosition(_player);
