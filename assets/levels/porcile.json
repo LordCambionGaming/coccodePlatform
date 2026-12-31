@@ -2001,6 +2001,111 @@
       "label": "ESCI",
       "offsetY": 22,
       "behavior": "exit"
+    },
+    {
+      "id": "puzzle_notebook",
+      "type": "ui-panel",
+      "scope": "puzzle_ui",
+      "asset": "pannello",
+      "x": 20,
+      "y": 60,
+      "width": 264,
+      "height": 420,
+      "label": "TACCUINO",
+      "offsetX": 20,
+      "offsetY": 20,
+      "spacing": 68,
+      "range": 22
+    },
+    {
+      "id": "hint_1_line_1",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 1000,
+      "y": 240,
+      "label": "PRIMA I SOLI MAIALI:",
+      "requiredHints": 1
+    },
+    {
+      "id": "hint_1_line_2",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 1000,
+      "y": 264,
+      "label": "3 TAGLI, 7 ZONE",
+      "requiredHints": 1
+    },
+    {
+      "id": "hint_2_line_1",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 1000,
+      "y": 310,
+      "label": "I TAGLI FORMANO UN",
+      "requiredHints": 2
+    },
+    {
+      "id": "hint_2_line_2",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 1000,
+      "y": 334,
+      "label": "TRIANGOLO AL CENTRO",
+      "requiredHints": 2
+    },
+    {
+      "id": "hint_3_line_1",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 1000,
+      "y": 380,
+      "label": "QUEL TRIANGOLO DEVE",
+      "requiredHints": 3
+    },
+    {
+      "id": "hint_3_line_2",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 1000,
+      "y": 404,
+      "label": "AVERE IL SUO MAIALE",
+      "requiredHints": 3
+    },
+    {
+      "id": "fence_instruction_1",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 20,
+      "y": 510,
+      "label": "PALETTO, PALETTO:",
+      "requiredHints": 0
+    },
+    {
+      "id": "fence_instruction_2",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 20,
+      "y": 534,
+      "label": "STACCIONATA.",
+      "requiredHints": 0
+    },
+    {
+      "id": "fence_instruction_3",
+      "type": "ui-text",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 20,
+      "y": 558,
+      "label": "CLICK SOPRA: TOGLI",
+      "requiredHints": 0
     }
   ],
   "terrainStyle": {
