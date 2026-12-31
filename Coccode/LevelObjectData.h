@@ -17,8 +17,8 @@ struct LevelObjectData
     std::string behavior;
     std::string condition;
     std::string label;
-    std::string dialogueTitle, dialogueLine1, dialogueLine2;
-    std::string dialogueAltLine1, dialogueAltLine2;
+    std::string dialogueTitle, dialogueLine1, dialogueLine2, dialogueLine3;
+    std::string dialogueAltLine1, dialogueAltLine2, dialogueAltLine3;
     std::string dialogueFoundLine1, dialogueFoundLine2;
     std::string dialogueKeyLine2, dialogueOpenLine1, dialogueOpenLine2;
     std::string clueLine1, clueLine2;
@@ -52,6 +52,7 @@ struct LevelObjectData
     int direction = 1;
     int requiredHints = 0;
     int stateIndex = -1;
+    int frameSize = 0;
     int repeatX = 1;
     bool visible = true;
     bool flipX = false;
