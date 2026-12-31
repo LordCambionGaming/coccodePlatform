@@ -906,6 +906,56 @@
       "y": 300,
       "width": 1150,
       "height": 365
+    },
+    {
+      "id": "hub_dog",
+      "type": "npc",
+      "scope": "world",
+      "asset": "dog",
+      "selectedAsset": "cane_dorme",
+      "x": 1060,
+      "y": 560,
+      "targetX": 980,
+      "targetY": 540,
+      "offsetX": 600,
+      "offsetY": 480,
+      "range": 240,
+      "rangeY": 110,
+      "height": 96,
+      "shadowSize": 30,
+      "opacity": 0.84
+    },
+    {
+      "id": "hub_cat",
+      "type": "npc",
+      "scope": "world",
+      "asset": "cat",
+      "x": 430,
+      "y": 580,
+      "range": 55,
+      "rangeY": 12,
+      "speed": 0.35,
+      "speedY": 0.28,
+      "height": 84,
+      "shadowSize": 26,
+      "opacity": 0.84
+    },
+    {
+      "id": "hub_duck",
+      "type": "npc",
+      "scope": "world",
+      "asset": "duck",
+      "x": 660,
+      "y": 430,
+      "range": 45,
+      "rangeY": 18,
+      "speed": 0.5,
+      "speedY": 0.4,
+      "phase": 2,
+      "direction": -1,
+      "height": 62,
+      "shadowSize": 20,
+      "opacity": 0.875
     }
   ]
 }
