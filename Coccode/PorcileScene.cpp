@@ -502,6 +502,15 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
                       object.y, drawWidth, object.height);
             }
         }
+        else if (object.type == "platform")
+        {
+            for (float offset = 0.0f; offset < object.width; offset += T)
+            {
+                const float drawWidth = std::min(T, object.width - offset);
+                image(r, "art/" + object.asset, worldX - cam + offset,
+                      object.y, drawWidth, object.height);
+            }
+        }
 
     };
     for (const LevelObjectData* object : orderedObjects)
