@@ -527,7 +527,7 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
             const int frame = (static_cast<int>(object.phase) % directionCount) * framesPerDirection +
                 static_cast<int>(_time * (object.frameRate > 0.0f ? object.frameRate : 7.0f) +
                                  object.phase) % framesPerDirection;
-            Sprite* bird = coccode_actor::sprite("bird_" + std::to_string(frame));
+            Sprite* bird = coccode_actor::sprite(object.asset + "_" + std::to_string(frame));
             if (bird)
                 bird->render(r, RectF(x, y, object.width, object.height),
                     [](const Vec2Df& p) { return p; }, Point(1, 1), 0.0f, SDL_FLIP_NONE);
