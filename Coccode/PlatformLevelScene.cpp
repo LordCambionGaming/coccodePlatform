@@ -2123,52 +2123,80 @@ void PlatformLevelScene::render()
     auto SX = [&](float wx) { return (wx - _camX) * scale + 640.0f; };
     auto SY = [&](float wy) { return 360.0f - (wy - _camY) * scale; };
 
-    // Cielo semplice e uccellini a V, come nella demo HTML.
-    vGradient(r, 0, 0, 1280, 720, SKY, { 255, 224, 178, 255 });
-    for (int i = 0; i < 6; i++)
+    // Ambiente e sfondi sono istanze configurabili nel JSON.
+    constexpr float REST = 486.0f;
+    auto base = [&](float factor) {
+        return REST + (SY(2.5f) - REST) * factor;
+    };
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+
+    for (const auto& object : _levelData.objects)
     {
-        const float speed = 14.0f + hash01(i * 11) * 14.0f;
-        const bool toLeft = i % 3 == 2;
-        constexpr float SPAN = 1560.0f;
-        float bx = std::fmod(i * 317.0f +
-                             (toLeft ? -_time * speed : _time * speed) -
-                             _camX * 5.0f, SPAN);
-        if (bx < 0.0f)
-            bx += SPAN;
-        bx -= 140.0f;
-        const float by = 64.0f + hash01(i * 17 + 3) * 170.0f +
-                         std::sin(_time * 1.4f + i * 2.0f) * 5.0f;
-        const float size = 34.0f + hash01(i * 5) * 14.0f;
-        const int step = int(_time * 7.0f + i * 1.37f) % 4;
-        const int frame = step == 3 ? 1 : step;
-        blit(r, cachedSprite("bird_" + std::to_string((i % 2) * 3 + frame)),
-             bx, by, size, size, toLeft);
+        if (object.scope != "world" || !object.visible) continue;
+        if (object.type == "gradient")
+        {
+            vGradient(r, object.x, object.y, object.width, object.height,
+                      colorFromHex(object.color), colorFromHex(object.color2));
+        }
+        else if (object.type == "bird")
+        {
+            const bool toLeft = object.direction < 0;
+            constexpr float SPAN = 1560.0f;
+            float bx = std::fmod(object.x +
+                (toLeft ? -_time * object.speed : _time * object.speed) -
+                _camX * object.parallax, SPAN);
+            if (bx < 0.0f) bx += SPAN;
+            bx -= 140.0f;
+            const float by = object.y + std::sin(_time * 1.4f + object.phase) * 5.0f;
+            const int step = static_cast<int>(_time * 7.0f + object.phase) % 4;
+            const int frame = step == 3 ? 1 : step;
+            blit(r, cachedSprite("bird_" +
+                 std::to_string((static_cast<int>(object.phase / 1.37f) % 2) * 3 + frame)),
+                 bx, by, object.width, object.height, toLeft);
+        }
+        else if (object.type == "parallax-layer")
+        {
+            const float y = object.behavior == "camera-base"
+                ? base(object.range) + object.y : object.y;
+            float x = -std::fmod(_camX * object.parallax, object.width);
+            if (x > 0.0f) x -= object.width;
+            for (; x < 1280.0f; x += object.width - 1.0f)
+                art(r, object.asset.c_str(), 0, 1, x, y, object.width, object.height);
+        }
+        else if (object.type == "parallax-fx")
+        {
+            const float shift = _camX * object.parallax;
+            const int first = static_cast<int>(std::floor(shift / object.spacing));
+            const float y = base(object.phase) + object.y;
+            for (int i = first - 1; i < first + object.repeatX - 1; ++i)
+            {
+                const float x = i * object.spacing - shift +
+                    hash01(i + 40) * object.range;
+                art(r, object.asset.c_str(), 0, 1, x, y,
+                    object.width, object.height);
+            }
+        }
+        else if (object.type == "fx")
+        {
+            const float x = SX(object.x) - object.width * 0.5f;
+            const float y = SY(groundY(object.x)) - object.height + 4.0f;
+            art(r, object.asset.c_str(), 0, 1, x, y, object.width, object.height);
+        }
+        else if (object.type == "rect")
+        {
+            const float y = object.behavior == "camera-base"
+                ? base(object.range) + object.y : object.y;
+            draw::rect(r, object.x, y, object.width, object.height,
+                       colorFromHex(object.color));
+        }
     }
 
-    // Parallasse: montagne, colline, alberi lontani.
-    auto layer = [&](const char* name, float speed, float y, float w, float h) {
-        float x = -std::fmod(_camX * speed, w);
-        if (x > 0) x -= w;
-        for (; x < 1280.0f; x += w - 1) art(r, name, 0, 1, x, y, w, h);
-    };
-    // Piu' un piano e' lontano, meno segue la telecamera,
-    // in orizzontale e in verticale. Uccelli dietro a tutto.
-    constexpr float REST = 486.0f; // terreno a schermo a camera ferma
-    auto base = [&](float f) { return REST + (SY(2.5f) - REST) * f; };
-    layer("mountains", 4.0f, base(0.15f) - 414, 1024, 400);
-    layer("hills", 12.0f, base(0.35f) - 315, 1024, 400);
-    draw::rect(r, 0, base(0.35f) + 80, 1280, 720, Col{ 102, 160, 100, 255 });
-    const float shift = _camX * 22.0f;
-    const int first = int(std::floor(shift / 190.0f));
-    draw::rect(r, 0, base(0.6f) + 2, 1280, 720, Col{ 88, 142, 90, 255 });
-    draw::rect(r, 0, base(0.6f) + 2, 1280, 4, Col{ 128, 182, 112, 255 });
-    for (int i = first - 1; i < first + 9; i++)
-    {
-        const float x = i * 190.0f - shift + hash01(i + 40) * 80.0f;
-        art(r, "tree_far", 0, 1, x, base(0.6f) - 58, 48, 64);
-    }
-    for (float x : { 4.0f, 14.0f, 29.9f })
-        art(r, "tree", 0, 1, std::floor(SX(x)) - 72, std::floor(SY(groundY(x))) - 188, 144, 192);
     // Griglia mondo: una linea ogni metro, assi piu' forti,
     // coordinate ogni 5 metri.
     if (_gridVisible)
