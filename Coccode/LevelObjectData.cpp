@@ -162,6 +162,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.parallax = numberField(entry, "parallax", 1.0f, false);
         object.spacing = numberField(entry, "spacing", 0.0f, false);
         object.direction = static_cast<int>(numberField(entry, "direction", 1.0f, false));
+        object.requiredHints = static_cast<int>(numberField(entry, "requiredHints", 0.0f, false));
         object.repeatX = static_cast<int>(numberField(entry, "repeatX", 1.0f, false));
         object.visible = boolField(entry, "visible", true);
         object.flipX = boolField(entry, "flipX", false);
@@ -171,7 +172,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
             object.type == "bridge" || object.type == "bridge-support" || object.type == "gradient" ||
             object.type == "hotspot" || object.type == "pickup" ||
             object.type == "anchor" || object.type == "collision-box" ||
-            object.type == "viewport" || object.type == "light";
+            object.type == "viewport" || object.type == "light" || object.type == "ui-text";
         if (object.id.empty() || object.type.empty() ||
             (object.asset.empty() && !assetOptional))
             throw std::runtime_error("Level JSON: ogni oggetto richiede id, type e asset");
