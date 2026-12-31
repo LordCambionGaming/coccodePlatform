@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <string>
 #include <vector>
 #include "LevelObjectData.h"
@@ -6,12 +7,16 @@
 struct LevelData
 {
     int width = 0;
+    float length = 0.0f;
     int height = 0;
     float tileMeters = 1.0f;
     float spawnX = 0.0f, spawnFeetY = 0.0f;
     float checkpointX = 0.0f, checkpointFeetY = 0.0f;
     std::vector<int> background, decor, scene, front, terrain, collision;
     std::vector<LevelObjectData> objects;
+    std::vector<std::array<float, 2>> ground;
+    std::vector<std::array<float, 3>> platforms;
+    std::vector<std::array<float, 2>> penPosts, penAnimals;
     LevelTerrainStyle terrainStyle;
 
     static LevelData load(const std::string& path);
