@@ -25,7 +25,7 @@ private:
         std::string promptColor;
         bool walking = false;
     };
-    float _px = 300, _py = 460;    // posizione Coccode (pixel logici)
+    float _px = 0, _py = 0;    // posizione Coccode caricata dal JSON
     int _dir = 1;
     float _walk = 0;
     bool _moving = false;
@@ -36,7 +36,7 @@ private:
     bool _collidersVisible = false; // tasto C, come nel livello
     // Cane utile: gironzola, abbaia e segue Coccode vero,
     // ignora la forma pollo. Gatto e anatra si muovono piano.
-    float _dogX = 1060, _dogY = 560, _dogTx = 980, _dogTy = 540;
+    float _dogX = 0, _dogY = 0, _dogTx = 0, _dogTy = 0;
     int _dogDir = -1;
     bool _dogBarking = false;
     bool _dogWalking = false;
@@ -57,13 +57,13 @@ private:
     void hintForest();
     void updateGate(float dt);
     float _dogPause = 1.0f;
-    float _catX = 430, _catY = 580, _duckX = 660, _duckY = 430;
+    float _catX = 0, _catY = 0, _duckX = 0, _duckY = 0;
     int _catDir = 1, _duckDir = -1;
     std::string _dogLine;
-    float _dogIntroX = 600.0f, _dogIntroY = 480.0f;
-    float _dogRangeX = 240.0f, _dogRangeY = 110.0f;
-    float _catCenterX = 430.0f, _catCenterY = 580.0f, _catRangeX = 55.0f, _catRangeY = 12.0f, _catSpeedX = 0.35f, _catSpeedY = 0.28f;
-    float _duckCenterX = 660.0f, _duckCenterY = 430.0f, _duckRangeX = 45.0f, _duckRangeY = 18.0f, _duckSpeedX = 0.5f, _duckSpeedY = 0.4f;
+    float _dogIntroX = 0, _dogIntroY = 0;
+    float _dogRangeX = 0, _dogRangeY = 0;
+    float _catCenterX = 0, _catCenterY = 0, _catRangeX = 0, _catRangeY = 0, _catSpeedX = 0, _catSpeedY = 0;
+    float _duckCenterX = 0, _duckCenterY = 0, _duckRangeX = 0, _duckRangeY = 0, _duckSpeedX = 0, _duckSpeedY = 0;
 
 public:
     HubScene();
