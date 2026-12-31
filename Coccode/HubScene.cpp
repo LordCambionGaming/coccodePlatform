@@ -79,7 +79,7 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
     {
         if (object.id == "hub_dog")
         {
-            _dogX = object.x; _dogY = object.y;
+            _dogX = object.x; _dogY = object.y; _dogDir = object.direction;
             _dogTx = object.targetX; _dogTy = object.targetY;
             _dogIntroX = object.offsetX; _dogIntroY = object.offsetY;
             _dogRangeX = object.range; _dogRangeY = object.rangeY;
@@ -87,6 +87,7 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
         else if (object.id == "hub_cat")
         {
             _catX = _catCenterX = object.x; _catY = _catCenterY = object.y;
+            _catDir = object.direction;
             _catRangeX = object.range; _catRangeY = object.rangeY;
             _catSpeedX = object.speed; _catSpeedY = object.speedY;
         }
