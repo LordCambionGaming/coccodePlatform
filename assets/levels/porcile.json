@@ -452,7 +452,9 @@
       "dialogueLine1": "TRE STACCIONATE, DRITTE, DA PALETTO A PALETTO.",
       "dialogueLine2": "E MAI SOPRA UNA BESTIA: LA DIREZIONE.",
       "clueLine1": "3 STACCIONATE DRITTE",
-      "clueLine2": ""
+      "clueLine2": "",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "clothesline",
@@ -468,7 +470,9 @@
       "dialogueLine1": "Due mollette vuote e un cartellino: FIOCCO ROSSO DELLA DOMENICA.",
       "dialogueLine2": "Impronte a zoccoletto portano dritte al porcile.",
       "clueLine1": "RANA: COL FIOCCO",
-      "clueLine2": "ROSSO"
+      "clueLine2": "ROSSO",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "puddle",
@@ -484,7 +488,9 @@
       "dialogueLine1": "Fango rimestato e ciuffi di lana impiastricciati.",
       "dialogueLine2": "Qualcuno si e' rotolato qui, e la pecora gli si e' appiccicata.",
       "clueLine1": "PECORA: COL MAIALE",
-      "clueLine2": "INFANGATO"
+      "clueLine2": "INFANGATO",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "water_trough",
@@ -498,7 +504,9 @@
       "interactionY": 560,
       "dialogueTitle": "ABBEVERATOIO",
       "dialogueLine1": "Acqua pulita. Strano, per un porcile.",
-      "dialogueLine2": ""
+      "dialogueLine2": "",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "carrots",
@@ -514,7 +522,9 @@
       "dialogueLine1": "Fili di paglia intrecciata e pelo di coniglio.",
       "dialogueLine2": "Il chiodo del cappello di Sora Setola, li' accanto, e' vuoto.",
       "clueLine1": "CONIGLIO: ALL'OMBRA",
-      "clueLine2": "DEL CAPPELLO"
+      "clueLine2": "DEL CAPPELLO",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "haystack",
@@ -530,7 +540,9 @@
       "dialogueLine1": "Sotto il fieno c'e' un MAZZUOLO di legno!",
       "dialogueLine2": "Ora si possono piantare le staccionate.",
       "dialogueAltLine1": "Solo fieno. E uno starnuto.",
-      "dialogueAltLine2": ""
+      "dialogueAltLine2": "",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "bush_1",
@@ -932,7 +944,9 @@
       "dialogueLine1": "I miei sette tesori? Due nello stesso angolo e sono musate!",
       "dialogueLine2": "E la pecora e' tornata color cioccolato. Si strofina, quella.",
       "clueLine1": "UN MAIALE PER ZONA",
-      "clueLine2": ""
+      "clueLine2": "",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "brunilde_interaction",
@@ -944,7 +958,9 @@
       "depth": 9,
       "dialogueTitle": "BRUNILDE",
       "dialogueLine1": "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
-      "dialogueLine2": "Sul morbido e sul ROSSO. Muu-to come un pesce, eh."
+      "dialogueLine2": "Sul morbido e sul ROSSO. Muu-to come un pesce, eh.",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "pippo_interaction",
@@ -956,7 +972,9 @@
       "depth": 9,
       "dialogueTitle": "PIPPO",
       "dialogueLine1": "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
-      "dialogueLine2": "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici."
+      "dialogueLine2": "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici.",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "crate_interaction",
@@ -968,7 +986,9 @@
       "depth": 9,
       "dialogueTitle": "CASSE",
       "dialogueLine1": "C'e' scritto GHIANDE SCELTE. Dentro: bucce.",
-      "dialogueLine2": ""
+      "dialogueLine2": "",
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "pigpen_gate_interaction",
@@ -977,7 +997,9 @@
       "x": 1660,
       "y": 560,
       "interaction": "PENGATE",
-      "depth": 9
+      "depth": 9,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40
     },
     {
       "id": "sky_day",
@@ -1701,7 +1723,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_2",
@@ -1714,7 +1737,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_3",
@@ -1727,7 +1751,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_4",
@@ -1740,7 +1765,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_5",
@@ -1753,7 +1779,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_6",
@@ -1766,7 +1793,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_7",
@@ -1779,7 +1807,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_8",
@@ -1792,7 +1821,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_9",
@@ -1805,7 +1835,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_10",
@@ -1818,7 +1849,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_11",
@@ -1831,7 +1863,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_12",
@@ -1844,7 +1877,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_13",
@@ -1857,7 +1891,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_14",
@@ -1870,7 +1905,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_15",
@@ -1883,7 +1919,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_16",
@@ -1896,7 +1933,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_17",
@@ -1909,7 +1947,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_18",
@@ -1922,7 +1961,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_19",
@@ -1935,7 +1975,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_post_20",
@@ -1948,7 +1989,8 @@
       "scale": 2,
       "selectedAsset": "porcile/paletto_scelto",
       "offsetY": 12,
-      "selectedOffsetY": 16
+      "selectedOffsetY": 16,
+      "range": 22
     },
     {
       "id": "pen_pig_bow",
