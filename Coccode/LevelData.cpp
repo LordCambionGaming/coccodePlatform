@@ -163,7 +163,12 @@ LevelData LevelData::load(const std::string& path)
             data.hasPenViewport = true;
         }
         else if (object.scope == "world" && object.type == "fence")
+        {
             data.penFenceAsset = object.asset;
+            if (object.spacing > 0.0f) data.penFenceSpacing = object.spacing;
+            if (object.thickness > 0.0f) data.penFenceThickness = object.thickness;
+            data.penFenceOffsetY = object.offsetY;
+        }
     }
 
     if (!hasSpawn)
