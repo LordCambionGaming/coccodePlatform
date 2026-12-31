@@ -1178,7 +1178,8 @@
       "stateIndex": 2,
       "frameRate": 7,
       "range": 1560,
-      "offsetX": 140
+      "offsetX": 140,
+      "behavior": "porcile-flight"
     },
     {
       "id": "bird_2",
@@ -1198,7 +1199,8 @@
       "stateIndex": 2,
       "frameRate": 7,
       "range": 1560,
-      "offsetX": 140
+      "offsetX": 140,
+      "behavior": "porcile-flight"
     },
     {
       "id": "bird_3",
@@ -1218,7 +1220,8 @@
       "stateIndex": 2,
       "frameRate": 7,
       "range": 1560,
-      "offsetX": 140
+      "offsetX": 140,
+      "behavior": "porcile-flight"
     },
     {
       "id": "bird_4",
@@ -1238,7 +1241,8 @@
       "stateIndex": 2,
       "frameRate": 7,
       "range": 1560,
-      "offsetX": 140
+      "offsetX": 140,
+      "behavior": "porcile-flight"
     },
     {
       "id": "bird_5",
@@ -1258,7 +1262,8 @@
       "stateIndex": 2,
       "frameRate": 7,
       "range": 1560,
-      "offsetX": 140
+      "offsetX": 140,
+      "behavior": "porcile-flight"
     },
     {
       "id": "mountains_parallax",
