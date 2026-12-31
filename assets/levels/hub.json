@@ -1550,7 +1550,7 @@
       "phase": 0,
       "direction": 1,
       "stateIndex": 0,
-      "promptHeight": 7
+      "frameRate": 7
     },
     {
       "id": "sky_bird_2",
@@ -1565,10 +1565,10 @@
       "speedY": 1.4,
       "range": 1560,
       "rangeY": 5,
-      "phase": 1.37,
+      "phase": 2,
       "direction": 1,
       "stateIndex": 1,
-      "promptHeight": 7
+      "frameRate": 7
     },
     {
       "id": "sky_bird_3",
@@ -1583,10 +1583,10 @@
       "speedY": 1.4,
       "range": 1560,
       "rangeY": 5,
-      "phase": 2.74,
+      "phase": 4,
       "direction": -1,
       "stateIndex": 2,
-      "promptHeight": 7
+      "frameRate": 7
     },
     {
       "id": "sky_bird_4",
@@ -1601,10 +1601,10 @@
       "speedY": 1.4,
       "range": 1560,
       "rangeY": 5,
-      "phase": 4.11,
+      "phase": 6,
       "direction": 1,
       "stateIndex": 3,
-      "promptHeight": 7
+      "frameRate": 7
     },
     {
       "id": "sky_bird_5",
@@ -1619,10 +1619,10 @@
       "speedY": 1.4,
       "range": 1560,
       "rangeY": 5,
-      "phase": 5.48,
+      "phase": 8,
       "direction": 1,
       "stateIndex": 4,
-      "promptHeight": 7
+      "frameRate": 7
     }
   ]
 }
