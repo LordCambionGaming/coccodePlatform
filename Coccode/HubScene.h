@@ -61,7 +61,7 @@ private:
     int _catDir = 1, _duckDir = -1;
     std::string _dogLine;
     float _dogIntroX = 0, _dogIntroY = 0;
-    float _dogRangeX = 0, _dogRangeY = 0;
+    float _dogRangeX = 0, _dogRangeY = 0, _dogPatrolX = 0, _dogPatrolY = 0;
     float _catCenterX = 0, _catCenterY = 0, _catRangeX = 0, _catRangeY = 0, _catSpeedX = 0, _catSpeedY = 0;
     float _duckCenterX = 0, _duckCenterY = 0, _duckRangeX = 0, _duckRangeY = 0, _duckSpeedX = 0, _duckSpeedY = 0;
 
