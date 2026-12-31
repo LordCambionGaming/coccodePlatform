@@ -934,7 +934,10 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
                 if (!lying && !dogData->selectedAsset.empty())
                     lying = IMG_LoadTexture(r, ("assets/art/" + dogData->selectedAsset + ".png").c_str());
                 const int frame = std::max(1, dogData->frameSize);
-                const SDL_Rect src{ (int(_time * 1.2f) % 2) * frame, 0, frame, frame };
+                const int frameCount = std::max(1, dogData->frameCount);
+                const float frameRate = dogData->frameRate > 0.0f ? dogData->frameRate : 1.2f;
+                const SDL_Rect src{ (int(_time * frameRate) % frameCount) * frame,
+                                    0, frame, dogData->frameHeight > 0 ? dogData->frameHeight : frame };
                 const int size = int(dogData->height);
                 const SDL_Rect dst{ int(_dogX - size * 0.5f),
                                     int(_dogY - dogData->feetOffset), size, size };
