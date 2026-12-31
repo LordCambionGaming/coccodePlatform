@@ -400,23 +400,6 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     for (float x : { 120.0f, 2130.0f, 3300.0f })
         image(r, "fx/tree", x - cam - 72, groundY(x) - 188, 144, 192);
 
-    // Terreno a tile: erba (piana o in pendenza), terra, strato fondo.
-    const int first = int(cam) / T;
-    for (int c = first; c <= first + 40; c++)
-    {
-        const float x = c * T - cam, left = groundY(float(c * T)), right = groundY(float((c + 1) * T));
-        const float top = std::min(left, right);
-        for (float y = std::max(left, right) + 44; y < 720; y += T)
-            tiles(r, y > 660 ? "terra_fonda" : "terra", x, y, 1, 1);
-        tiles(r, "strato", x, 672, 1, 1);
-        if (left == right)
-            image(r, c % 3 ? "art/porcile/erba" : "art/porcile/erba2", x, top - 20, T, 64);
-        else
-        {
-            const float low = std::max(left, right);
-            image(r, "art/porcile/erba_salita", x, low - 20, T, 64, 0.0, right > left);
-        }
-    }
     // Catalogo ordinato per profondita': gli elementi con depth < 0
     // vengono disegnati dietro al terreno, gli altri davanti.
     std::vector<const LevelObjectData*> orderedObjects;
@@ -474,6 +457,23 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     for (const LevelObjectData* object : orderedObjects)
         if (object->depth < 0.0f) renderLevelObject(*object);
 
+    // Terreno a tile: erba (piana o in pendenza), terra, strato fondo.
+    const int first = int(cam) / T;
+    for (int c = first; c <= first + 40; c++)
+    {
+        const float x = c * T - cam, left = groundY(float(c * T)), right = groundY(float((c + 1) * T));
+        const float top = std::min(left, right);
+        for (float y = std::max(left, right) + 44; y < 720; y += T)
+            tiles(r, y > 660 ? "terra_fonda" : "terra", x, y, 1, 1);
+        tiles(r, "strato", x, 672, 1, 1);
+        if (left == right)
+            image(r, c % 3 ? "art/porcile/erba" : "art/porcile/erba2", x, top - 20, T, 64);
+        else
+        {
+            const float low = std::max(left, right);
+            image(r, "art/porcile/erba_salita", x, low - 20, T, 64, 0.0, right > left);
+        }
+    }
     for (const LevelObjectData* object : orderedObjects)
         if (object->depth >= 0.0f) renderLevelObject(*object);
 
