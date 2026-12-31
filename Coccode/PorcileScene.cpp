@@ -651,22 +651,36 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
             art(r, object.asset, penOriginX() + object.x, penOriginY() + object.y,
                 object.scale, object.rotation, object.flipX);
 
-    static const char* clueInteractions[5] = {
-        "SIGN", "SETOLA", "LINE", "PUDDLE", "CARROTS"
-    };
-    panel(r, "pannello", 20, 60, 264, 420);
-    text(r, 40, 80, "TACCUINO", PETROL, 2.6f);
-    for (int i = 0; i < 5; i++)
+    const LevelObjectData* notebook = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-panel" &&
+            object.id == "puzzle_notebook" && object.visible)
+        {
+            notebook = &object;
+            panel(r, object.asset, object.x, object.y, object.width, object.height);
+            if (!object.label.empty())
+                text(r, object.x + object.offsetX, object.y + object.offsetY,
+                     object.label, PETROL, 2.6f);
+            break;
+        }
+    if (notebook)
     {
-        const LevelObjectData* clue = nullptr;
-        for (const auto& object : _levelData.objects)
-            if (object.interaction == clueInteractions[i]) { clue = &object; break; }
-        const std::string line1 = clue ? clue->clueLine1 : std::string{};
-        const std::string line2 = clue ? clue->clueLine2 : std::string{};
-        text(r, 36, 130 + i * 68.0f,
-             _clue[i] && !line1.empty() ? line1 : "???", DBROWN, 1.8f);
-        if (_clue[i] && !line2.empty())
-            text(r, 36, 152 + i * 68.0f, line2, DBROWN, 1.8f);
+        static const char* clueInteractions[5] = {
+            "SIGN", "SETOLA", "LINE", "PUDDLE", "CARROTS"
+        };
+        for (int i = 0; i < 5; i++)
+        {
+            const LevelObjectData* clue = nullptr;
+            for (const auto& object : _levelData.objects)
+                if (object.interaction == clueInteractions[i]) { clue = &object; break; }
+            const std::string line1 = clue ? clue->clueLine1 : std::string{};
+            const std::string line2 = clue ? clue->clueLine2 : std::string{};
+            const float x = notebook->x + notebook->offsetX;
+            const float y = notebook->y + notebook->offsetY + 30.0f + i * notebook->spacing;
+            text(r, x, y, _clue[i] && !line1.empty() ? line1 : "???", DBROWN, 1.8f);
+            if (_clue[i] && !line2.empty())
+                text(r, x, y + notebook->range, line2, DBROWN, 1.8f);
+        }
     }
     for (const auto& object : _levelData.objects)
     {
@@ -676,16 +690,10 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
         textCenter(r, object.x + object.width / 2.0f,
                    object.y + object.offsetY, object.label, WHITE, 2.4f);
     }
-    static const char* hints[3][2] = {
-        { "PRIMA I SOLI MAIALI:", "3 TAGLI, 7 ZONE" },
-        { "I TAGLI FORMANO UN", "TRIANGOLO AL CENTRO" },
-        { "QUEL TRIANGOLO DEVE", "AVERE IL SUO MAIALE" } };
-    for (int i = 0; i < _hints; i++)
-        for (int l = 0; l < 2; l++)
-            text(r, 1000, 240 + i * 70.0f + l * 24, hints[i][l], CREAM, 1.7f);
-    text(r, 20, 510, "PALETTO, PALETTO:", CREAM, 1.7f);
-    text(r, 20, 534, "STACCIONATA.", CREAM, 1.7f);
-    text(r, 20, 558, "CLICK SOPRA: TOGLI", CREAM, 1.7f);
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
+            object.visible && _hints >= object.requiredHints)
+            text(r, object.x, object.y, object.label, CREAM, 1.7f);
     if (_msgTime > 0)
     {
         panel(r, "etichetta", 290, 320, 700, 56);
