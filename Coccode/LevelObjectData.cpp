@@ -188,6 +188,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.frameSize = static_cast<int>(numberField(entry, "frameSize", 0.0f, false));
         object.frameHeight = static_cast<int>(numberField(entry, "frameHeight", 0.0f, false));
         object.frameCount = static_cast<int>(numberField(entry, "frameCount", 0.0f, false));
+        object.frameRate = numberField(entry, "frameRate", 0.0f, false);
         object.repeatX = static_cast<int>(numberField(entry, "repeatX", 1.0f, false));
         object.visible = boolField(entry, "visible", true);
         object.flipX = boolField(entry, "flipX", false);
