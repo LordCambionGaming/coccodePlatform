@@ -7255,7 +7255,8 @@
       "color2": "#7A522E",
       "phase": 10,
       "range": 0.875,
-      "parallax": 0.57
+      "parallax": 0.57,
+      "thickness": 14
     },
     {
       "id": "bridge_support_2",
@@ -7270,7 +7271,8 @@
       "color2": "#7A522E",
       "phase": 10,
       "range": 0.875,
-      "parallax": 0.57
+      "parallax": 0.57,
+      "thickness": 14
     },
     {
       "id": "bridge_support_3",
@@ -7285,7 +7287,8 @@
       "color2": "#7A522E",
       "phase": 10,
       "range": 0.875,
-      "parallax": 0.57
+      "parallax": 0.57,
+      "thickness": 14
     },
     {
       "id": "bridge",
@@ -7498,7 +7501,9 @@
       "depth": 4,
       "scale": 3,
       "height": 132,
-      "promptHeight": 132
+      "promptHeight": 132,
+      "behavior": "prompt",
+      "interactionRange": 58
     },
     {
       "id": "house_window",
@@ -7510,7 +7515,9 @@
       "depth": 4,
       "scale": 3,
       "height": 183,
-      "promptHeight": 183
+      "promptHeight": 183,
+      "behavior": "prompt",
+      "interactionRange": 58
     },
     {
       "id": "house_picture",
@@ -7543,7 +7550,9 @@
       "scale": 3,
       "height": 64,
       "promptHeight": 93,
-      "width": 200
+      "width": 200,
+      "behavior": "prompt",
+      "interactionRange": 58
     },
     {
       "id": "house_note",
@@ -7577,7 +7586,9 @@
       "depth": 5,
       "scale": 3,
       "height": 168,
-      "promptHeight": 168
+      "promptHeight": 168,
+      "behavior": "prompt",
+      "interactionRange": 58
     },
     {
       "id": "house_fire",
