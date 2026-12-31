@@ -16,11 +16,6 @@ namespace lordcambion { class PlatformLevelScene; }
 class lordcambion::PlatformLevelScene : public Scene
 {
 private:
-    // Come nel gioco di lordcambion ci sono due tipi di oggetti:
-    // Collidable, con corpo Box2D che blocca Coccode, e Scene
-    // Object, solo disegnato nella scena senza collisioni.
-    enum class ObjectKind { Collidable, SceneObject };
-
     // Collidable vero Box2D: terreno, piattaforme, pendenze,
     // tetto della casa, ponte e cancello enigma. Per le
     // pendenze la superficie
@@ -33,27 +28,16 @@ private:
         float minY = 0.0f, maxY = 0.0f;
         float surfaceLeftY = 0.0f, surfaceRightY = 0.0f;
         int collision = 1;
-        ObjectKind kind = ObjectKind::Collidable;
         std::string label;
         b2BodyId body{};
     };
 
-    // Scene Object: muri e fondazione casa, alberi,
-    // decorazioni, cartelli. Nessun corpo Box2D, debug C non
-    // li disegna come collider. Il tetto non sta qui: e'
-    // Collidable e Coccode ci cammina sopra.
-    struct SceneObject
-    {
-        ObjectKind kind = ObjectKind::SceneObject;
-        std::string label;
-    };
 
     int _levelIndex;
     LevelData _levelData;
     b2WorldId _world{};
     b2BodyId _player{};
     std::vector<Solid> _solids;            // solo Collidable
-    std::vector<SceneObject> _sceneObjects;
 
     float _camX = 10.0f, _camY = 4.5f;
     float _zoom = 1.6f;
