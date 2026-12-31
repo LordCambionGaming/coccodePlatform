@@ -2,7 +2,7 @@
 #include <array>
 #include <string>
 #include <vector>
-#include "LevelObjectData.h"
+#include "LevelObject.h"
 
 struct LevelData
 {
@@ -13,7 +13,7 @@ struct LevelData
     float spawnX = 0.0f, spawnFeetY = 0.0f;
     float checkpointX = 0.0f, checkpointFeetY = 0.0f;
     std::vector<int> background, decor, scene, front, terrain, collision;
-    std::vector<LevelObjectData> objects;
+    std::vector<LevelObject> objects;
     std::vector<std::array<float, 2>> ground;
     std::vector<std::array<float, 3>> platforms;
     std::vector<std::array<float, 2>> penPosts, penAnimals;
