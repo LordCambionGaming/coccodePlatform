@@ -7279,7 +7279,8 @@
       "y": 2.5,
       "width": 0.6,
       "height": 1,
-      "depth": 7
+      "depth": 7,
+      "range": 74
     },
     {
       "id": "gate_lock",
@@ -7290,7 +7291,8 @@
       "behavior": "world",
       "scale": 2,
       "condition": "gate_locked",
-      "depth": 8
+      "depth": 8,
+      "range": 90
     },
     {
       "id": "egg_nest",
