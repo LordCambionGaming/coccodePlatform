@@ -163,6 +163,11 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.color = stringField(entry, "color");
         object.color2 = stringField(entry, "color2");
         object.color3 = stringField(entry, "color3");
+        object.borderColor = stringField(entry, "borderColor");
+        object.innerColor = stringField(entry, "innerColor");
+        object.shadowColor = stringField(entry, "shadowColor");
+        object.shadowOpacity = numberField(entry, "shadowOpacity", 0.0f, false);
+        object.innerOpacity = numberField(entry, "innerOpacity", 0.0f, false);
         const bool positionOptional = object.type == "dialogue" ||
             object.type == "camera" || object.type == "fog-gradient" ||
             object.type == "fog-layer" || object.type == "effect" ||
