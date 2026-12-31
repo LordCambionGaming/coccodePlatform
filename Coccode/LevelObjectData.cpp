@@ -129,6 +129,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.selectedAsset = stringField(entry, "selectedAsset");
         object.shadowAsset = stringField(entry, "shadowAsset");
         object.animation = stringField(entry, "animation", "idle");
+        object.solvedAnimation = stringField(entry, "solvedAnimation");
         object.interaction = stringField(entry, "interaction");
         object.behavior = stringField(entry, "behavior");
         object.condition = stringField(entry, "condition");
