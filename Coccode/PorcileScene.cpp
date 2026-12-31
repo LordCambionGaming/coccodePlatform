@@ -258,7 +258,10 @@ void PorcileScene::examine(int s)
     auto feather = [&](int i, const std::string& where) {
         if (_feather[i]) return false;
         _feather[i] = true;
-        say(where, "Tra le assi spunta qualcosa di leggero...", "Hai trovato una PIUMA INDIZIO!");
+        if (source && (!source->dialogueFoundLine1.empty() || !source->dialogueFoundLine2.empty()))
+            say(where, source->dialogueFoundLine1, source->dialogueFoundLine2);
+        else
+            say(where, "Tra le assi spunta qualcosa di leggero...", "Hai trovato una PIUMA INDIZIO!");
         return true;
     };
     switch (s)
