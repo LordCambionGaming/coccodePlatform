@@ -120,7 +120,7 @@
       "y": 372,
       "width": 144,
       "height": 192,
-      "depth": 5
+      "depth": -1
     },
     {
       "id": "tree_2",
@@ -130,7 +130,7 @@
       "y": 331,
       "width": 144,
       "height": 192,
-      "depth": 5
+      "depth": -1
     },
     {
       "id": "tree_3",
@@ -140,7 +140,7 @@
       "y": 276,
       "width": 144,
       "height": 192,
-      "depth": 5
+      "depth": -1
     },
     {
       "id": "underground_find_1",
