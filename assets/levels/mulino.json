@@ -8198,7 +8198,7 @@
     {
       "id": "house_toast_panel",
       "type": "ui-panel",
-      "scope": "world_ui",
+      "scope": "house_interior",
       "asset": "",
       "behavior": "toast-panel",
       "x": 390,
@@ -8212,7 +8212,7 @@
     {
       "id": "house_toast_text",
       "type": "ui-text",
-      "scope": "world_ui",
+      "scope": "house_interior",
       "asset": "",
       "behavior": "toast-text",
       "x": 640,
@@ -8769,6 +8769,31 @@
       "scope": "world_ui",
       "asset": "",
       "label": "HAI L'UOVO! TORNA AL POLLAIO"
+    },
+    {
+      "id": "mulino_world_toast_panel",
+      "type": "ui-panel",
+      "scope": "world_ui",
+      "asset": "",
+      "behavior": "toast-panel",
+      "x": 440,
+      "y": 92,
+      "width": 400,
+      "height": 46,
+      "range": 12,
+      "color": "#18181C",
+      "opacity": 0.803921568627451
+    },
+    {
+      "id": "mulino_world_toast_text",
+      "type": "ui-text",
+      "scope": "world_ui",
+      "asset": "",
+      "behavior": "toast-text",
+      "x": 640,
+      "y": 106,
+      "color": "#F6D365",
+      "scale": 2
     }
   ],
   "terrainStyle": {
