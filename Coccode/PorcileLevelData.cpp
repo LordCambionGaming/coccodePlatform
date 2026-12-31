@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
+#include <utility>
 
 namespace
 {
@@ -46,7 +47,7 @@ namespace
     {
         if (json.find("\"" + key + "\"") == std::string::npos) return fallback;
         const std::string tail = fieldTail(json, key);
-        const auto p = tail.find_first_not_of(" \\t\\r\\n");
+        const auto p = tail.find_first_not_of(" \t\r\n");
         if (p == std::string::npos) return fallback;
         if (tail.compare(p, 4, "true") == 0) return true;
         if (tail.compare(p, 5, "false") == 0) return false;
@@ -102,7 +103,7 @@ namespace
             if (inString)
             {
                 if (escaped) escaped = false;
-                else if (c == '\\\\') escaped = true;
+                else if (c == '\\') escaped = true;
                 else if (c == '"') inString = false;
                 continue;
             }
