@@ -158,11 +158,17 @@ LevelData LevelData::load(const std::string& path)
         if (object.scope == "world" && object.type == "platform")
             data.platforms.push_back({ object.x, object.width, object.y });
         else if (object.scope == "pen" && object.type == "post")
+        {
             indexedPenPosts.push_back({ object.stateIndex >= 0 ? object.stateIndex : nextPostIndex,
-                                        { object.x, object.y } }), ++nextPostIndex;
+                                        { object.x, object.y } });
+            ++nextPostIndex;
+        }
         else if (object.scope == "pen" && object.type == "animal")
+        {
             indexedPenAnimals.push_back({ object.stateIndex >= 0 ? object.stateIndex : nextAnimalIndex,
-                                          { object.x, object.y } }), ++nextAnimalIndex;
+                                          { object.x, object.y } });
+            ++nextAnimalIndex;
+        }
         else if (object.scope == "pen" && object.type == "viewport")
         {
             data.penViewport = { object.x, object.y, object.width, object.height };
@@ -180,6 +186,12 @@ LevelData LevelData::load(const std::string& path)
     auto byStateIndex = [](const auto& a, const auto& b) { return a.first < b.first; };
     std::stable_sort(indexedPenPosts.begin(), indexedPenPosts.end(), byStateIndex);
     std::stable_sort(indexedPenAnimals.begin(), indexedPenAnimals.end(), byStateIndex);
+    for (std::size_t i = 1; i < indexedPenPosts.size(); ++i)
+        if (indexedPenPosts[i - 1].first == indexedPenPosts[i].first)
+            throw std::runtime_error("Level JSON: stateIndex duplicato tra i paletti del recinto");
+    for (std::size_t i = 1; i < indexedPenAnimals.size(); ++i)
+        if (indexedPenAnimals[i - 1].first == indexedPenAnimals[i].first)
+            throw std::runtime_error("Level JSON: stateIndex duplicato tra gli animali del recinto");
     for (const auto& item : indexedPenPosts) data.penPosts.push_back(item.second);
     for (const auto& item : indexedPenAnimals) data.penAnimals.push_back(item.second);
 
