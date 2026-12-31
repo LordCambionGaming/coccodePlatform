@@ -18,6 +18,7 @@ struct LevelObjectData
     std::string parent;
     std::string color;
     std::string color2;
+    std::string color3;
     float x = 0.0f;
     float y = 0.0f;
     float interactionX = 0.0f;
