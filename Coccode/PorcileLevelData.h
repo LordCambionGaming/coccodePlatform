@@ -34,6 +34,20 @@ struct LevelObjectData
     bool flipX = false;
 };
 
+struct LevelTerrainStyle
+{
+    std::string soil = "terra";
+    std::string deepSoil = "terra_fonda";
+    std::string base = "strato";
+    std::string flatSurfaceA = "art/porcile/erba";
+    std::string flatSurfaceB = "art/porcile/erba2";
+    std::string slopeSurface = "art/porcile/erba_salita";
+    float deepSoilY = 660.0f;
+    float soilOffset = 44.0f;
+    float baseY = 672.0f;
+    float surfaceOffset = 20.0f;
+};
+
 // Dati del livello porcile. La struttura verra' progressivamente assorbita
 // dal formato universale LevelData quando tutti i livelli saranno migrati.
 struct PorcileLevelData
@@ -45,5 +59,6 @@ struct PorcileLevelData
     std::vector<std::array<float, 3>> ledges;
     std::vector<std::array<float, 2>> spots;
     std::vector<LevelObjectData> objects;
+    LevelTerrainStyle terrainStyle;
     static PorcileLevelData load(const std::string& path);
 };
