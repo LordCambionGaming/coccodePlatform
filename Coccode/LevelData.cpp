@@ -140,7 +140,6 @@ LevelData LevelData::load(const std::string& path)
     bool hasCheckpoint = false;
     std::vector<std::pair<int, std::array<float, 2>>> indexedPenPosts;
     std::vector<std::pair<int, std::array<float, 2>>> indexedPenAnimals;
-    int nextPostIndex = 0, nextAnimalIndex = 0;
     for (const auto& object : data.objects)
     {
         if (object.scope == "world" && object.type == "anchor" && object.id == "player_spawn")
@@ -160,15 +159,15 @@ LevelData LevelData::load(const std::string& path)
             data.platforms.push_back({ object.x, object.width, object.y });
         else if (object.scope == "pen" && object.type == "post")
         {
-            indexedPenPosts.push_back({ object.stateIndex >= 0 ? object.stateIndex : nextPostIndex,
-                                        { object.x, object.y } });
-            ++nextPostIndex;
+            if (object.stateIndex < 0)
+                throw std::runtime_error("Level JSON: stateIndex mancante per il paletto " + object.id);
+            indexedPenPosts.push_back({ object.stateIndex, { object.x, object.y } });
         }
         else if (object.scope == "pen" && object.type == "animal")
         {
-            indexedPenAnimals.push_back({ object.stateIndex >= 0 ? object.stateIndex : nextAnimalIndex,
-                                          { object.x, object.y } });
-            ++nextAnimalIndex;
+            if (object.stateIndex < 0)
+                throw std::runtime_error("Level JSON: stateIndex mancante per l'animale " + object.id);
+            indexedPenAnimals.push_back({ object.stateIndex, { object.x, object.y } });
         }
         else if (object.scope == "pen" && object.type == "viewport")
         {
