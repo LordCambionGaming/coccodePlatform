@@ -542,28 +542,47 @@ static void nightSky(SDL_Renderer* r, float time, const std::vector<LevelObjectD
             break;
         }
     if (sky) SDL_RenderCopy(r, sky, nullptr, nullptr);
+    const LevelObjectData* stars = nullptr;
+    for (const auto& object : objects)
+        if (object.id == "hub_starfield") { stars = &object; break; }
+    if (!stars) return;
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    for (int i = 0; i < 34; i++)
+    const unsigned long rgb = std::strtoul(
+        stars->color.size() && stars->color[0] == '#'
+            ? stars->color.c_str() + 1 : stars->color.c_str(), nullptr, 16);
+    const Uint8 red = Uint8((rgb >> 16) & 255), green = Uint8((rgb >> 8) & 255),
+                 blue = Uint8(rgb & 255);
+    for (int i = 0; i < stars->frameCount; i++)
     {
-        const float period = 3.0f + float(i * 37 % 50) / 10.0f;
-        const float t = time / period + float(i * 61 % 100) / 100.0f;
+        const float period = stars->speed +
+            float(int(i * stars->frameRate) % int(std::max(1.0f, stars->range))) / 10.0f;
+        const float t = time / period +
+            float(int(i * stars->frameRateAlt) % 100) / 100.0f;
         const int turn = int(t);
-        const float phase = (t - turn) / 0.65f; // il resto del giro e' spenta
+        const float phase = (t - turn) / std::max(0.01f, stars->speedY);
         if (phase >= 1.0f) continue;
         const unsigned h = (i * 2654435761u) ^ (turn * 2246822519u);
-        const float x = float(h % 1280), y = float((h >> 11) % 330);
-        if (std::hypot(x - 1085.0f, y - 108.0f) < 80.0f) continue;
+        const float x = float(h % int(stars->width));
+        const float y = float((h >> 11) % int(stars->height));
+        if (std::hypot(x - stars->interactionX, y - stars->interactionY) <
+            stars->interactionRange) continue;
         const float glow = std::pow(std::sin(phase * 3.14159f), 2.0f);
-        SDL_SetRenderDrawColor(r, 255, 250, 228, Uint8(255 * glow));
-        const SDL_FRect dot{ x - 1, y - 1, 3, 3 };
+        SDL_SetRenderDrawColor(r, red, green, blue, Uint8(255 * glow));
+        const SDL_FRect dot{ x - stars->shadowSize * 0.5f,
+                             y - stars->shadowSize * 0.5f,
+                             stars->shadowSize, stars->shadowSize };
         SDL_RenderFillRectF(r, &dot);
-        if (i % 5 == 0) // qualcuna brilla a croce
+        if (i % 5 == 0)
         {
-            SDL_SetRenderDrawColor(r, 255, 250, 228, Uint8(120 * glow));
-            SDL_RenderDrawLineF(r, x - 6, y, x + 6, y);
-            SDL_RenderDrawLineF(r, x, y - 6, x, y + 6);
+            SDL_SetRenderDrawColor(r, red, green, blue,
+                Uint8(stars->opacity * 255.0f * glow));
+            SDL_RenderDrawLineF(r, x - stars->thickness, y,
+                                x + stars->thickness, y);
+            SDL_RenderDrawLineF(r, x, y - stars->thickness,
+                                x, y + stars->thickness);
         }
     }
+
 }
 
 void HubScene::render()
@@ -709,12 +728,11 @@ static void lowFog(SDL_Renderer* r, float time, int down,
         const float sigma = y < peak ? gradient->sigmaTop : gradient->sigmaBottom;
         const float d = (y - peak) / std::max(1.0f, sigma);
         const float breath = 1.0f + gradient->breath * std::sin(time * gradient->speed);
-        Col color = Col{ 112, 126, 164, 255 };
         const unsigned long rgb = std::strtoul(
             gradient->color.size() && gradient->color[0] == '#'
                 ? gradient->color.c_str() + 1 : gradient->color.c_str(), nullptr, 16);
-        color.r = Uint8((rgb >> 16) & 255); color.g = Uint8((rgb >> 8) & 255);
-        color.b = Uint8(rgb & 255);
+        Col color{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                   Uint8(rgb & 255), 255 };
         color.a = Uint8(std::clamp(gradient->opacity * breath *
             std::exp(-d * d), 0.0f, 1.0f) * 255.0f);
         const SDL_Rect row{ 0, y, 1280, step };
@@ -728,7 +746,7 @@ static void lowFog(SDL_Renderer* r, float time, int down,
         const Uint8 alpha = Uint8(std::clamp(gradient->bankOpacity *
             std::exp(-d * d), 0.0f, 1.0f) * 255.0f);
         const SDL_Rect row{ 0, y, 1280, step };
-        SDL_SetRenderDrawColor(r, 112, 126, 164, alpha);
+        SDL_SetRenderDrawColor(r, color.r, color.g, color.b, alpha);
         SDL_RenderFillRect(r, &row);
     }
     for (const auto& layer : objects)
