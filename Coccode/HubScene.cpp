@@ -723,27 +723,45 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
                 art(r, object.asset, object.x, object.y,
                     std::max(1, int(object.scale)));
         }
-    const float way[10][2] = { { 244, 398 }, { 244, 406 }, { 300, 486 }, { 470, 524 }, { 700, 522 },
-                               { 940, 538 }, { 1112, 594 }, { 1130, 656 }, { 1130, 730 }, { 1130, 800 } };
-    auto along = [&](int i, float t, int a) { // Catmull-Rom
-        const float p0 = way[i - 1][a], p1 = way[i][a], p2 = way[i + 1][a], p3 = way[i + 2][a];
-        return 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t +
-                       (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
-    };
-    auto trail = [&](float radius, Col color) {
-        for (int i = 1; i < 8; i++)
-            for (int k = 0; k <= 40; k++)
-                circle(r, along(i, k / 40.0f, 0), along(i, k / 40.0f, 1), radius, color);
-    };
-    trail(37.0f, Col{ 150, 116, 72, 255 });   // bordo
-    trail(32.0f, Col{ 214, 180, 120, 255 });  // terra battuta
-    for (int i = 2; i < 7; i++)               // sassolini che seguono la curva
-        for (int k = 0; k < 6; k++)
-        {
-            const float off = float((i * 37 + k * 53) % 36) - 18.0f;
-            draw::rect(r, along(i, k / 6.0f, 0) + off * 0.4f, along(i, k / 6.0f, 1) + off, 4, 3,
-                       Col{ 170, 136, 90, 255 });
-        }
+    std::vector<const LevelObjectData*> waypoints;
+    const LevelObjectData* pathStyle = nullptr;
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.type == "path-point" && object.scope == "world_path")
+            waypoints.push_back(&object);
+        else if (object.id == "hub_path_style")
+            pathStyle = &object;
+    }
+    std::sort(waypoints.begin(), waypoints.end(),
+        [](const LevelObjectData* a, const LevelObjectData* b) {
+            return a->stateIndex < b->stateIndex;
+        });
+    if (pathStyle && waypoints.size() >= 4)
+    {
+        auto along = [&](int i, float t, bool xAxis) {
+            const float p0 = xAxis ? waypoints[i - 1]->x : waypoints[i - 1]->y;
+            const float p1 = xAxis ? waypoints[i]->x : waypoints[i]->y;
+            const float p2 = xAxis ? waypoints[i + 1]->x : waypoints[i + 1]->y;
+            const float p3 = xAxis ? waypoints[i + 2]->x : waypoints[i + 2]->y;
+            return 0.5f * (2 * p1 + (p2 - p0) * t +
+                (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t +
+                (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+        };
+        auto trail = [&](float radius, Col color) {
+            for (int i = 1; i < int(waypoints.size()) - 2; i++)
+                for (int k = 0; k <= int(pathStyle->spacing); k++)
+                {
+                    const float t = float(k) / pathStyle->spacing;
+                    circle(r, along(i, t, true), along(i, t, false), radius, color);
+                }
+        };
+        trail(pathStyle->width, colorFromHex(pathStyle->color));
+        trail(pathStyle->height, colorFromHex(pathStyle->color2));
+    }
+    for (const auto& stone : _levelData.objects)
+        if (stone.scope == "world_path" && stone.type == "rect" && stone.visible)
+            draw::rect(r, stone.x, stone.y, stone.width, stone.height,
+                       colorFromHex(stone.color));
     // Animali vivi: cane utile, gatto e anatra si muovono.
     const bool dogAsleep = intro || (night && CoccodeGame::game()->progress.stage == 2 && _line < 3);
     // Chi sta piu' in basso sul prato copre chi sta piu' in alto:
