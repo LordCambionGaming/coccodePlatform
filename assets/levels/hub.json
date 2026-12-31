@@ -2166,6 +2166,24 @@
       "thickness": 6,
       "opacity": 0.47058823529411764,
       "color": "#FFFAE4"
+    },
+    {
+      "id": "hub_exit_stage_0",
+      "type": "exit",
+      "scope": "world",
+      "asset": "",
+      "condition": "stage-0",
+      "destinationType": "platform",
+      "destinationId": "mulino"
+    },
+    {
+      "id": "hub_exit_stage_1",
+      "type": "exit",
+      "scope": "world",
+      "asset": "",
+      "condition": "stage-1",
+      "destinationType": "porcile",
+      "destinationId": "porcile"
     }
   ]
 }
