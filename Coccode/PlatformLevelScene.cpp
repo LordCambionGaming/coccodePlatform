@@ -1369,35 +1369,51 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
 {
     auto SX = [&](float wx) { return (wx - _camX) * scale + 640.0f; };
     auto SY = [&](float wy) { return 360.0f - (wy - _camY) * scale; };
-    const Col ink{ 24, 18, 14, 255 };
+    const auto& terrainStyle = _levelData.terrainStyle;
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    const Col ink = colorFromHex(terrainStyle.outlineColor);
+    const Col groundColor = colorFromHex(terrainStyle.groundColor);
+    const Col bandColor = colorFromHex(terrainStyle.groundBandColor);
+    const Col grassColor = colorFromHex(terrainStyle.grassColor);
+    const Col grassHighlightColor = colorFromHex(terrainStyle.grassHighlightColor);
     constexpr int STEP = 2;
     constexpr int N = 1280 / STEP;
     float top[N], bottom[N];
     bool grass[N];
+    const float worldRight = _levelData.width * _levelData.tileMeters;
     for (int i = 0; i < N; i++)
     {
         const float wx = _camX + (i * STEP - 640.0f) / scale;
-        top[i] = std::floor(SY(groundY(std::clamp(wx, 0.01f, 31.99f))));
-        // Gocce d'erba tonde, di lunghezza diversa.
-        const float u = wx / 0.55f;
+        top[i] = std::floor(SY(groundY(std::clamp(wx, 0.01f, worldRight - 0.01f))));
+        const float u = wx / terrainStyle.dripCellScale;
         const int cell = int(std::floor(u));
         const float t = (u - cell) * 2.0f - 1.0f;
-        const float len = 6.0f + hash01(cell + 300) * 20.0f;
-        const float drip = std::fabs(t) < 0.7f
-            ? len * std::sqrt(1.0f - (t / 0.7f) * (t / 0.7f)) : 0.0f;
-        bottom[i] = top[i] + 16.0f + drip;
-        grass[i] = wx < 20.0f || wx >= 24.5f;
+        const float len = terrainStyle.dripMin +
+                          hash01(cell + 300) * terrainStyle.dripRange;
+        const float drip = std::fabs(t) < terrainStyle.dripWidth
+            ? len * std::sqrt(1.0f -
+                (t / terrainStyle.dripWidth) * (t / terrainStyle.dripWidth)) : 0.0f;
+        bottom[i] = top[i] + terrainStyle.grassBaseHeight + drip;
+        grass[i] = wx < terrainStyle.grassGapStart ||
+                   wx >= terrainStyle.grassGapEnd;
     }
     for (int i = 0; i < N; i++)
     {
         const float x = float(i * STEP);
         const float wx = _camX + (x - 640.0f) / scale;
-        draw::rect(r, x, top[i], STEP, 720 - top[i], Col{ 214, 154, 92, 255 });
-        const float band = std::floor(SY(0.15f + std::sin(wx * 1.7f) * 0.18f));
+        draw::rect(r, x, top[i], STEP, 720 - top[i], groundColor);
+        const float band = std::floor(SY(terrainStyle.bandBase +
+            std::sin(wx * terrainStyle.bandFrequency) * terrainStyle.bandAmplitude));
         if (band > top[i])
         {
-            draw::rect(r, x, band, STEP, 720 - band, Col{ 176, 112, 72, 255 });
-            draw::rect(r, x, band, STEP, 4, ink);
+            draw::rect(r, x, band, STEP, 720 - band, bandColor);
+            draw::rect(r, x, band, STEP, terrainStyle.bandThickness, ink);
         }
     }
     // Gli oggetti nascosti nel terreno sono istanze del catalogo JSON.
@@ -1425,8 +1441,8 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         if (!grass[i])
             continue;
         const float x = float(i * STEP);
-        draw::rect(r, x, top[i] - 1, STEP, bottom[i] - top[i] + 1, Col{ 126, 211, 33, 255 });
-        draw::rect(r, x, top[i] - 1, STEP, 6, Col{ 184, 240, 70, 255 });
+        draw::rect(r, x, top[i] - 1, STEP, bottom[i] - top[i] + 1, grassColor);
+        draw::rect(r, x, top[i] - 1, STEP, 6, grassHighlightColor);
     }
     // Supporti e assi del ponte sono definiti come oggetti nel JSON.
     for (const auto& object : _levelData.objects)
