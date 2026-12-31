@@ -2345,13 +2345,13 @@ void PlatformLevelScene::render()
             const float open = std::clamp((_gateOpenT - 0.25f) / 0.75f, 0.0f, 1.0f);
             const SDL_Rect clip{ 0, 0, 1280, int(std::floor(gy)) };
             SDL_RenderSetClipRect(r, &clip);
-            pix(r, gate->asset, gx, gy + open * open * (3 - 2 * open) * 74,
+            pix(r, gate->asset, gx, gy + open * open * (3 - 2 * open) * gate->range,
                 std::max(1, static_cast<int>(std::round(gate->scale))));
             SDL_RenderSetClipRect(r, nullptr);
-            draw::rect(r, gx - 19, gy - 3, 38, 6, Col{ 104, 98, 108, 255 });
+            draw::rect(r, gx - gate->width * PPM * _zoom * 0.5f, gy - 3, gate->width * PPM * _zoom, 6, Col{ 104, 98, 108, 255 });
             if (_gateOpenT < 0.5f && lock)
                 pix(r, lock->asset, SX(lock->x),
-                    SY(lock->y) + _gateOpenT * _gateOpenT * 90.0f,
+                    SY(lock->y) + _gateOpenT * _gateOpenT * lock->range,
                     std::max(1, static_cast<int>(std::round(lock->scale))));
         }
     }
