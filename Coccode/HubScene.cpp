@@ -550,7 +550,18 @@ static void nightSky(SDL_Renderer* r, float time, const std::vector<LevelObjectD
             sky = cached;
             break;
         }
-    if (sky) SDL_RenderCopy(r, sky, nullptr, nullptr);
+    if (sky)
+    {
+        const auto object = std::find_if(objects.begin(), objects.end(),
+            [](const LevelObjectData& o) { return o.id == "night_sky"; });
+        if (object != objects.end() && object->width > 0.0f && object->height > 0.0f)
+        {
+            const SDL_Rect destination{ int(object->x), int(object->y),
+                                         int(object->width), int(object->height) };
+            SDL_RenderCopy(r, sky, nullptr, &destination);
+        }
+        else SDL_RenderCopy(r, sky, nullptr, nullptr);
+    }
     const LevelObjectData* stars = nullptr;
     for (const auto& object : objects)
         if (object.id == "hub_starfield") { stars = &object; break; }
@@ -665,7 +676,16 @@ static void daySky(SDL_Renderer* r, float time, const std::vector<LevelObjectDat
         {
             auto& cached = textures[object.asset];
             if (!cached) cached = IMG_LoadTexture(r, ("assets/art/" + object.asset + ".png").c_str());
-            if (cached) SDL_RenderCopy(r, cached, nullptr, nullptr);
+            if (cached)
+            {
+                if (object.width > 0.0f && object.height > 0.0f)
+                {
+                    const SDL_Rect destination{ int(object.x), int(object.y),
+                                                 int(object.width), int(object.height) };
+                    SDL_RenderCopy(r, cached, nullptr, &destination);
+                }
+                else SDL_RenderCopy(r, cached, nullptr, nullptr);
+            }
         }
     for (const auto& object : objects)
         if (object.scope == "sky" && object.type == "cloud" && object.visible)
@@ -687,12 +707,12 @@ static void daySky(SDL_Renderer* r, float time, const std::vector<LevelObjectDat
             float x = std::fmod(object.x + (toLeft ? -time : time) * object.speed, span);
             if (x < 0.0f) x += span;
             const float y = object.y + std::sin(time * object.speedY + object.phase) * object.rangeY;
-            const int step = int(time * (object.frameRate > 0.0f ? object.frameRate : 7.0f) +
-                                 index * 1.37f) % 4;
+            const int frameCount = object.frameCount > 0 ? object.frameCount : 4;
+            const int step = int(time * object.frameRate + index * 1.37f) % frameCount;
             Sprite* bird = coccode_actor::sprite("bird_" +
-                std::to_string((index % 2) * 3 + (step == 3 ? 1 : step)));
+                std::to_string((index % 2) * 3 + (step == frameCount - 1 ? 1 : step)));
             if (bird)
-                bird->render(r, RectF(x - 140.0f, y, object.width, object.height),
+                bird->render(r, RectF(x + object.offsetX, y, object.width, object.height),
                     [](const Vec2Df& p) { return p; }, Point(1, 1), 0.0f,
                     toLeft ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
         }
