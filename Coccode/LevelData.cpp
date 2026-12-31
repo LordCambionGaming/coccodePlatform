@@ -1,5 +1,6 @@
 #include "LevelData.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <fstream>
@@ -136,6 +137,9 @@ LevelData LevelData::load(const std::string& path)
 
     bool hasSpawn = false;
     bool hasCheckpoint = false;
+    std::vector<std::pair<int, std::array<float, 2>>> indexedPenPosts;
+    std::vector<std::pair<int, std::array<float, 2>>> indexedPenAnimals;
+    int nextPostIndex = 0, nextAnimalIndex = 0;
     for (const auto& object : data.objects)
     {
         if (object.scope == "world" && object.type == "anchor" && object.id == "player_spawn")
@@ -154,9 +158,11 @@ LevelData LevelData::load(const std::string& path)
         if (object.scope == "world" && object.type == "platform")
             data.platforms.push_back({ object.x, object.width, object.y });
         else if (object.scope == "pen" && object.type == "post")
-            data.penPosts.push_back({ object.x, object.y });
+            indexedPenPosts.push_back({ object.stateIndex >= 0 ? object.stateIndex : nextPostIndex,
+                                        { object.x, object.y } }), ++nextPostIndex;
         else if (object.scope == "pen" && object.type == "animal")
-            data.penAnimals.push_back({ object.x, object.y });
+            indexedPenAnimals.push_back({ object.stateIndex >= 0 ? object.stateIndex : nextAnimalIndex,
+                                          { object.x, object.y } }), ++nextAnimalIndex;
         else if (object.scope == "pen" && object.type == "viewport")
         {
             data.penViewport = { object.x, object.y, object.width, object.height };
@@ -170,6 +176,12 @@ LevelData LevelData::load(const std::string& path)
             data.penFenceOffsetY = object.offsetY;
         }
     }
+
+    auto byStateIndex = [](const auto& a, const auto& b) { return a.first < b.first; };
+    std::stable_sort(indexedPenPosts.begin(), indexedPenPosts.end(), byStateIndex);
+    std::stable_sort(indexedPenAnimals.begin(), indexedPenAnimals.end(), byStateIndex);
+    for (const auto& item : indexedPenPosts) data.penPosts.push_back(item.second);
+    for (const auto& item : indexedPenAnimals) data.penAnimals.push_back(item.second);
 
     if (!hasSpawn)
         throw std::runtime_error("Level JSON: player_spawn mancante nel catalogo objects");
