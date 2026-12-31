@@ -600,12 +600,31 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
                 interactionY = object.interactionY;
                 break;
             }
-        panel(r, "etichetta", interactionX - cam - 24, interactionY - 130, 48, 36);
-        textCenter(r, interactionX - cam, interactionY - 119, "E", YELLOW, 1.8f);
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope == "world_ui" && object.type == "ui-panel" &&
+                object.behavior == "interaction-prompt" && object.visible)
+                panel(r, object.asset, interactionX - cam + object.offsetX,
+                      interactionY + object.offsetY, object.width, object.height);
+            else if (object.scope == "world_ui" && object.type == "ui-text" &&
+                     object.behavior == "interaction-key" && object.visible)
+                textCenter(r, interactionX - cam + object.offsetX,
+                           interactionY + object.offsetY, object.label, YELLOW, 1.8f);
+        }
     }
-    panel(r, "pannello", 390, 12, 500, 46);
-    textCenter(r, 640, 27, "DIVIDI IL PORCILE", DBROWN, 2.4f);
-    textCenter(r, 640, 698, "A/D MUOVI   SPAZIO SALTA E PLANA   T FORMA   E AGISCI", WHITE, 1.6f);
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope == "world_ui" && object.type == "ui-panel" &&
+            object.behavior == "center-label" && object.visible)
+        {
+            panel(r, object.asset, object.x, object.y, object.width, object.height);
+            textCenter(r, object.x + object.width / 2.0f,
+                       object.y + object.offsetY, object.label, DBROWN, 2.4f);
+        }
+        else if (object.scope == "world_ui" && object.type == "ui-text" &&
+                 object.visible && object.behavior == "center-label")
+            textCenter(r, object.x, object.y, object.label, WHITE, 1.6f);
+    }
 }
 
 void PorcileScene::renderPuzzle(SDL_Renderer* r)
