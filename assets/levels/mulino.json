@@ -9375,6 +9375,34 @@
       "y1": -1,
       "x2": 1.5,
       "y2": 0
+    },
+    {
+      "id": "puzzle_slot_style",
+      "type": "ui-icon",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "behavior": "slot-style",
+      "frameCount": 4,
+      "offsetX": 0.1,
+      "phase": 0.1,
+      "spacing": 0.1,
+      "thickness": 3,
+      "color": "#A89470"
+    },
+    {
+      "id": "puzzle_match_style",
+      "type": "ui-icon",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "behavior": "match-style",
+      "offsetX": 6,
+      "offsetY": 12,
+      "width": 18,
+      "height": 18,
+      "range": 9,
+      "thickness": 12,
+      "color": "#D6A25C",
+      "color2": "#BE3428"
     }
   ],
   "terrainStyle": {
