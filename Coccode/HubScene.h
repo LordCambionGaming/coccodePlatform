@@ -19,7 +19,7 @@ private:
         int dir = 1;
         std::string sheet, name;
         int frameSize = 0;
-        std::vector<std::string> lines, alternateLines;
+        std::vector<std::string> lines, alternateLines, humanLines;
         float homeX = 0, homeY = 0, phase = 0, range = 34, speed = 0.45f;
         float renderSize = 78, shadowSize = 24, feetOffset = 44, interactionRange = 105, promptOffsetY = -34;
         bool walking = false;
