@@ -7931,6 +7931,60 @@
       "x": 9.25,
       "y": 3,
       "depth": 0
+    },
+    {
+      "id": "fireplace_light_outer",
+      "type": "light",
+      "scope": "house_interior",
+      "asset": "",
+      "parent": "house_fireplace",
+      "x": 0,
+      "y": -40,
+      "width": 430,
+      "color": "#FFA050",
+      "behavior": "flicker",
+      "speed": 7,
+      "range": 0.04,
+      "depth": 0
+    },
+    {
+      "id": "fireplace_light_inner",
+      "type": "light",
+      "scope": "house_interior",
+      "asset": "",
+      "parent": "house_fireplace",
+      "x": 0,
+      "y": -30,
+      "width": 140,
+      "color": "#FFBE64",
+      "behavior": "flicker",
+      "speed": 13,
+      "range": 0.03,
+      "depth": 1
+    },
+    {
+      "id": "lamp_light",
+      "type": "light",
+      "scope": "house_interior",
+      "asset": "",
+      "parent": "house_lamp",
+      "x": 0,
+      "y": 10,
+      "width": 330,
+      "color": "#FFD696",
+      "depth": 2
+    },
+    {
+      "id": "window_light",
+      "type": "light",
+      "scope": "house_interior",
+      "asset": "",
+      "parent": "house_window",
+      "x": 0,
+      "y": -140,
+      "width": 230,
+      "color": "#78AAFF",
+      "depth": 3
     }
   ],
   "terrainStyle": {
