@@ -116,6 +116,7 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
             npc.renderSize = object.height > 0.0f ? object.height : 78.0f;
             npc.shadowSize = object.shadowSize > 0.0f ? object.shadowSize : 24.0f;
             npc.feetOffset = object.offsetY > 0.0f ? object.offsetY : 44.0f;
+            npc.interactionRange = object.interactionRange > 0.0f ? object.interactionRange : 105.0f;
             _npcs.push_back(std::move(npc));
         }
 }
@@ -431,26 +432,30 @@ void HubScene::event(SDL_Event& evt)
                                        feet - (_npcs[i].y + 44.0f));
             if (d < bestDist) { bestDist = d; bestNpc = i; }
         }
+        const auto dog = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "hub_dog"; });
+        const auto cat = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "hub_cat"; });
+        const auto duck = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "hub_duck"; });
         const float dogDist = std::hypot(_px - _dogX, feet - _dogY);
         const float catDist = std::hypot(_px - _catX, feet - _catY);
         const float duckDist = std::hypot(_px - _duckX, feet - _duckY);
-        if (dogDist < bestDist && dogDist <= catDist && dogDist <= duckDist)
+        if (dog != _levelData.objects.end() && dogDist < std::min(bestDist, dog->interactionRange) &&
+            dogDist <= catDist && dogDist <= duckDist)
         {
-            _dogLine = _animal
-                ? "BAU! (Da pollo ti capisco: l'ombra e' andata verso il mulino.)"
-                : "BAU BAU! BAU-BAU BAU!";
+            _dogLine = _animal ? dog->dialogueAltLine1 : dog->dialogueLine1;
             _talkNpc = 90;
         }
-        else if (catDist < bestDist && catDist <= duckDist)
+        else if (cat != _levelData.objects.end() && catDist < std::min(bestDist, cat->interactionRange) &&
+                 catDist <= duckDist)
         {
-            _dogLine = _animal ? "MIAO. (Le impronte girano intorno alla casa.)"
-                               : "MIAO? MRRR... MIAO MIAO.";
+            _dogLine = _animal ? cat->dialogueAltLine1 : cat->dialogueLine1;
             _talkNpc = 91;
         }
-        else if (duckDist < bestDist)
+        else if (duck != _levelData.objects.end() && duckDist < std::min(bestDist, duck->interactionRange))
         {
-            _dogLine = _animal ? "QUA. (Due uova sono rimaste in casa.)"
-                               : "QUA QUA! QUA-QUA QUA!";
+            _dogLine = _animal ? duck->dialogueAltLine1 : duck->dialogueLine1;
             _talkNpc = 92;
         }
         else if (bestNpc >= 0)
@@ -759,32 +764,47 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             }
         } });
     }
-    order.push_back({ _dogY, [&] {
-        shadow(r, _dogX, _dogY, 30);
-        if (dogAsleep)
-        {
-            static SDL_Texture* lying = nullptr;
-            if (!lying) lying = IMG_LoadTexture(r, "assets/art/cane_dorme.png");
-            const SDL_Rect src{ (int(_time * 1.2f) % 2) * 32, 0, 32, 32 };
-            // Stessa scala e stesso appoggio del cane in piedi.
-            const SDL_Rect dst{ int(_dogX) - 48, int(_dogY) - 81, 96, 96 };
-            SDL_RenderCopyEx(r, lying, &src, &dst, 0.0, nullptr,
-                             _dogDir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
-        }
-        else
-            coccode_actor::drawAnimal(r, _dogWalking ? "dog_walk" : "dog_idle", _dogX, _dogY, 96,
-                                      _dogDir, _time, 0.84f);
-    } });
+    const auto actorData = [&](const char* id) -> const LevelObjectData* {
+        for (const auto& object : _levelData.objects) if (object.id == id) return &object;
+        return nullptr;
+    };
+    const LevelObjectData* dogData = actorData("hub_dog");
+    const LevelObjectData* catData = actorData("hub_cat");
+    const LevelObjectData* duckData = actorData("hub_duck");
+    if (dogData)
+        order.push_back({ _dogY, [&] {
+            shadow(r, _dogX, _dogY, dogData->shadowSize);
+            if (dogAsleep)
+            {
+                static SDL_Texture* lying = nullptr;
+                if (!lying && !dogData->selectedAsset.empty())
+                    lying = IMG_LoadTexture(r, ("assets/art/" + dogData->selectedAsset + ".png").c_str());
+                const int frame = std::max(1, dogData->frameSize);
+                const SDL_Rect src{ (int(_time * 1.2f) % 2) * frame, 0, frame, frame };
+                const int size = int(dogData->height);
+                const SDL_Rect dst{ int(_dogX - size * 0.5f),
+                                    int(_dogY - size * 0.84375f), size, size };
+                if (lying) SDL_RenderCopyEx(r, lying, &src, &dst, 0.0, nullptr,
+                    _dogDir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+            }
+            else
+                coccode_actor::drawAnimal(r, dogData->asset + (_dogWalking ? "_walk" : "_idle"),
+                    _dogX, _dogY, dogData->height, _dogDir, _time, dogData->opacity);
+        } });
     if (!night)
     {
-        order.push_back({ _catY, [&] {
-            shadow(r, _catX, _catY, 26);
-            coccode_actor::drawAnimal(r, "cat_walk", _catX, _catY, 84, _catDir, _time, 0.84f);
-        } });
-        order.push_back({ _duckY, [&] {
-            shadow(r, _duckX, _duckY, 20);
-            coccode_actor::drawAnimal(r, "duck_walk", _duckX, _duckY, 62, _duckDir, _time, 0.875f);
-        } });
+        if (catData)
+            order.push_back({ _catY, [&] {
+                shadow(r, _catX, _catY, catData->shadowSize);
+                coccode_actor::drawAnimal(r, catData->asset + "_walk", _catX, _catY,
+                    catData->height, _catDir, _time, catData->opacity);
+            } });
+        if (duckData)
+            order.push_back({ _duckY, [&] {
+                shadow(r, _duckX, _duckY, duckData->shadowSize);
+                coccode_actor::drawAnimal(r, duckData->asset + "_walk", _duckX, _duckY,
+                    duckData->height, _duckDir, _time, duckData->opacity);
+            } });
         for (auto& n : _npcs)
             order.push_back({ n.y + n.feetOffset, [&] {
                 shadow(r, n.x, n.y + n.feetOffset, n.shadowSize);
