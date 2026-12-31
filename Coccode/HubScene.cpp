@@ -110,6 +110,7 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
             npc.name = object.label;
             npc.lines = { object.dialogueLine1, object.dialogueLine2, object.dialogueLine3 };
             npc.alternateLines = { object.dialogueAltLine1, object.dialogueAltLine2, object.dialogueAltLine3 };
+            npc.humanLines = { object.dialogueHumanLine1, object.dialogueHumanLine2 };
             npc.phase = object.phase;
             npc.range = object.range > 0.0f ? object.range : 34.0f;
             npc.speed = object.speed > 0.0f ? object.speed : 0.45f;
@@ -944,57 +945,90 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
                     Col{ 0, 220, 255, 255 }, 5);
     }
     if (intro) return;
-    // HUD piccolo sprite: uovo + numero, niente barra nera.
-    spr(r, "interior_14", 22, 18, 42, 42);
-    text(r, 70, 30, "x " + std::to_string(CoccodeGame::game()->progress.eggs), DBROWN, 3);
+    auto findUI = [&](const char* id) -> const LevelObjectData* {
+        for (const auto& object : _levelData.objects)
+            if (object.id == id) return &object;
+        return nullptr;
+    };
+    auto drawPanel = [&](const char* id) {
+        const LevelObjectData* object = findUI(id);
+        if (!object || !object->visible) return;
+        roundedRect(r, object->x, object->y, object->width, object->height,
+                    object->range, colorFromHex(object->color));
+        if (object->thickness > 0.0f)
+            rectOutline(r, object->x, object->y, object->width, object->height,
+                        colorFromHex(object->color2), object->thickness);
+    };
+    auto drawText = [&](const char* id, const std::string& value) {
+        const LevelObjectData* object = findUI(id);
+        if (!object || !object->visible) return;
+        const Col color = colorFromHex(object->color);
+        if (object->behavior == "center")
+            textCenter(r, object->x, object->y, value, color, object->scale);
+        else
+            text(r, object->x, object->y, value, color, object->scale);
+    };
+
+    const LevelObjectData* eggIcon = findUI("hub_egg_icon");
+    if (eggIcon)
+        spr(r, eggIcon->asset, eggIcon->x, eggIcon->y,
+            eggIcon->width, eggIcon->height, eggIcon->flipX);
+    const LevelObjectData* eggCount = findUI("hub_egg_count");
+    if (eggCount)
+        drawText("hub_egg_count", "x " + std::to_string(CoccodeGame::game()->progress.eggs));
+
     if (CoccodeGame::game()->progress.stage == 2 && (_cut == 2 || _cut == 4))
     {
-        static const char* nest[2][2] = {
-            { "COCCODE", "Ecco, l'uovo e' al suo posto." },
-            { "COCCODE", "Un momento... ne manca un altro! Era qui poco fa." } };
-        static const char* dog[7][2] = {
-            { "COCCODE", "Ehi! Svegliati!" },
-            { "COCCODE", "Svegliati, dai!" },
-            { "IL CANE", "Zzz... uff... che succede?" },
-            { "COCCODE", "Guarda che manca un uovo!" },
-            { "IL CANE", "Cosa?! Mi ero appisolato solo un attimo..." },
-            { "IL CANE", "Chiunque sia stato, non puo' essere lontano." },
-            { "COCCODE", "Domattina si riparte." } };
-        const char* const* line = _cut == 2 ? nest[_line] : dog[_line];
-        roundedRect(r, 190, 540, 900, 140, 22, Col{ 255, 250, 238, 245 });
-        text(r, 230, 562, line[0], PETROL, 3);
-        text(r, 230, 610, line[1], DARK, 2);
-        text(r, 930, 646, "E AVANTI", GREY, 2);
+        drawPanel("hub_cutscene_panel");
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "hub_cutscene" && object.type == "dialogue" &&
+                object.stateIndex == _cut && object.direction == _line)
+            {
+                drawText("hub_cutscene_name", object.dialogueTitle);
+                drawText("hub_cutscene_line", object.dialogueLine1);
+                break;
+            }
+        const LevelObjectData* advance = findUI("hub_cutscene_continue");
+        if (advance) drawText("hub_cutscene_continue", advance->label);
     }
     if (_talkNpc >= 0)
     {
-        roundedRect(r, 190, 500, 900, 180, 22, Col{ 255, 250, 238, 245 });
+        drawPanel("hub_talk_panel");
         if (_talkNpc >= 90)
         {
-            text(r, 230, 526, _talkNpc == 90 ? "IL CANE" : (_talkNpc == 91 ? "IL GATTO" : "L'ANATRA"), PETROL, 3);
-            text(r, 230, 576, _dogLine, DARK, 2);
+            const char* actorId = _talkNpc == 90 ? "hub_dog" : (_talkNpc == 91 ? "hub_cat" : "hub_duck");
+            const LevelObjectData* actor = findUI(actorId);
+            drawText("hub_talk_name", actor ? actor->dialogueTitle : std::string{});
+            drawText("hub_talk_line", _dogLine);
         }
         else
         {
-            auto& n = _npcs[_talkNpc];
-            text(r, 230, 526, n.name, PETROL, 3);
-            float y = 576;
-            // Le galline si capiscono solo da pollo (T e' bloccato a dialogo aperto).
-            if (_animal)
-                for (auto& lineText : n.lines) { text(r, 230, y, lineText, DARK, 2); y += 30; }
-            else
-            {
-                text(r, 230, y, "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!", DARK, 2);
-                text(r, 230, y + 30, "Non capisci. Con T diventi pollo.", GREY, 2);
-            }
+            const auto& npc = _npcs[_talkNpc];
+            drawText("hub_talk_name", npc.name);
+            const auto& lines = _animal ? npc.lines : npc.humanLines;
+            const LevelObjectData* textLayout = findUI("hub_talk_line");
+            float y = textLayout ? textLayout->y : 576.0f;
+            const float spacing = textLayout && textLayout->spacing > 0.0f ? textLayout->spacing : 30.0f;
+            for (const auto& lineText : lines)
+                if (!lineText.empty())
+                {
+                    if (textLayout) text(r, textLayout->x, y, lineText,
+                        colorFromHex(textLayout->color), textLayout->scale);
+                    y += spacing;
+                }
         }
-        text(r, 950, 640, "E CHIUDI", GREY, 2);
+        const LevelObjectData* close = findUI("hub_talk_close");
+        if (close) drawText("hub_talk_close", close->label);
     }
-    if (CoccodeGame::game()->progress.delivering || (!intro && carrying))
-        spr(r, "interior_14", _px - 16, _py - 36, 32, 32);
+    const LevelObjectData* heldEgg = findUI("hub_held_egg");
+    if (heldEgg && (CoccodeGame::game()->progress.delivering || (!intro && carrying)))
+        spr(r, heldEgg->asset, _px + heldEgg->offsetX, _py + heldEgg->offsetY,
+            heldEgg->width, heldEgg->height, heldEgg->flipX);
     if (_doneT > 0.0f)
     {
-        roundedRect(r, 340, 90, 600, 60, 14, Col{ 248, 232, 196, 245 });
-        textCenter(r, 640, 110, "UOVO NEL NIDO! SENTI LE GALLINE", DBROWN, 2.4f);
+        drawPanel("hub_done_panel");
+        const LevelObjectData* doneText = findUI("hub_done_text");
+        if (doneText) drawText("hub_done_text", doneText->label);
     }
+
 }
