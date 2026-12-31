@@ -1,47 +1,41 @@
 # Definizioni dei livelli
 
-I livelli platform vengono descritti da file JSON in questa cartella. Il primo file migrato e' `mulino.json`.
+I livelli platform vengono descritti da file JSON in questa cartella. Il motore C++ carica i dati geometrici e il catalogo comune di oggetti tramite `LevelData` e `LevelObjectData`.
 
-## Formato
+## Dati del livello
 
-- `formatVersion`: versione dello schema.
-- `id`: identificatore stabile del livello.
-- `width`, `height`: dimensioni della griglia in tile.
-- `tileMeters`: dimensione di un tile in metri Box2D.
-- `spawn`, `checkpoint`, `egg`: coordinate di gameplay.
-- `layers`: sei griglie numeriche, ciascuna lunga `width * height`.
+- `formatVersion`, `id`: versione e identificatore stabile.
+- `width`, `height`, `tileMeters`: dimensioni della griglia.
+- `spawn`, `checkpoint`, `egg`: dati di gameplay e coordinate iniziali.
+- `layers`: griglie numeriche `background`, `decor`, `scene`, `front`, `terrain` e `collision`.
+- `ground`: profilo del terreno nei livelli che usano una superficie procedurale.
+- `terrainStyle`: materiali, colori, dimensione tile e parametri visivi del terreno.
+- `objects`: istanze di scena, interazioni, oggetti fisici e ambientali.
 
-I layer sono `background`, `decor`, `scene`, `front`, `terrain` e `collision`. Le celle sono memorizzate in ordine riga-per-riga, dall'alto verso il basso. `-1` indica una cella vuota. I codici di tile e collisione mantengono la semantica del precedente editor.
+Le celle dei layer sono memorizzate in ordine riga-per-riga, dall'alto verso il basso. `-1` indica una cella vuota.
 
-## Responsabilita'
+## Catalogo comune degli oggetti
 
-Il JSON contiene geometria e dati posizionali. La logica di movimento, Box2D, interazioni, enigmi e animazioni resta in C++. In questo modo la conversione dei dati non cambia le regole del gameplay.
+Ogni elemento dell'array `objects` possiede un `id` stabile e un `type`. Le proprieta' comuni comprendono:
 
-Il loader attuale valida dimensioni e lunghezza dei layer. Non e' ancora una migrazione completa di tutte le scene: il porcile e le sue interazioni specifiche verranno portati nella stessa architettura in uno step successivo.
+- `asset`, `x`, `y`: risorsa e posizione.
+- `width`, `height`, `scale`, `rotation`, `flipX`: dimensioni e trasformazioni.
+- `depth`, `visible`, `scope`: ordine di disegno, visibilita' e scena di appartenenza.
+- `animation`, `behavior`, `speed`, `range`, `phase`, `direction`: comportamento e animazione.
+- `interaction`, `interactionX`, `interactionY`, `label`: interazioni e hotspot.
+- `condition`: condizione di visualizzazione, ad esempio un premio non ancora raccolto.
+- `repeatX`, `spacing`: istanze ripetute.
 
-## Porcile
+I tipi gia' supportati comprendono sprite e immagini (`pix`, `art`, `fx`, `image`), personaggi (`animal`), elementi ambientali (`bird`, `parallax-layer`, `parallax-fx`, `gradient`, `rect`), geometrie (`platform`, `collision-box`, `bridge`, `bridge-support`, `fence`, `tile-strip`), interazioni (`hotspot`, `interaction`, `anchor`, `pickup`) e oggetti interni (`repeat-pix`, `line`).
 
-Il livello porcile usa `porcile.json` per lunghezza, punto di ingresso, profilo del terreno, piattaforme e punti di interazione. Movimento, animazioni, personaggi, dialoghi e regole dell'enigma del recinto restano nella scena C++.
+Il loader comune valida gli oggetti e li rende disponibili sia a `PlatformLevelScene` sia a `PorcileScene`. Il JSON definisce istanze e parametri; il C++ mantiene i sistemi che le disegnano, simulano o fanno interagire.
 
-## Oggetti di scena JSON (porcile, prima migrazione)
+## Stato della migrazione
 
-Il porcile introduce l'array `objects`: ogni istanza ha un `id` stabile, un `type`, un `asset`, coordinate mondo `x/y`, profondita' `depth` e proprieta' opzionali. Il loader crea `LevelObjectData`; il renderer usa il tipo per disegnare l'istanza. Per spostare o rimuovere un elemento si modifica il JSON.
+- `mulino.json`: griglie, terreno, props principali, animali, hotspot, pickup, cancello, ponte, oggetti dell'interno casa e ambiente sono stati trasferiti nel catalogo.
+- `porcile.json`: terreno, piattaforme, props, animali, hotspot, ambiente, parallasse e premio sono stati trasferiti nel catalogo.
+- Restano da migrare e verificare altri dettagli di rendering, configurazioni di collisione e comportamenti speciali; la migrazione non va considerata completa finche' ogni elemento presente nelle scene non e' rappresentato dai dati JSON.
 
-Proprieta' comuni:
-- `id`, `type`, `asset`: identificazione, renderer e risorsa.
-- `x`, `y`: posizione nel mondo; per gli oggetti `art`, `y` e' il punto d'appoggio.
-- `width`, `height`, `scale`, `rotation`, `flipX`: dimensioni e trasformazione.
-- `depth`, `visible`: ordinamento e visibilita'.
-- `animation`, `direction`, `behavior`, `range`, `phase`: configurazione delle entita' animate.
-- `interaction`, `interactionX`, `interactionY`: identificatore e coordinate del punto d'interazione; gli hotspot possono essere oggetti `interaction` senza asset.
+## Regola architetturale
 
-Tipi attualmente renderizzati:
-- `art`: sprite dal catalogo `assets/art`.
-- `image`: immagine con dimensioni esplicite.
-- `animal`: entita' animata tramite il sistema degli attori.
-- `fence`: segmento di staccionata.
-- `tile-strip`: fascia ripetuta di tile.
-- `platform`: piattaforma visiva e superficie fisica; il loader ricava la geometria di collisione dalla sua posizione e dimensione.
-- `parallax-layer`, `bird`, `rect`: sfondi ripetuti, elementi ambientali animati e rettangoli colorati.
-
-La migrazione del porcile e' ancora in corso: cielo, parallasse, nuvole, uccelli, argine, alberi distanti, decorazioni principali, piattaforme, animali e hotspot sono nel catalogo JSON. Il terreno a tile e gli elementi dell'enigma/UI restano ancora parzialmente generati da codice e devono essere trasferiti prima di dichiarare il livello interamente configurabile.
+Il JSON deve poter aggiungere, spostare, ridimensionare, nascondere, sostituire o rimuovere un'istanza senza modificare il sorgente. Il C++ deve implementare i tipi di oggetto e i comportamenti riutilizzabili, non contenere coordinate specifiche dei singoli livelli.
