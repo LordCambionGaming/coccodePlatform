@@ -31,7 +31,7 @@ struct LevelObject : LevelObjectData
     bool isCollision() const { return kind == LevelObjectKind::Collision; }
     bool isRenderable() const;
 
-    void setActive(bool value) { active = value; }
+    void setActive(bool value) { active = value; visible = value; }
     void resetRuntime();
     void updateRuntime(float deltaSeconds);
 };
