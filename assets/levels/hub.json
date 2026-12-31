@@ -877,7 +877,8 @@
       "offsetY": 44,
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
-      "interactionRange": 105
+      "interactionRange": 105,
+      "promptOffsetY": -34
     },
     {
       "id": "npc_pina",
@@ -900,7 +901,8 @@
       "offsetY": 44,
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
-      "interactionRange": 105
+      "interactionRange": 105,
+      "promptOffsetY": -34
     },
     {
       "id": "npc_rooster",
@@ -923,7 +925,8 @@
       "offsetY": 44,
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
-      "interactionRange": 105
+      "interactionRange": 105,
+      "promptOffsetY": -34
     },
     {
       "id": "hub_bounds",
@@ -960,7 +963,9 @@
       "dialogueNightLine1": "BAU. BAU BAU... BAU.",
       "dialogueNightAltLine1": "Qui resto di guardia. A domattina.",
       "speed": 55,
-      "speedY": 135
+      "speedY": 135,
+      "label": "BAU BAU!",
+      "promptOffsetY": -112
     },
     {
       "id": "hub_cat",
