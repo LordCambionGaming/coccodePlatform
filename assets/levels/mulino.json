@@ -7974,7 +7974,10 @@
       "y": 10,
       "width": 330,
       "color": "#FFD696",
-      "depth": 2
+      "depth": 2,
+      "behavior": "sway",
+      "speed": 0.9,
+      "range": 5
     },
     {
       "id": "window_light",
