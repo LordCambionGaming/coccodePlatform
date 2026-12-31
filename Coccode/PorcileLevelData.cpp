@@ -180,7 +180,6 @@ PorcileLevelData PorcileLevelData::load(const std::string& path)
     data.spawnX = number(json, "spawnX");
     data.spawnFeetY = number(json, "spawnFeetY");
     data.ground = tuples<2>(json, "ground");
-    data.spots = tuples<2>(json, "spots");
     data.objects = loadObjects(json);
     if (json.find("\"terrainStyle\"") != std::string::npos)
     {
@@ -199,7 +198,7 @@ PorcileLevelData PorcileLevelData::load(const std::string& path)
     for (const auto& object : data.objects)
         if (object.type == "platform")
             data.ledges.push_back({ object.x, object.width, object.y });
-    if (data.length <= 0.0f || data.ground.size() < 2 || data.ledges.empty() || data.spots.size() != 11)
+    if (data.length <= 0.0f || data.ground.size() < 2 || data.ledges.empty())
         throw std::runtime_error("Dati geometrici del porcile incompleti o non validi");
     for (std::size_t i = 1; i < data.ground.size(); ++i)
         if (data.ground[i][0] <= data.ground[i - 1][0])
