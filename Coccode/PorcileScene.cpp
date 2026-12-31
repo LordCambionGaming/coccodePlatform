@@ -487,8 +487,10 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         {
             if (object.behavior == "drift")
             {
+                const float wrapWidth = object.range > 0.0f ? object.range : 1600.0f;
+                const float margin = object.offsetX != 0.0f ? object.offsetX : 160.0f;
                 const float x = std::fmod(worldX + _time * object.speed -
-                    cam * object.parallax + 1760.0f, 1600.0f) - 160.0f;
+                    cam * object.parallax + wrapWidth + margin, wrapWidth) - margin;
                 art(r, object.asset, x, object.y, object.scale,
                     object.rotation, object.flipX);
             }
@@ -517,9 +519,14 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         {
             const float x = std::fmod(worldX + _time * object.speed -
                 cam * object.parallax + 1560.0f, 1560.0f) - 140.0f;
-            const float y = object.y + std::sin(_time * 1.4f + object.phase) * 5.0f;
-            const int frame = (static_cast<int>(object.phase) % 2) * 3 +
-                static_cast<int>(_time * 7.0f + object.phase) % 3;
+            const float y = object.y + std::sin(_time *
+                (object.speedY > 0.0f ? object.speedY : 1.4f) + object.phase) *
+                (object.rangeY > 0.0f ? object.rangeY : 5.0f);
+            const int framesPerDirection = object.frameCount > 0 ? object.frameCount : 3;
+            const int directionCount = object.stateIndex > 0 ? object.stateIndex : 2;
+            const int frame = (static_cast<int>(object.phase) % directionCount) * framesPerDirection +
+                static_cast<int>(_time * (object.frameRate > 0.0f ? object.frameRate : 7.0f) +
+                                 object.phase) % framesPerDirection;
             Sprite* bird = coccode_actor::sprite("bird_" + std::to_string(frame));
             if (bird)
                 bird->render(r, RectF(x, y, object.width, object.height),
@@ -548,8 +555,8 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
                 feet = groundY(x);
             }
             std::string animation = object.animation.empty() ? "idle" : object.animation;
-            if (object.asset == "maiale" && worldX >= 1500.0f && worldX < 1900.0f)
-                animation = _solved ? "azione" : "idle";
+            if (!object.solvedAnimation.empty() && _solved)
+                animation = object.solvedAnimation;
             beast(r, object.asset + "_" + animation, object.shadowAsset,
                   x - cam, feet, object.width > 0.0f ? object.width : 72.0f,
                   direction, _time, object.opacity, object.shadowOffsetX, object.shadowOffsetY,
