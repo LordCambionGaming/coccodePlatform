@@ -131,6 +131,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.behavior = stringField(entry, "behavior");
         object.condition = stringField(entry, "condition");
         object.color = stringField(entry, "color");
+        object.color2 = stringField(entry, "color2");
         object.x = numberField(entry, "x", 0.0f, true);
         object.y = numberField(entry, "y", 0.0f, true);
         object.interactionX = numberField(entry, "interactionX", object.x, false);
