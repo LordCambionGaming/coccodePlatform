@@ -266,7 +266,11 @@
       "interactionRange": 130,
       "frameSize": 89,
       "frameHeight": 92,
-      "frameCount": 5
+      "frameCount": 5,
+      "exitOffsetX": 13,
+      "exitWidth": 62,
+      "exitY": 640,
+      "exitNightY": 598
     },
     {
       "id": "hub_gate_collision",
