@@ -1279,6 +1279,7 @@
     "deepSoilY": 660,
     "soilOffset": 44,
     "baseY": 672,
-    "surfaceOffset": 20
+    "surfaceOffset": 20,
+    "tileSize": 32
   }
 }
