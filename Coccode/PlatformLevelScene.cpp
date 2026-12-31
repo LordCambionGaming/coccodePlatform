@@ -1255,6 +1255,13 @@ static void lighting(SDL_Renderer* r, const std::vector<Light>& lights)
 
 void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
 {
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
     const float FLOOR_Y = houseObjectY("house_floor_anchor");
     const LevelObjectData* lampObject = findObject("house_lamp");
     const float sway = lampObject
