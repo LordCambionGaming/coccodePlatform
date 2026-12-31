@@ -738,13 +738,16 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
             const float x = notebook->x + notebook->offsetX;
             const float y = notebook->y + notebook->offsetY +
                 notebook->promptHeight + i * notebook->spacing;
-            text(r, x, y, _clue[i] && !line1.empty() ? line1 : "???",
-                 clue && !clue->color.empty() ? Col{
-                    Uint8((std::strtoul(clue->color.c_str() + (clue->color[0] == '#' ? 1 : 0), nullptr, 16) >> 16) & 255),
-                    Uint8((std::strtoul(clue->color.c_str() + (clue->color[0] == '#' ? 1 : 0), nullptr, 16) >> 8) & 255),
-                    Uint8(std::strtoul(clue->color.c_str() + (clue->color[0] == '#' ? 1 : 0), nullptr, 16) & 255), 255
-                 } : DBROWN,
-                 clue && clue->scale > 0.0f ? clue->scale : 1.8f);
+            if (clue)
+            {
+                const char* hex = clue->color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    clue->color.size() && clue->color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                const Col color{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                                 Uint8(rgb & 255), 255 };
+                text(r, x, y, _clue[i] && !line1.empty() ? line1 : clue->label,
+                     color, clue->scale);
+            }
             if (_clue[i] && !line2.empty())
                 text(r, x, y + notebook->range, line2, DBROWN,
                      clue && clue->scale > 0.0f ? clue->scale : 1.8f);
