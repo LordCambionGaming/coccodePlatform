@@ -1731,10 +1731,12 @@ void PlatformLevelScene::event(SDL_Event& evt)
             const float wy = _camY - (my - 360.0f) / (PPM * _zoom);
             int clicked = -1;
             for (int i = 0; i < 7; i++)
-                if (std::fabs(wx - HOTSPOTS[i].x) < 0.85f &&
-                    wy > HOTSPOTS[i].feetY - 0.3f &&
-                    wy < HOTSPOTS[i].feetY + 1.7f)
+            {
+                const LevelObjectData* hotspot = hotspotAt(i);
+                if (hotspot && std::fabs(wx - hotspot->x) < 0.85f &&
+                    wy > hotspot->y - 0.3f && wy < hotspot->y + 1.7f)
                     clicked = i;
+            }
             if (clicked == 5 && nearPuzzleStation())
                 openPuzzle();
             else if (clicked >= 0 && nearestHotspot() == clicked)
