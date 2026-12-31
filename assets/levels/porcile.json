@@ -38,33 +38,6 @@
       464
     ]
   ],
-  "ledges": [
-    [
-      768,
-      96,
-      432
-    ],
-    [
-      896,
-      128,
-      368
-    ],
-    [
-      1024,
-      192,
-      304
-    ],
-    [
-      2720,
-      96,
-      400
-    ],
-    [
-      2848,
-      128,
-      336
-    ]
-  ],
   "spots": [
     [
       300,
@@ -870,6 +843,66 @@
       "x": 1016,
       "y": 400,
       "scale": 2,
+      "depth": 3
+    },
+    {
+      "id": "pigpen_mud",
+      "type": "tile-strip",
+      "asset": "fango",
+      "x": 1472,
+      "y": 548,
+      "width": 448,
+      "height": 32,
+      "depth": 2
+    },
+    {
+      "id": "platform_wood_01",
+      "type": "platform",
+      "asset": "porcile/asse",
+      "x": 768,
+      "y": 432,
+      "width": 96,
+      "height": 20,
+      "depth": 3
+    },
+    {
+      "id": "platform_wood_02",
+      "type": "platform",
+      "asset": "porcile/asse",
+      "x": 896,
+      "y": 368,
+      "width": 128,
+      "height": 20,
+      "depth": 3
+    },
+    {
+      "id": "platform_wood_03",
+      "type": "platform",
+      "asset": "porcile/asse",
+      "x": 1024,
+      "y": 304,
+      "width": 192,
+      "height": 20,
+      "depth": 3
+    },
+    {
+      "id": "platform_hay_01",
+      "type": "platform",
+      "asset": "porcile/balla",
+      "x": 2720,
+      "y": 400,
+      "width": 96,
+      "height": 34,
+      "depth": 3
+    },
+    {
+      "id": "platform_hay_02",
+      "type": "platform",
+      "asset": "porcile/balla",
+      "x": 2848,
+      "y": 336,
+      "width": 128,
+      "height": 34,
       "depth": 3
     }
   ]
