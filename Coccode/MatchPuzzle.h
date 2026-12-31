@@ -1,32 +1,31 @@
 #pragma once
 #include <cmath>
+#include <array>
 
 // Enigma 001, "L'uovo nella coppa": spostando 2 fiammiferi la coppa si
 // capovolge e l'uovo resta fuori. Unita' = lunghezza di un fiammifero,
 // y verso l'alto, uovo in (0.5, 0.5).
 namespace match_puzzle
 {
-struct Slot { float x1, y1, x2, y2; };
-inline constexpr int SLOTS = 13;
-// 0-2 orizzontali, 3-7 verticali sopra la linea, 8-12 sotto.
-inline constexpr Slot SLOT[SLOTS] = {
-    {-.5f,0,.5f,0}, {0,0,1,0}, {.5f,0,1.5f,0},
-    {-.5f,0,-.5f,1}, {0,0,0,1}, {.5f,0,.5f,1}, {1,0,1,1}, {1.5f,0,1.5f,1},
-    {-.5f,-1,-.5f,0}, {0,-1,0,0}, {.5f,-1,.5f,0}, {1,-1,1,0}, {1.5f,-1,1.5f,0},
-};
 inline constexpr int START[4] = { 1, 4, 6, 10 };
 
 struct Puzzle
 {
     int phase = 0; // 0 da risolvere, 1 risolto
+    std::array<int, 4> startSlots{ START[0], START[1], START[2], START[3] };
     int at[4] = { START[0], START[1], START[2], START[3] };
 
+    void setStartSlots(const std::array<int, 4>& slots)
+    {
+        startSlots = slots;
+        reset();
+    }
     bool used(int slot) const
     {
         for (int a : at) if (a == slot) return true;
         return false;
     }
-    void reset() { for (int i = 0; i < 4; i++) at[i] = START[i]; }
+    void reset() { for (int i = 0; i < 4; i++) at[i] = startSlots[i]; }
     // Due soluzioni speculari (scorrimento a destra o a sinistra).
     bool correct() const
     {
