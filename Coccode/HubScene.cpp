@@ -759,7 +759,7 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
         for (auto& n : _npcs)
             order.push_back({ n.y + n.feetOffset, [&] {
                 shadow(r, n.x, n.y + n.feetOffset, n.shadowSize);
-                coccode_actor::drawAnimal(r, n.walking ? "chicken_walk" : "chicken_idle",
+                coccode_actor::drawAnimal(r, n.sheet + (n.walking ? "_walk" : "_idle"),
                                           n.x, n.y + n.feetOffset, n.renderSize, n.dir, _time);
             } });
     }
