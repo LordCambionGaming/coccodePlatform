@@ -3,7 +3,29 @@
 #include <string>
 #include <vector>
 
-// Geometria e punti di interazione del livello porcile.
+// Definizione serializzabile di un elemento visuale/interattivo del livello.
+// x/y sono coordinate mondo; per "art" y rappresenta il punto d'appoggio.
+struct LevelObjectData
+{
+    std::string id;
+    std::string type;
+    std::string asset;
+    std::string animation;
+    std::string interaction;
+    float x = 0.0f;
+    float y = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    float scale = 1.0f;
+    float rotation = 0.0f;
+    float depth = 0.0f;
+    int direction = 1;
+    bool visible = true;
+    bool flipX = false;
+};
+
+// Dati del livello porcile. La struttura verra' progressivamente assorbita
+// dal formato universale LevelData quando tutti i livelli saranno migrati.
 struct PorcileLevelData
 {
     float length = 0.0f;
@@ -12,5 +34,6 @@ struct PorcileLevelData
     std::vector<std::array<float, 2>> ground;
     std::vector<std::array<float, 3>> ledges;
     std::vector<std::array<float, 2>> spots;
+    std::vector<LevelObjectData> objects;
     static PorcileLevelData load(const std::string& path);
 };
