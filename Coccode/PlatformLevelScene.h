@@ -159,6 +159,7 @@ private:
     void checkPuzzleAdvance();
     void answerPuzzle();
     const LevelObjectData* findObject(const std::string& id) const;
+    const LevelObjectData* findPuzzleSlot(int stateIndex) const;
     const LevelObjectData* hotspotAt(int index) const;
     float houseObjectX(const std::string& id) const;
     float houseObjectY(const std::string& id) const;
