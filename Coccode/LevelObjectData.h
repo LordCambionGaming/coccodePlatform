@@ -59,7 +59,7 @@ struct LevelObjectData
     int requiredHints = 0;
     int stateIndex = -1;
     int frameSize = 0, frameHeight = 0, frameCount = 0;
-    float frameRate = 0.0f;
+    float frameRate = 0.0f, frameRateAlt = 0.0f, endTime = 0.0f;
     int repeatX = 1;
     bool visible = true;
     bool flipX = false;
