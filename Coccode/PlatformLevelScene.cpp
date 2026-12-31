@@ -168,6 +168,19 @@ PlatformLevelScene::PlatformLevelScene(int levelIndex)
       _levelData(LevelData::load("assets/levels/mulino.json"))
 {
     setBlocking(true);
+    std::array<int, 4> puzzleStart{};
+    for (int i = 0; i < 4; ++i)
+    {
+        const auto start = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [i](const LevelObjectData& object) {
+                return object.scope == "puzzle_ui" && object.type == "match-start" &&
+                       object.stateIndex == i;
+            });
+        if (start == _levelData.objects.end())
+            throw std::runtime_error("match-start mancante nel JSON");
+        puzzleStart[i] = static_cast<int>(start->targetX);
+    }
+    _puzzle.setStartSlots(puzzleStart);
 
     // La camera deve partire centrata sullo spawn reale. Il valore
     // predefinito 10.0 mostrava il personaggio vicino al bordo sinistro
