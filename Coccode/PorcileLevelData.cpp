@@ -140,6 +140,8 @@ namespace
             object.animation = stringValue(entry, "animation", "idle");
             object.interaction = stringValue(entry, "interaction");
             object.behavior = stringValue(entry, "behavior");
+            object.condition = stringValue(entry, "condition");
+            object.color = stringValue(entry, "color");
             object.x = number(entry, "x");
             object.y = number(entry, "y");
             object.interactionX = optionalNumber(entry, "interactionX", object.x);
@@ -151,11 +153,14 @@ namespace
             object.depth = optionalNumber(entry, "depth", 0.0f);
             object.range = optionalNumber(entry, "range", 0.0f);
             object.phase = optionalNumber(entry, "phase", 0.0f);
+            object.speed = optionalNumber(entry, "speed", 0.0f);
+            object.parallax = optionalNumber(entry, "parallax", 1.0f);
+            object.repeatX = static_cast<int>(optionalNumber(entry, "repeatX", 1.0f));
             object.direction = static_cast<int>(optionalNumber(entry, "direction", 1.0f));
             object.visible = optionalBool(entry, "visible", true);
             object.flipX = optionalBool(entry, "flipX", false);
             if (object.id.empty() || object.type.empty() ||
-                (object.asset.empty() && object.type != "interaction"))
+                (object.asset.empty() && object.type != "interaction" && object.type != "rect"))
                 throw std::runtime_error("Porcile JSON: ogni oggetto richiede id, type e asset");
             if (object.scale <= 0.0f)
                 throw std::runtime_error("Porcile JSON: scala non valida per " + object.id);
