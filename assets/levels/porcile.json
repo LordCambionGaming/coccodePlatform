@@ -423,7 +423,12 @@
       "y": 562,
       "scale": 2,
       "interaction": "SIGN",
-      "depth": 7
+      "depth": 7,
+      "dialogueTitle": "CARTELLO",
+      "dialogueLine1": "TRE STACCIONATE, DRITTE, DA PALETTO A PALETTO.",
+      "dialogueLine2": "E MAI SOPRA UNA BESTIA: LA DIREZIONE.",
+      "clueLine1": "3 STACCIONATE DRITTE",
+      "clueLine2": ""
     },
     {
       "id": "clothesline",
@@ -434,7 +439,12 @@
       "scale": 2,
       "interaction": "LINE",
       "depth": 7,
-      "interactionY": 560
+      "interactionY": 560,
+      "dialogueTitle": "STENDINO",
+      "dialogueLine1": "Due mollette vuote e un cartellino: FIOCCO ROSSO DELLA DOMENICA.",
+      "dialogueLine2": "Impronte a zoccoletto portano dritte al porcile.",
+      "clueLine1": "RANA: COL FIOCCO",
+      "clueLine2": "ROSSO"
     },
     {
       "id": "puddle",
@@ -445,7 +455,12 @@
       "scale": 2,
       "interaction": "PUDDLE",
       "depth": 7,
-      "interactionY": 528
+      "interactionY": 528,
+      "dialogueTitle": "POZZANGHERA",
+      "dialogueLine1": "Fango rimestato e ciuffi di lana impiastricciati.",
+      "dialogueLine2": "Qualcuno si e' rotolato qui, e la pecora gli si e' appiccicata.",
+      "clueLine1": "PECORA: COL MAIALE",
+      "clueLine2": "INFANGATO"
     },
     {
       "id": "water_trough",
@@ -456,7 +471,10 @@
       "scale": 2,
       "interaction": "TROUGH",
       "depth": 7,
-      "interactionY": 560
+      "interactionY": 560,
+      "dialogueTitle": "ABBEVERATOIO",
+      "dialogueLine1": "Acqua pulita. Strano, per un porcile.",
+      "dialogueLine2": ""
     },
     {
       "id": "carrots",
@@ -467,7 +485,12 @@
       "scale": 2,
       "interaction": "CARROTS",
       "depth": 7,
-      "interactionY": 464
+      "interactionY": 464,
+      "dialogueTitle": "CAROTE ROSICCHIATE",
+      "dialogueLine1": "Fili di paglia intrecciata e pelo di coniglio.",
+      "dialogueLine2": "Il chiodo del cappello di Sora Setola, li' accanto, e' vuoto.",
+      "clueLine1": "CONIGLIO: COL MAIALE",
+      "clueLine2": "DEL CAPPELLO"
     },
     {
       "id": "haystack",
@@ -478,7 +501,12 @@
       "scale": 2,
       "interaction": "HAY",
       "depth": 7,
-      "interactionY": 336
+      "interactionY": 336,
+      "dialogueTitle": "FIENO",
+      "dialogueLine1": "Sotto il fieno c'e' un MAZZUOLO di legno!",
+      "dialogueLine2": "Ora si possono piantare le staccionate.",
+      "dialogueAltLine1": "Solo fieno. E uno starnuto.",
+      "dialogueAltLine2": ""
     },
     {
       "id": "bush_1",
@@ -869,7 +897,12 @@
       "x": 1360,
       "y": 560,
       "interaction": "SETOLA",
-      "depth": 9
+      "depth": 9,
+      "dialogueTitle": "SORA SETOLA",
+      "dialogueLine1": "I miei sette tesori? Due nello stesso angolo e sono musate!",
+      "dialogueLine2": "E la pecora e' tornata color cioccolato. Si strofina, quella.",
+      "clueLine1": "UN MAIALE PER ZONA",
+      "clueLine2": ""
     },
     {
       "id": "brunilde_interaction",
@@ -878,7 +911,10 @@
       "x": 2360,
       "y": 464,
       "interaction": "BRUNILDE",
-      "depth": 9
+      "depth": 9,
+      "dialogueTitle": "BRUNILDE",
+      "dialogueLine1": "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
+      "dialogueLine2": "Sul morbido e sul ROSSO. Muu-to come un pesce, eh."
     },
     {
       "id": "pippo_interaction",
@@ -887,7 +923,10 @@
       "x": 3180,
       "y": 464,
       "interaction": "PIPPO",
-      "depth": 9
+      "depth": 9,
+      "dialogueTitle": "PIPPO",
+      "dialogueLine1": "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
+      "dialogueLine2": "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici."
     },
     {
       "id": "crate_interaction",
@@ -896,7 +935,10 @@
       "x": 1130,
       "y": 304,
       "interaction": "CRATE",
-      "depth": 9
+      "depth": 9,
+      "dialogueTitle": "CASSE",
+      "dialogueLine1": "C'e' scritto GHIANDE SCELTE. Dentro: bucce.",
+      "dialogueLine2": ""
     },
     {
       "id": "pigpen_gate_interaction",
