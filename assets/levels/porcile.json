@@ -294,7 +294,11 @@
       "direction": -1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pig_2",
@@ -307,7 +311,11 @@
       "direction": 1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pig_3",
@@ -320,7 +328,11 @@
       "direction": -1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pig_4",
@@ -333,7 +345,11 @@
       "direction": 1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pig_5",
@@ -346,7 +362,11 @@
       "direction": -1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pig_6",
@@ -359,7 +379,11 @@
       "direction": 1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "frog_guest",
@@ -372,7 +396,11 @@
       "direction": 1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "sheep_guest",
@@ -385,7 +413,11 @@
       "direction": -1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "rabbit_guest",
@@ -398,7 +430,11 @@
       "direction": 1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pig_extra",
@@ -411,7 +447,11 @@
       "direction": -1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "cow",
@@ -424,7 +464,11 @@
       "direction": -1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "deer",
@@ -437,7 +481,11 @@
       "direction": -1,
       "depth": 6,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "sign",
@@ -652,7 +700,11 @@
       "range": 60,
       "phase": 0,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "walking_chick_2",
@@ -668,7 +720,11 @@
       "range": 60,
       "phase": 0.5,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "walking_chick_3",
@@ -684,7 +740,11 @@
       "range": 60,
       "phase": 1,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pigpen_fence",
@@ -694,7 +754,10 @@
       "y": 536,
       "width": 448,
       "height": 0,
-      "depth": 8
+      "depth": 8,
+      "spacing": 32,
+      "thickness": 12,
+      "offsetY": 6
     },
     {
       "id": "pigpen_post_1",
@@ -1375,7 +1438,8 @@
       "y": 0,
       "depth": -10,
       "width": 40,
-      "height": 23
+      "height": 23,
+      "tileSize": 32
     },
     {
       "id": "pen_grass",
@@ -1386,7 +1450,8 @@
       "y": 28,
       "depth": -5,
       "width": 21,
-      "height": 21
+      "height": 21,
+      "tileSize": 32
     },
     {
       "id": "pen_bush_1",
@@ -1581,7 +1646,11 @@
       "direction": -1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_animal_2",
@@ -1596,7 +1665,11 @@
       "direction": 1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_animal_3",
@@ -1611,7 +1684,11 @@
       "direction": -1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_animal_4",
@@ -1626,7 +1703,11 @@
       "direction": 1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_animal_5",
@@ -1641,7 +1722,11 @@
       "direction": -1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_animal_6",
@@ -1656,7 +1741,11 @@
       "direction": 1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_animal_7",
@@ -1671,7 +1760,11 @@
       "direction": -1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_animal_8",
@@ -1686,7 +1779,11 @@
       "direction": 1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_animal_9",
@@ -1701,7 +1798,11 @@
       "direction": -1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_animal_10",
@@ -1716,7 +1817,11 @@
       "direction": 1,
       "offsetY": 24,
       "shadowAsset": "art/porcile/ombra",
-      "opacity": 0.84
+      "opacity": 0.84,
+      "shadowWidth": 0.56,
+      "shadowHeight": 0.14,
+      "shadowOffsetX": -0.28,
+      "shadowOffsetY": -0.07
     },
     {
       "id": "pen_post_1",
