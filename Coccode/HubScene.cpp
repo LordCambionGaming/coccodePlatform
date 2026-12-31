@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <utility>
 using namespace lordcambion;
 using namespace draw;
 namespace
@@ -27,7 +28,6 @@ namespace
                          Point(1, 1), 0.0f,
                          flipX ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
     }
-    struct Box { float x, y, w, h; };
     // Scene Object senza hitbox: fieno, nido, lampioni,
     // cartello, fiori, ciuffi e decorazioni piccole.
     // Hitbox diverse: Coccode vero 34x50, pollo piccolo
