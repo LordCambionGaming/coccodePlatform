@@ -51,7 +51,7 @@ namespace
 
     // Riempie un rettangolo ripetendo un tile 16x16.
     void tiles(SDL_Renderer* r, const std::string& name, float x, float y,
-               int cols, int rows, float size = float(T))
+               int cols, int rows, float size)
     {
         for (int i = 0; i < cols; i++)
             for (int j = 0; j < rows; j++)
@@ -75,26 +75,28 @@ namespace
     }
 
     void beast(SDL_Renderer* r, const std::string& id, const std::string& shadowAsset,
-               float x, float feet, float size, int dir, float time, float opacity)
+               float x, float feet, float size, int dir, float time, float opacity,
+               float shadowOffsetX, float shadowOffsetY, float shadowWidth, float shadowHeight)
     {
         if (!shadowAsset.empty())
-            image(r, shadowAsset, x - size * 0.28f, feet - size * 0.07f,
-                  size * 0.56f, size * 0.14f);
+            image(r, shadowAsset, x + size * shadowOffsetX, feet + size * shadowOffsetY,
+                  size * shadowWidth, size * shadowHeight);
         coccode_actor::drawAnimal(r, id, x, feet, size, dir, time, opacity);
     }
 
     // Staccionata in qualsiasi direzione: traverse ripetute e ruotate.
     void fence(SDL_Renderer* r, const std::string& asset,
-               float x1, float y1, float x2, float y2)
+               float x1, float y1, float x2, float y2,
+               float spacing, float thickness, float offsetY)
     {
         const float len = std::hypot(x2 - x1, y2 - y1);
         const double angle = std::atan2(y2 - y1, x2 - x1) * 180.0 / 3.14159265;
-        const int n = std::max(1, int(len / 32.0f + 0.5f));
+        const int n = std::max(1, int(len / std::max(1.0f, spacing) + 0.5f));
         for (int i = 0; i < n; i++)
         {
             const float f = (i + 0.5f) / n;
             image(r, asset, x1 + (x2 - x1) * f - len / n / 2 - 1,
-                  y1 + (y2 - y1) * f - 6, len / n + 2, 12, angle);
+                  y1 + (y2 - y1) * f - offsetY, len / n + 2, thickness, angle);
         }
     }
 
@@ -550,12 +552,14 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
                 animation = _solved ? "azione" : "idle";
             beast(r, object.asset + "_" + animation, object.shadowAsset,
                   x - cam, feet, object.width > 0.0f ? object.width : 72.0f,
-                  direction, _time, object.opacity);
+                  direction, _time, object.opacity, object.shadowOffsetX, object.shadowOffsetY,
+                  object.shadowWidth, object.shadowHeight);
         }
         else if (object.type == "fence")
         {
             fence(r, object.asset, worldX - cam, object.y,
-                  worldX + object.width - cam, object.y + object.height);
+                  worldX + object.width - cam, object.y + object.height,
+                  object.spacing, object.thickness, object.offsetY);
         }
         else if (object.type == "tile-strip")
         {
@@ -659,7 +663,8 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     for (const auto& object : _levelData.objects)
         if (object.scope == "pen" && object.type == "tile-grid" && object.visible)
             tiles(r, object.asset, object.x, object.y,
-                  static_cast<int>(object.width), static_cast<int>(object.height));
+                  static_cast<int>(object.width), static_cast<int>(object.height),
+                  object.tileSize > 0.0f ? object.tileSize : float(T));
 
     for (const auto& object : _levelData.objects)
         if (object.scope == "pen" && object.type == "art" &&
@@ -672,7 +677,8 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
         const auto& a = _levelData.penPosts.at(_fences[j].first);
         const auto& b = _levelData.penPosts.at(_fences[j].second);
         fence(r, _levelData.penFenceAsset, penOriginX() + a[0], penOriginY() + a[1],
-              penOriginX() + b[0], penOriginY() + b[1]);
+              penOriginX() + b[0], penOriginY() + b[1],
+              _levelData.penFenceSpacing, _levelData.penFenceThickness, _levelData.penFenceOffsetY);
     }
 
     for (const auto& object : _levelData.objects)
@@ -681,7 +687,8 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
                   penOriginX() + object.x + object.offsetX,
                   penOriginY() + object.y + object.offsetY,
                   object.width > 0.0f ? object.width : 96.0f,
-                  object.direction, _time, object.opacity);
+                  object.direction, _time, object.opacity, object.shadowOffsetX, object.shadowOffsetY,
+                  object.shadowWidth, object.shadowHeight);
 
     int postIndex = 0;
     for (const auto& object : _levelData.objects)
