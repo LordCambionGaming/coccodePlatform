@@ -40,6 +40,7 @@ struct LevelObjectData
     float scale = 1.0f;
     float opacity = 1.0f;
     float shadowSize = 0.0f;
+    float thickness = 0.0f;
     float rotation = 0.0f;
     float depth = 0.0f;
     float range = 0.0f;
