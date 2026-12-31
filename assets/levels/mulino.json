@@ -7903,6 +7903,15 @@
       "y": 0,
       "scale": 2,
       "depth": 6
+    },
+    {
+      "id": "house_floor_anchor",
+      "type": "anchor",
+      "scope": "house_interior",
+      "asset": "",
+      "x": 0,
+      "y": 610,
+      "depth": -20
     }
   ]
 }
