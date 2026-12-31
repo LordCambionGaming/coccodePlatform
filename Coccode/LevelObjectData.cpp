@@ -188,6 +188,14 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.targetY = numberField(entry, "targetY", 0.0f, false);
         object.patrolX = numberField(entry, "patrolX", 0.0f, false);
         object.patrolY = numberField(entry, "patrolY", 0.0f, false);
+        object.pauseDuration = numberField(entry, "pauseDuration", 0.0f, false);
+        object.pauseInitial = numberField(entry, "pauseInitial", 0.0f, false);
+        object.barkRange = numberField(entry, "barkRange", 0.0f, false);
+        object.barkReleaseRange = numberField(entry, "barkReleaseRange", 0.0f, false);
+        object.followStartRange = numberField(entry, "followStartRange", 0.0f, false);
+        object.followStopRange = numberField(entry, "followStopRange", 0.0f, false);
+        object.stopDistance = numberField(entry, "stopDistance", 0.0f, false);
+        object.directionDeadzone = numberField(entry, "directionDeadzone", 0.0f, false);
         object.exitOffsetX = numberField(entry, "exitOffsetX", 0.0f, false);
         object.exitWidth = numberField(entry, "exitWidth", 0.0f, false);
         object.exitY = numberField(entry, "exitY", 0.0f, false);
