@@ -2246,8 +2246,8 @@ void PlatformLevelScene::render()
 
         cross(r, cx, SY(pos.y), 9.0f, DEBUG_RED);          // centro
         cross(r, cx, feetY, 8.0f, DEBUG_GREEN);            // piedi
-        cross(r, SX(SPAWN_X), SY(SPAWN_FEET_Y), 12.0f, DEBUG_CYAN);
-        text(r, SX(SPAWN_X) + 14.0f, SY(SPAWN_FEET_Y) - 8.0f,
+        cross(r, SX(_levelData.spawnX), SY(_levelData.spawnFeetY), 12.0f, DEBUG_CYAN);
+        text(r, SX(_levelData.spawnX) + 14.0f, SY(_levelData.spawnFeetY) - 8.0f,
              "SPAWN PIEDI", DARK, 1.5f);
 
         // Direzione guardata e velocita' vera.
