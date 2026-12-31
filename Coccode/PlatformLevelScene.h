@@ -176,6 +176,8 @@ private:
     void answerPuzzle();
     const LevelObjectData* findObject(const std::string& id) const;
     const LevelObjectData* hotspotAt(int index) const;
+    float houseObjectX(const std::string& id, float fallback) const;
+    float houseObjectY(const std::string& id, float fallback) const;
     int nearestHotspot() const;
     void examineHotspot(int index);
     void openDialogue(const std::string& name, const std::string& line1,
