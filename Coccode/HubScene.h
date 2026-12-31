@@ -56,7 +56,7 @@ private:
     bool walkTo(float x, float y, float dt);
     void hintForest();
     void updateGate(float dt);
-    float _dogPause = 1.0f;
+    float _dogPause = 0.0f;
     float _catX = 0, _catY = 0, _duckX = 0, _duckY = 0;
     int _catDir = 1, _duckDir = -1;
     std::string _dogLine;
