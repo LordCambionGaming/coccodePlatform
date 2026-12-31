@@ -1949,6 +1949,58 @@
       "x": 90,
       "y": 560,
       "depth": 0
+    },
+    {
+      "id": "puzzle_confirm",
+      "type": "ui-button",
+      "scope": "puzzle_ui",
+      "asset": "bottone_arancio",
+      "x": 1000,
+      "y": 560,
+      "width": 240,
+      "height": 60,
+      "label": "CONFERMA",
+      "offsetY": 22,
+      "behavior": "confirm"
+    },
+    {
+      "id": "puzzle_clear",
+      "type": "ui-button",
+      "scope": "puzzle_ui",
+      "asset": "bottone",
+      "x": 1000,
+      "y": 480,
+      "width": 240,
+      "height": 60,
+      "label": "CANCELLA",
+      "offsetY": 22,
+      "behavior": "clear"
+    },
+    {
+      "id": "puzzle_hint",
+      "type": "ui-button",
+      "scope": "puzzle_ui",
+      "asset": "bottone",
+      "x": 1000,
+      "y": 80,
+      "width": 240,
+      "height": 60,
+      "label": "SUGGERIMENTO",
+      "offsetY": 22,
+      "behavior": "hint"
+    },
+    {
+      "id": "puzzle_exit",
+      "type": "ui-button",
+      "scope": "puzzle_ui",
+      "asset": "bottone",
+      "x": 1000,
+      "y": 160,
+      "width": 240,
+      "height": 60,
+      "label": "ESCI",
+      "offsetY": 22,
+      "behavior": "exit"
     }
   ],
   "terrainStyle": {
