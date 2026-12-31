@@ -133,7 +133,7 @@ LevelData LevelData::load(const std::string& path)
     data.length = number(json, "length", 0.0f, false);
     data.ground = tuples<2>(json, "ground");
 
-    data.objects = loadLevelObjects(path);
+    data.objects = LevelObjectFactory::createAll(loadLevelObjects(path));
     data.terrainStyle = loadLevelTerrainStyle(path);
 
     bool hasSpawn = false;
