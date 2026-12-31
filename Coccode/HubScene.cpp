@@ -70,7 +70,7 @@ namespace
     }
 }
 HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
-    _levelData(LevelData::load("assets/levels/hub.json"))
+    _levelData(LevelData::loadById("hub"))
 {
     setBlocking(true);
     const auto spawn = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
