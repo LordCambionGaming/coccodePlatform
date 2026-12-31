@@ -1315,24 +1315,19 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
     const float f = 1.0f + 0.04f * std::sin(_time * 7.0f) + 0.03f * std::sin(_time * 13.0f);
     lighting(r, { { houseObjectX("house_fireplace", 950.0f), FLOOR_Y - 40, 430 * f, 255, 160, 80 },
                   { houseObjectX("house_fireplace", 950.0f), FLOOR_Y - 30, 140 * f, 255, 190, 100 },
-                  { 780 + sway, FLOOR_Y - 250, 330, 255, 214, 150 },
+                  { lampObject ? lampObject->x + sway : 780.0f, lampObject ? lampObject->y + 10.0f : FLOOR_Y - 250.0f, 330, 255, 214, 150 },
                   { houseObjectX("house_window", 470.0f), FLOOR_Y - 140, 230, 120, 170, 255 } });
 
-    struct Prompt { float x; float h; };
-    // Il secondo valore e' l'altezza dell'oggetto sopra il pavimento.
-    const Prompt prompts[4] = {
-        { houseObjectX("house_door", 300.0f), 132.0f },
-        { houseObjectX("house_window", 470.0f), 183.0f },
-        { houseObjectX("house_table", 640.0f), 93.0f },
-        { houseObjectX("house_fireplace", 950.0f), 168.0f },
+    const char* promptObjects[] = {
+        "house_door", "house_window", "house_table", "house_fireplace"
     };
-    for (const Prompt& prompt : prompts)
+    for (const char* id : promptObjects)
     {
-        if (std::fabs(_houseX - prompt.x) >= 58.0f)
-            continue;
-        const float y = houseObjectY("house_floor_anchor", 610.0f) - prompt.h - 40.0f;
-        roundedRect(r, prompt.x - 24, y, 48, 34, 10, Col{ 24, 24, 28, 215 });
-        textCenter(r, prompt.x, y + 9, "E", YELLOW, 1.65f);
+        const LevelObjectData* object = findObject(id);
+        if (!object || std::fabs(_houseX - object->x) >= 58.0f) continue;
+        const float y = FLOOR_Y - object->height - 40.0f;
+        roundedRect(r, object->x - 24, y, 48, 34, 10, Col{ 24, 24, 28, 215 });
+        textCenter(r, object->x, y + 9, "E", YELLOW, 1.65f);
         break;
     }
     if (_toastTime > 0.0f)
