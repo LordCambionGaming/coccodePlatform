@@ -1,7 +1,12 @@
 #include "HubScene.h"
 #include "CoccodeActor.h"
-#include "WorldMapScene.h"
+#include "ForestScene.h"
+#include "PlatformLevelScene.h"
 #include "CoccodeGame.h"
+#include "PauseMenu.h"
+#include "SaveGame.h"
+#include <SDL_image.h>
+#include <map>
 #include "Window.h"
 #include <algorithm>
 #include <cmath>
@@ -25,13 +30,13 @@ namespace
     // Impronte a terra complete, non una linea ai piedi:
     // il rettangolo debug e' esattamente l'area che blocca.
     const Box COLLIDERS[] = {
-        { 104, 356, 272, 50 },     // impronta base pollaio
-        { 486, 366, 18, 40 },      // tronco albero sinistra
-        { 1036, 366, 18, 40 },     // tronco albero destra
-        { 832, 366, 48, 36 },      // pozzo
-        { 606, 612, 52, 30 },      // cassa
-        { 672, 612, 40, 28 },      // barile
-        { 258, 580, 80, 28 },      // abbeveratoio
+        { 76, 300, 304, 104 },     // pollaio intero
+        { 486, 300, 18, 106 },     // tronco albero sinistra
+        { 1036, 300, 18, 106 },    // tronco albero destra
+        { 824, 340, 64, 62 },      // pozzo
+        { 605, 586, 56, 55 },      // cassa
+        { 674, 588, 36, 49 },      // barile
+        { 256, 578, 84, 28 },      // abbeveratoio
         { 30, 656, 1048, 44 },     // staccionata fino al varco
         { 1166, 656, 108, 44 },    // staccionata dopo il varco
     };
@@ -41,8 +46,9 @@ namespace
     // 28x40. I piedi restano il riferimento comune.
     bool hits(float px, float feetY, bool animal)
     {
+        // Visto dall'alto conta solo l'impronta dei piedi.
         const float halfW = animal ? 14.0f : 17.0f;
-        const float height = animal ? 40.0f : 50.0f;
+        const float height = 14.0f;
         const float left = px - halfW, right = px + halfW;
         const float top = feetY - height, bottom = feetY;
         for (const Box& b : COLLIDERS)
@@ -51,7 +57,20 @@ namespace
                 return true;
         return false;
     }
-    float playerHeight(bool animal) { return animal ? 40.0f : 50.0f; }
+    void art(SDL_Renderer* r, const std::string& name, float cx, float bottom, int k = 2)
+    {
+        static std::map<std::string, SDL_Texture*> cache;
+        SDL_Texture*& t = cache[name];
+        if (!t) t = IMG_LoadTexture(r, ("assets/art/" + name + ".png").c_str());
+        int w = 0, h = 0;
+        if (!t || SDL_QueryTexture(t, nullptr, nullptr, &w, &h)) return;
+        const SDL_Rect d{ int(cx) - w * k / 2, int(bottom) - h * k, w * k, h * k };
+        SDL_RenderCopy(r, t, nullptr, &d);
+    }
+    void shadow(SDL_Renderer* r, float cx, float cy, float rx)
+    {
+        draw::ellipse(r, cx, cy, rx, rx * 0.22f, Col{ 30, 60, 20, 70 });
+    }
 }
 HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1))
 {
@@ -67,7 +86,74 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1))
 }
 void HubScene::update(float dt)
 {
+    if (_pause.open) return;
     _time += dt;
+    _doneT = std::max(0.0f, _doneT - dt);
+    auto& progress = CoccodeGame::game()->progress;
+    const int key = progress.stage * 100 + progress.eggs * 10 + int(progress.introSeen);
+    if (key != _savedKey)
+    {
+        _savedKey = key;
+        save_game::write(progress);
+    }
+    // Hub ripreso da un salvataggio: le galline sanno gia' del bosco.
+    if (progress.stage == 1 && !_npcs.empty() && _introT >= 0.0f)
+    {
+        hintForest();
+        _introT = -1.0f;
+    }
+    if (!progress.introSeen)
+    {
+        _introT += dt;
+        _dogX = 600.0f; _dogY = 480.0f; _dogDir = -1;
+        _dogBarking = _dogWalking = false;
+        if (_introT > 17.0f)
+        {
+            progress.introSeen = true;
+            _introT = 0.0f;
+        }
+        return;
+    }
+    if (progress.stage == 2)
+    {
+        updateCutscene(dt);
+        return;
+    }
+    if (progress.delivering)
+    {
+        if (_deliverStep == 0)
+        {
+            _deliverStep = 1;
+            _px = 700.0f; _py = 450.0f;
+            _talkNpc = -1;
+        }
+        // Coccode torna da solo al nido fuori dal pollaio.
+        const float tx = _deliverStep == 1 ? 560.0f : 386.0f;
+        const float ty = _deliverStep == 1 ? 390.0f : 374.0f;
+        const float dx = tx - _px, dy = ty - _py, dl = std::hypot(dx, dy);
+        const float step = 90.0f * dt;
+        _dir = dx > 0 ? 1 : -1;
+        _moving = true;
+        _walk += dt * 5.0f;
+        if (dl > step)
+        {
+            _px += dx / dl * step;
+            _py += dy / dl * step;
+        }
+        else if (_deliverStep == 1)
+            _deliverStep = 2;
+        else
+        {
+            progress.delivering = false;
+            progress.eggs = std::max(progress.eggs, 1);
+            progress.stage = 1;
+            hintForest();
+            _deliverStep = 0;
+            _moving = false;
+            _doneT = 5.0f;
+        }
+        return;
+    }
     if (_talkNpc >= 0) return;
     const Uint8* k = SDL_GetKeyboardState(nullptr);
     float vx = 0, vy = 0;
@@ -93,39 +179,66 @@ void HubScene::update(float dt)
     // staccionata, senza click o E su un cartello.
     if (_px > 1098.0f && _px < 1156.0f && _py > 640.0f)
     {
-        Game::instance()->pushScene(new WorldMapScene());
-        _py = 600.0f;
-        return;
+        // Niente mappa: si riprende dal punto dell'avventura.
+        const int stage = CoccodeGame::game()->progress.stage;
+        if (stage == 0)
+            Game::instance()->pushScene(new PlatformLevelScene(0));
+        else if (stage == 1)
+            Game::instance()->pushScene(new ForestScene());
+        else
+        {
+            _py = 590.0f;
+            _dogLine = "Di notte non si va da nessuna parte... (continua)";
+            _talkNpc = 90;
+        }
     }
     for (auto& n : _npcs)
     {
+        // Avanti e indietro con una pausa agli estremi: cammina solo
+        // quando si sposta davvero, altrimenti sta ferma.
         const float oldX = n.x;
-        n.x = n.homeX + std::sin(_time * 0.45f + n.phase) * 34.0f;
-        n.y = n.homeY + std::cos(_time * 0.32f + n.phase) * 10.0f;
-        if (std::fabs(n.x - oldX) > 0.01f)
+        n.x = n.homeX + std::clamp(std::sin(_time * 0.45f + n.phase) * 1.8f, -1.0f, 1.0f) * 34.0f;
+        n.walking = std::fabs(n.x - oldX) > 0.01f;
+        if (n.walking)
             n.dir = n.x > oldX ? 1 : -1;
     }
-    // Cane: da Coccode vero abbaia e segue a distanza; da
-    // pollo lo ignora e torna a gironzolare.
-    const float dogDist = std::hypot(_px - _dogX, _py + 52 - _dogY);
-    _dogBarking = !_animal && dogDist < 230.0f;
+    if (progress.stage >= 2) return;
+    // Cane: da Coccode vero abbaia e lo segue, fermandosi vicino;
+    // da pollo lo ignora e gironzola con delle pause.
+    const float toPlayer = std::hypot(_px - _dogX, _py + 52 - _dogY);
+    const bool wasBarking = _dogBarking;
+    _dogBarking = !_animal && toPlayer < (wasBarking ? 260.0f : 230.0f);
     float tx = _dogTx, ty = _dogTy, speed = 55.0f;
-    if (_dogBarking && dogDist > 95.0f)
+    if (_dogBarking)
     {
         tx = _px; ty = _py + 52; speed = 135.0f;
+        // Due soglie diverse: niente tremolio al limite.
+        if (toPlayer > 130.0f) _dogWalking = true;
+        if (toPlayer < 90.0f) _dogWalking = false;
+        if (!_dogWalking && std::fabs(_px - _dogX) > 12.0f) _dogDir = _px > _dogX ? 1 : -1;
     }
-    const float dx = tx - _dogX, dy = ty - _dogY;
-    const float dl = std::hypot(dx, dy);
-    if (dl > 8.0f)
+    else
     {
-        _dogX += dx / dl * speed * dt;
-        _dogY += dy / dl * speed * dt;
-        if (dx != 0) _dogDir = dx > 0 ? 1 : -1;
+        _dogPause -= dt;
+        _dogWalking = _dogPause <= 0.0f;
     }
-    else if (!_dogBarking)
+    if (_dogWalking)
     {
-        _dogTx = 880.0f + float(int(_time * 7) % 240);
-        _dogTy = 500.0f + float(int(_time * 11) % 110);
+        const float dx = tx - _dogX, dy = ty - _dogY;
+        const float dl = std::hypot(dx, dy);
+        if (dl > 8.0f)
+        {
+            _dogX += dx / dl * speed * dt;
+            _dogY += dy / dl * speed * dt;
+            if (std::fabs(dx) > 6.0f) _dogDir = dx > 0 ? 1 : -1;
+        }
+        else if (!_dogBarking)
+        {
+            _dogPause = 2.5f;
+            _dogWalking = false;
+            _dogTx = 880.0f + float(int(_time * 37) % 240);
+            _dogTy = 500.0f + float(int(_time * 53) % 110);
+        }
     }
     const float oldCatX = _catX, oldDuckX = _duckX;
     _catX = 430.0f + std::sin(_time * 0.35f) * 55.0f;
@@ -135,17 +248,100 @@ void HubScene::update(float dt)
     if (std::fabs(_catX - oldCatX) > 0.01f) _catDir = _catX > oldCatX ? 1 : -1;
     if (std::fabs(_duckX - oldDuckX) > 0.01f) _duckDir = _duckX > oldDuckX ? 1 : -1;
 }
+bool HubScene::walkTo(float x, float y, float dt)
+{
+    const float dx = x - _px, dy = y - _py, dl = std::hypot(dx, dy), step = 100.0f * dt;
+    _moving = dl > step;
+    if (std::fabs(dx) > 1.0f) _dir = dx > 0 ? 1 : -1;
+    if (_moving)
+    {
+        _px += dx / dl * step;
+        _py += dy / dl * step;
+        _walk += dt * 5.0f;
+        return false;
+    }
+    _px = x; _py = y;
+    return true;
+}
+
+// Sera: Coccode porta l'uovo, si accorge che ne manca un altro
+// e va a svegliare il cane.
+void HubScene::updateCutscene(float dt)
+{
+    if (_cut == 0)
+    {
+        _cut = 1; _line = 0; _talkNpc = -1; _animal = false;
+        _px = 900.0f; _py = 470.0f;
+        _dogX = 600.0f; _dogY = 480.0f; _dogDir = -1;
+        _dogBarking = _dogWalking = false;
+    }
+    else if (_cut == 1 && walkTo(386.0f, 374.0f, dt))
+    {
+        CoccodeGame::game()->progress.eggs = 2;
+        _cut = 2; _dir = -1;
+    }
+    else if (_cut == 3 && walkTo(528.0f, 428.0f, dt))
+    {
+        // Da pollo ci si capisce con gli animali.
+        _cut = 4; _dir = 1; _animal = true;
+    }
+}
+
+void HubScene::advanceCutscene()
+{
+    if (_cut == 2) { if (++_line == 2) _cut = 3; }
+    else if (_cut == 4 && ++_line == 7)
+    {
+        CoccodeGame::game()->progress.stage = 3;
+        _cut = 0; _animal = false;
+    }
+}
+
+void HubScene::hintForest()
+{
+    for (auto& n : _npcs)
+        n.lines = { "Un uovo e' tornato, ma ne mancano altri.",
+                    "Prova nel bosco, prima che cali il sole." };
+}
+
 void HubScene::event(SDL_Event& evt)
 {
     Scene::event(evt);
+    PauseMenu::Action action;
+    if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
+    {
+        if (action == PauseMenu::MAIN_MENU) Game::instance()->popSceneLater();
+        return;
+    }
+    const bool click = evt.type == SDL_MOUSEBUTTONDOWN && evt.button.button == SDL_BUTTON_LEFT;
+    const bool key_ = evt.type == SDL_KEYDOWN && !evt.key.repeat;
+    if (!CoccodeGame::game()->progress.introSeen)
+    {
+        const SDL_Keycode c = key_ ? evt.key.keysym.sym : 0;
+        if (c == SDLK_ESCAPE) { _pause.open = true; _pause.sel = 0; }
+        else if (c == SDLK_SPACE || c == SDLK_RETURN) _introT = 17.0f; // salta
+        return;
+    }
+    if (CoccodeGame::game()->progress.stage == 2)
+    {
+        const SDL_Keycode c = key_ ? evt.key.keysym.sym : 0;
+        if (c == SDLK_ESCAPE) { _pause.open = true; _pause.sel = 0; }
+        else if (click || c == SDLK_e || c == SDLK_SPACE || c == SDLK_RETURN) advanceCutscene();
+        return;
+    }
     if (evt.type != SDL_KEYDOWN || evt.key.repeat) return;
+    // Durante la consegna funziona solo Esc.
+    if (CoccodeGame::game()->progress.delivering && evt.key.keysym.sym != SDLK_ESCAPE) return;
     SDL_Keycode key = evt.key.keysym.sym;
     if (_talkNpc >= 0)
     {
         if (key == SDLK_e || key == SDLK_ESCAPE || key == SDLK_RETURN) _talkNpc = -1;
         return;
     }
+    if (key == SDLK_ESCAPE) { _pause.open = true; _pause.sel = 0; return; }
+#ifdef DEBUG
     if (key == SDLK_c) _collidersVisible = !_collidersVisible;
+#endif
     if (key == SDLK_e)
     {
         // Parla con l'animale piu' vicino davanti a Coccode:
@@ -153,6 +349,16 @@ void HubScene::event(SDL_Event& evt)
         const float feet = _py + 52.0f;
         int bestNpc = -1;
         float bestDist = 105.0f;
+        const bool night = CoccodeGame::game()->progress.stage >= 2;
+        if (night) // dormono tutti: resta sveglio solo il cane
+        {
+            if (std::hypot(_px - _dogX, feet - _dogY) < 120.0f)
+            {
+                _dogLine = "Qui resto di guardia. A domattina.";
+                _talkNpc = 90;
+            }
+            return;
+        }
         for (int i = 0; i < int(_npcs.size()); i++)
         {
             const float d = std::hypot(_px - _npcs[i].x,
@@ -186,9 +392,73 @@ void HubScene::event(SDL_Event& evt)
     }
     if (key == SDLK_t) _animal = !_animal;
 }
+// Il ladro: sempre e solo una sagoma, non si capisce chi sia.
+void HubScene::renderThief(SDL_Renderer* r)
+{
+    const float t = _introT;
+    if (t < 6.5f || t > 14.5f) return;
+    float x = 385.0f, y = 436.0f;
+    int frame;
+    bool right = false;
+    if (t < 8.0f) // arriva furtivo
+    {
+        x = 500.0f - (t - 6.5f) / 1.5f * 115.0f;
+        frame = int(t * 6.0f) % 4;
+    }
+    else if (t < 10.4f) // due uova nel sacco
+    {
+        frame = 4 + int((t - 8.0f) / 0.3f) % 3;
+    }
+    else // scappa col sacco
+    {
+        x = 385.0f + (t - 10.4f) * 230.0f;
+        y -= std::fabs(std::sin(t * 9.0f)) * 14.0f;
+        frame = 7 + int(t * 10.0f) % 4;
+        right = true;
+    }
+    static SDL_Texture* sheet = nullptr;
+    if (!sheet) sheet = IMG_LoadTexture(r, "assets/art/ladro.png");
+    const SDL_Rect src{ frame * 40, 0, 40, 36 };
+    const SDL_Rect dst{ int(x) - 60, int(y) - 108, 120, 108 };
+    SDL_RenderCopyEx(r, sheet, &src, &dst, 0.0, nullptr, right ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL);
+}
+
 void HubScene::render()
 {
     SDL_Renderer* r = Game::instance()->window()->renderer();
+    const bool intro = !CoccodeGame::game()->progress.introSeen;
+    if (!intro)
+    {
+        renderWorld(r);
+        _pause.render(r);
+        return;
+    }
+    // Si parte dal cielo stellato e si scende sul pollaio.
+    const float p = std::clamp(_introT / 4.5f, 0.0f, 1.0f);
+    const int down = int(560.0f * (1.0f - p * p * (3.0f - 2.0f * p)));
+    draw::rect(r, 0, 0, 1280, 720, Col{ 14, 16, 48, 255 });
+    for (int i = 0; i < 90; i++)
+        circle(r, float((i * 233) % 1280), float((i * 97) % 640), i % 7 ? 1.5f : 3.0f, Col{ 255, 250, 220, 255 });
+    const SDL_Rect view{ 0, down, 1280, 720 };
+    SDL_RenderSetViewport(r, &view);
+    renderWorld(r);
+    SDL_RenderSetViewport(r, nullptr);
+    const char* caption = _introT > 14.0f ? "QUELLA NOTTE, LE UOVA SPARIRONO..."
+                          : _introT > 6.0f && _introT < 9.5f ? "FRUSH... FRUSH..." : "";
+    if (*caption)
+    {
+        draw::rect(r, 0, 640, 1280, 80, Col{ 0, 0, 0, 200 });
+        textCenter(r, 640, 668, caption, Col{ 248, 232, 196, 255 }, 2.6f);
+    }
+    text(r, 1040, 20, "SPAZIO SALTA", GREY, 1.6f);
+    if (_introT > 15.8f)
+        draw::rect(r, 0, 0, 1280, 720, Col{ 0, 0, 0, Uint8(std::min(255.0f, (_introT - 15.8f) * 220.0f)) });
+    _pause.render(r);
+}
+
+void HubScene::renderWorld(SDL_Renderer* r)
+{
+    const bool intro = !CoccodeGame::game()->progress.introSeen;
     // Tutto sprite: cielo, sole, nuvole, colline, prato tile,
     // sentiero, pollaio tile, staccionata e dettagli village.
     // Parallasse sprite: montagne, colline, casette/recinti,
@@ -203,19 +473,24 @@ void HubScene::render()
         spr(r, "bg_1", i * 300 - 120 - _px * 0.05f, 268, 340, 340);
     for (int i = 0; i < 6; i++)
         spr(r, "bg_2", i * 240 - 50 - _px * 0.09f, 386, 260, 260);
-    for (float y = 340; y < 720; y += 64)
-        for (float x = 0; x < 1280; x += 64)
-            spr(r, "bg_4", x, y, 64, 64);
-    for (float y = 404; y < 700; y += 64)
-        spr(r, "bg_11", 560, y, 128, 64);
-    for (float x = 620; x < 1160; x += 64)
-        spr(r, "bg_11", x, 500, 64, 64);
-    // Pollaio/stalla un unico sprite: tetto continuo, niente
-    // triangoli separati. Collider = corpo disegnato.
-    spr(r, "bg_7", 70, 185, 340, 220);
-    // Dettagli sprite con hitbox dove serve.
-    spr(r, "bg_5", 390, 170, 210, 235);
-    spr(r, "bg_5", 940, 170, 210, 235);
+    // Prato a tinta piatta con il bordo nero, come il livello.
+    draw::rect(r, 0, 336, 1280, 384, Col{ 24, 18, 14, 255 });
+    draw::rect(r, 0, 340, 1280, 380, Col{ 126, 211, 33, 255 });
+    for (int i = 0; i < 22; i++)
+        art(r, "ciuffo", float((i * 241 + 40) % 1260), 380.0f + float((i * 89) % 330));
+    const Col path{ 232, 204, 146, 255 };
+    roundedRect(r, 560, 404, 128, 340, 28, path);
+    roundedRect(r, 620, 500, 560, 64, 28, path);
+    art(r, "hub_pollaio", 228, 408);
+    // Il nido parte vuoto: l'uovo compare dopo la consegna.
+    if (CoccodeGame::game()->progress.eggs > 0 || (intro && _introT < 9.9f))
+        spr(r, "interior_14", 306, 356, 40, 40);
+    if (intro && _introT < 9.0f)
+        spr(r, "interior_14", 330, 360, 40, 40);
+    if (CoccodeGame::game()->progress.eggs > 1)
+        spr(r, "interior_14", 330, 360, 40, 40);
+    art(r, "hub_albero", 495, 408);
+    art(r, "hub_albero", 1045, 408);
     spr(r, "village_7", 820, 330, 72, 72);
     spr(r, "village_8", 600, 578, 64, 64);
     spr(r, "village_9", 664, 584, 56, 56);
@@ -228,45 +503,63 @@ void HubScene::render()
     spr(r, "village_11", 930, 600, 96, 56);
     spr(r, "village_10", 350, 520, 56, 56);
     spr(r, "village_10", 880, 470, 56, 56);
-    for (int i = 0; i < 14; i++)
-        spr(r, "village_12", float((i * 173) % 1220),
-            400.0f + float((i * 97) % 260), 44, 44);
     // Staccionata completa con pali di fine e varco in basso:
     // scendendo dal varco si va alla mappa.
     for (float x = 30; x < 1078; x += 64)
         spr(r, "village_0", x, 636, 64, 64);
     spr(r, "village_15", 1046, 636, 64, 64);
-    spr(r, "bg_11", 1090, 636, 108, 84);
+    roundedRect(r, 1096, 640, 92, 100, 20, path);
     spr(r, "village_15", 1166, 636, 64, 64);
     spr(r, "village_0", 1210, 636, 64, 64);
     // Animali vivi: cane utile, gatto e anatra si muovono.
-    spr(r, "object_1", _dogX - 42, _dogY - 8, 84, 21);
-    coccode_actor::drawAnimal(r, _dogBarking || std::hypot(_dogTx - _dogX, _dogTy - _dogY) > 8.0f ? "dog_walk" : "dog_idle", _dogX, _dogY, 96,
-                              _dogDir, _time, 0.84f);
+    const bool night = intro || CoccodeGame::game()->progress.stage >= 2;
+    const bool dogAsleep = intro || (night && CoccodeGame::game()->progress.stage == 2 && _line < 3);
+    shadow(r, _dogX, _dogY, 30);
+    coccode_actor::drawAnimal(r, _dogWalking ? "dog_walk" : "dog_idle", _dogX, _dogY, 96,
+                              _dogDir, dogAsleep ? 0.0f : _time, 0.84f);
     if (_dogBarking)
         textCenter(r, _dogX, _dogY - 112, "BAU BAU!", YELLOW, 2.4f);
-    spr(r, "object_1", _catX - 38, _catY - 7, 76, 19);
+if (!night)
+    {
+    shadow(r, _catX, _catY, 26);
     coccode_actor::drawAnimal(r, "cat_walk", _catX, _catY, 84, _catDir,
                               _time, 0.84f);
-    spr(r, "object_1", _duckX - 30, _duckY - 6, 60, 15);
+    shadow(r, _duckX, _duckY, 20);
     coccode_actor::drawAnimal(r, "duck_walk", _duckX, _duckY, 62, _duckDir,
                               _time, 0.875f);
     for (auto& n : _npcs)
     {
-        const float bob = std::sin(_time * 2.0f + n.x) * 3.0f;
-        spr(r, "object_1", n.x - 38, n.y + 38, 76, 19);
-        coccode_actor::drawAnimal(r, "chicken_walk", n.x, n.y + 44 + bob,
+        shadow(r, n.x, n.y + 44, 24);
+        coccode_actor::drawAnimal(r, n.walking ? "chicken_walk" : "chicken_idle", n.x, n.y + 44,
                                   78, n.dir, _time);
-        if (std::hypot(_px - n.x, _py - n.y) < 82 && _talkNpc < 0 && std::hypot(_px - _dogX, _py + 50 - _dogY) > std::hypot(_px - n.x, _py - n.y))
-            textCenter(r, n.x, n.y - 58, "E", YELLOW, 3);
+        if (std::hypot(_px - n.x, _py - n.y) < 82 && _talkNpc < 0 && !CoccodeGame::game()->progress.delivering && std::hypot(_px - _dogX, _py + 50 - _dogY) > std::hypot(_px - n.x, _py - n.y))
+            textCenter(r, n.x, n.y - 34, "E", YELLOW, 3);
     }
-    spr(r, "object_1", _px - 36, _py + 46, 72, 18);
+    }
+    if (!intro) shadow(r, _px, _py + 52, 24);
     coccode_actor::State actor;
     actor.time = _time; actor.walk = _walk; actor.dir = _dir;
     actor.run = _moving ? 0.55f : 0.0f; actor.animal = _animal;
-    coccode_actor::drawCoccode(r, _px, _py + 52,
+    if (CoccodeGame::game()->progress.delivering) actor.time = _time * 0.5f; // passo lento
+    if (!intro) coccode_actor::drawCoccode(r, _px, _py + 52,
                                coccode_actor::HUB_COCCODE_H, actor,
                                coccode_actor::HUB_POLLO_H);
+    renderThief(r);
+    // Cespugli: il ladro ci passa in mezzo.
+    const float rustle = intro && _introT > 6.0f && _introT < 14.0f ? std::sin(_time * 30.0f) * 3.0f : 0.0f;
+    const float bushes[6][2] = { { 455, 446 }, { 590, 440 }, { 760, 448 }, { 930, 438 }, { 1150, 446 }, { 45, 450 } };
+    for (int i = 0; i < 6; i++)
+        art(r, "cespuglio", bushes[i][0] + (i < 5 ? rustle : 0.0f), bushes[i][1], 3);
+    if (night)
+    {
+        draw::rect(r, 0, 0, 1280, 720, Col{ 18, 22, 72, 135 });
+        for (int i = 0; i < 40; i++)
+            circle(r, float((i * 233) % 1280), float(20 + (i * 97) % 190), 2, Col{ 255, 250, 220, 255 });
+        draw::circle(r, 1120, 96, 46, Col{ 240, 240, 215, 255 });
+        textCenter(r, 228, 170, "Z z z", WHITE, 2.4f);
+        if (dogAsleep)
+            textCenter(r, _dogX + 30, _dogY - 96 + std::sin(_time * 2.0f) * 4.0f, "Z z z", WHITE, 2.4f);
+    }
     if (_collidersVisible)
     {
         for (const Box& b : COLLIDERS)
@@ -278,13 +571,33 @@ void HubScene::render()
         }
         // Hitbox vera di Coccode, attorno al corpo visibile.
         const float hw = _animal ? 14.0f : 17.0f;
-        const float hh = playerHeight(_animal);
+        const float hh = 14.0f;
         rectOutline(r, _px - hw, _py + 52 - hh, hw * 2, hh,
                     Col{ 0, 220, 255, 255 }, 5);
     }
+    if (intro) return;
     // HUD piccolo sprite: uovo + numero, niente barra nera.
     spr(r, "interior_14", 22, 18, 42, 42);
     text(r, 70, 30, "x " + std::to_string(CoccodeGame::game()->progress.eggs), DBROWN, 3);
+    if (CoccodeGame::game()->progress.stage == 2 && (_cut == 2 || _cut == 4))
+    {
+        static const char* nest[2][2] = {
+            { "COCCODE", "Ecco, l'uovo e' al suo posto." },
+            { "COCCODE", "Un momento... ne manca un altro! Era qui poco fa." } };
+        static const char* dog[7][2] = {
+            { "COCCODE", "Ehi! Svegliati!" },
+            { "COCCODE", "Svegliati, dai!" },
+            { "IL CANE", "Zzz... uff... che succede?" },
+            { "COCCODE", "Guarda che manca un uovo!" },
+            { "IL CANE", "Cosa?! Mi ero appisolato solo un attimo..." },
+            { "IL CANE", "Chiunque sia stato, non puo' essere lontano." },
+            { "COCCODE", "Domattina si riparte." } };
+        const char* const* line = _cut == 2 ? nest[_line] : dog[_line];
+        roundedRect(r, 190, 540, 900, 140, 22, Col{ 255, 250, 238, 245 });
+        text(r, 230, 562, line[0], PETROL, 3);
+        text(r, 230, 610, line[1], DARK, 2);
+        text(r, 930, 646, "E AVANTI", GREY, 2);
+    }
     if (_talkNpc >= 0)
     {
         roundedRect(r, 190, 500, 900, 180, 22, Col{ 255, 250, 238, 245 });
@@ -301,5 +614,12 @@ void HubScene::render()
             for (auto& lineText : n.lines) { text(r, 230, y, lineText, DARK, 2); y += 30; }
         }
         text(r, 950, 640, "E CHIUDI", GREY, 2);
+    }
+    if (CoccodeGame::game()->progress.delivering)
+        spr(r, "interior_14", _px - 16, _py - 36, 32, 32);
+    if (_doneT > 0.0f)
+    {
+        roundedRect(r, 340, 90, 600, 60, 14, Col{ 248, 232, 196, 245 });
+        textCenter(r, 640, 110, "UOVO NEL NIDO! SENTI LE GALLINE", DBROWN, 2.4f);
     }
 }

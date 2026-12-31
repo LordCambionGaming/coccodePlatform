@@ -87,6 +87,12 @@ void Game::processEvents()
 
 void Game::dispatchEvent(SDL_Event& evt)
 {
+	if (evt.type == SDL_QUIT)
+	{
+		_running = false;
+		return;
+	}
+
 	if (evt.type == SDL_KEYDOWN && !evt.key.repeat &&
 	    (evt.key.keysym.sym == SDLK_F11 ||
 	     (evt.key.keysym.sym == SDLK_RETURN &&

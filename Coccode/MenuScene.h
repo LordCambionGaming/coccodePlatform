@@ -5,6 +5,7 @@ class lordcambion::MenuScene : public Scene
 {
 private:
     int _page = 0; // 0 menu, 1 opzioni, 2 crediti
+    bool _confirmReset = false;
     float _time = 0;
     float _mx = 0, _my = 0;
 public:

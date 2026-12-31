@@ -1,5 +1,8 @@
 #include "CoccodeGame.h"
 #include "MenuScene.h"
+#include "HubScene.h"
+#include <cstdlib>
+#include "SaveGame.h"
 #include "Window.h"
 
 using namespace lordcambion;
@@ -27,5 +30,17 @@ void CoccodeGame::init()
     // SDL scala alla finestra. Il mouse va convertito con
     // SDL_RenderWindowToLogical (vedi le scene con minigiochi).
     window()->applyLogicalSize();
+    save_game::load(progress);
     pushScene(new MenuScene());
+#ifdef DEBUG
+    // Prova: COCCODE_CUTSCENE=1 parte dal ritorno serale.
+    if (std::getenv("COCCODE_CUTSCENE"))
+    {
+        progress.stage = 2;
+        progress.completed[0] = true;
+        progress.eggs = 1;
+        progress.introSeen = true;
+        pushScene(new HubScene());
+    }
+#endif
 }

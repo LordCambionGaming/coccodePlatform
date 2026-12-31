@@ -38,11 +38,11 @@ def shingles(name):
 # casa 4x2 m: il tetto segue esattamente la collisione
 def casa(q):
     bricks(q,16,30,111,63,C2,C1,32,11); bricks(q,16,54,111,63,S2,S1,10,5)
-    for x in(16,44,82,108): q.r(x,32,x+3,53,W1)
+    for x in(16,44,80,108): q.r(x,32,x+3,53,W1)
     window(q,24,36); window(q,90,36)
-    q.r(62,38,82,63,S2); q.r(64,40,80,63,W2)
-    for x in(68,72,76): q.l(x,41,x,63,W1)
-    q.r(76,51,77,52,Y)
+    q.r(53,38,74,63,S2); q.r(55,40,72,63,W2)
+    for x in(59,63,68): q.l(x,41,x,63,W1)
+    q.r(69,51,70,52,Y)
     q.p([(0,32),(32,16),(64,0),(96,16),(127,32),(127,36),(0,36)],R2); q.l(0,35,127,35,W1,2)
 save('casa',128,64,casa); shingles('casa')
 def mulino(q):

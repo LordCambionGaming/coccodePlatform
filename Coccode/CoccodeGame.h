@@ -22,6 +22,9 @@ struct Progress
     int unlocked = 1;              // quanti livelli sono sbloccati
     int eggs = 0;                  // uova d'oro recuperate
     bool completed[16] = {};
+    int stage = 0;                 // 0 villaggio, 1 bosco, 2 cutscene, 3 oltre
+    bool introSeen = false;        // intro gia' vista
+    bool delivering = false;       // uovo da portare al nido nell'hub
 };
 
 // Gioco Coccode: hub RPG (pollaio) -> mappa mondo -> livelli platform.

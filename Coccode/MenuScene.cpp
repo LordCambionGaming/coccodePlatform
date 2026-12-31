@@ -2,6 +2,9 @@
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
 #include "HubScene.h"
+#include "PauseMenu.h"
+#include "SaveGame.h"
+#include <SDL_image.h>
 #include "Window.h"
 #include <algorithm>
 using namespace lordcambion;
@@ -19,18 +22,25 @@ MenuScene::MenuScene():Scene(RectF(0,0,1280,720),Point(1,1)){setBlocking(true);}
 void MenuScene::update(float dt){_time+=dt;}
 void MenuScene::event(SDL_Event& evt){
  Scene::event(evt);
+ if(evt.type==SDL_KEYDOWN&&evt.key.keysym.sym==SDLK_ESCAPE&&!_page){PauseMenu::quit();return;}
  auto* game=CoccodeGame::game();
  if(evt.type==SDL_MOUSEMOTION) draw::mouseLogical(Game::instance()->window()->renderer(),evt.motion.x,evt.motion.y,&_mx,&_my);
  if(evt.type==SDL_MOUSEBUTTONDOWN&&evt.button.button==SDL_BUTTON_LEFT){
   float x,y;draw::mouseLogical(Game::instance()->window()->renderer(),evt.button.x,evt.button.y,&x,&y);_mx=x;_my=y;
   if(_page==0){
-   if(in(x,y,470,390,340,64)) Game::instance()->pushScene(new HubScene());
-   else if(in(x,y,470,474,340,64)) _page=1;
-   else if(in(x,y,470,558,340,64)) _page=2;
+   if(in(x,y,470,400,340,64)) Game::instance()->pushScene(new HubScene());
+   else if(in(x,y,470,476,340,64)) _page=1;
+   else if(in(x,y,470,552,340,64)) _page=2;
+   else if(in(x,y,470,628,340,64)) PauseMenu::quit();
   }else if(_page==1){
    if(in(x,y,470,300,340,22)) game->sfxVolume=int(std::clamp((x-470)/340.0f,0.0f,1.0f)*100);
    else if(in(x,y,470,380,340,64)) game->muted=!game->muted;
    else if(in(x,y,470,474,340,64)) _page=0;
+   else if(in(x,y,470,558,340,64)){ // due click per sicurezza
+    static Uint32 armed=0;
+    if(armed&&SDL_GetTicks()-armed<3000){game->progress=Progress{};save_game::write(game->progress);_page=0;armed=0;}
+    else armed=SDL_GetTicks();
+   }
   }else if(in(x,y,470,558,340,64)) _page=0;
  }
  if(evt.type==SDL_KEYDOWN&&!evt.key.repeat){
@@ -48,19 +58,20 @@ void MenuScene::render(){
  for(int i=0;i<5;i++) spr(r,"bg_0",i*300-60,150,340,340);
  for(int i=0;i<5;i++) spr(r,"bg_1",i*300-120,300,340,340);
  for(int i=0;i<6;i++) spr(r,"bg_2",i*240-40,430,260,260);
- for(float y=560;y<720;y+=80)for(float x=0;x<1280;x+=80)spr(r,"bg_4",x,y,80,80);
- spr(r,"bg_5",70,330,260,260);spr(r,"bg_5",950,330,260,260);
+ draw::rect(r,0,556,1280,164,Col{24,18,14,255});draw::rect(r,0,560,1280,160,Col{126,211,33,255});
+ if(SDL_Texture*t=IMG_LoadTexture(r,"assets/art/hub_albero.png")){for(int x:{100,988}){SDL_Rect d{x,352,192,224};SDL_RenderCopy(r,t,nullptr,&d);}SDL_DestroyTexture(t);}
  coccode_actor::State a;a.time=_time;a.dir=1;
  coccode_actor::drawCoccode(r,640,390,128,a);
  textCenter(r,640,92,"COCCODE",DBROWN,7);
  textCenter(r,640,164,"LE UOVA RUBATE",PETROL,3);
  if(_page==0){
-  button(r,470,390,"GIOCA",in(_mx,_my,470,390,340,64));
-  button(r,470,474,"OPZIONI",in(_mx,_my,470,474,340,64));
-  button(r,470,558,"CREDITI",in(_mx,_my,470,558,340,64));
+  button(r,470,400,CoccodeGame::game()->progress.introSeen?"CONTINUA":"GIOCA",in(_mx,_my,470,400,340,64));
+  button(r,470,476,"OPZIONI",in(_mx,_my,470,476,340,64));
+  button(r,470,552,"CREDITI",in(_mx,_my,470,552,340,64));
+  button(r,470,628,"ESCI",in(_mx,_my,470,628,340,64));
  }else if(_page==1){
   auto*game=CoccodeGame::game();
-  roundedRect(r,390,240,500,330,18,Col{248,232,196,245});rectOutline(r,390,240,500,330,DBROWN,4);
+  roundedRect(r,390,240,500,400,18,Col{248,232,196,245});rectOutline(r,390,240,500,400,DBROWN,4);
   textCenter(r,640,262,"OPZIONI AUDIO",DBROWN,3);
   text(r,470,300-34,"EFFETTI",DBROWN,2);
   roundedRect(r,470,300,340,22,10,Col{210,190,160,255});
@@ -68,6 +79,8 @@ void MenuScene::render(){
   textCenter(r,640,330,std::to_string(game->sfxVolume)+"%",DBROWN,2);
   button(r,470,380,game->muted?"AUDIO: MUTO":"AUDIO: ON",in(_mx,_my,470,380,340,64));
   button(r,470,474,"INDIETRO",in(_mx,_my,470,474,340,64));
+  button(r,470,558,"NUOVA PARTITA",in(_mx,_my,470,558,340,64));
+  textCenter(r,640,626,"CLICCA DUE VOLTE",DBROWN,1.2f);
  }else{
   roundedRect(r,390,390,500,150,18,Col{248,232,196,245});rectOutline(r,390,390,500,150,DBROWN,4);
   textCenter(r,640,420,"UN GIOCO DI LORDCAMBION",DBROWN,2);

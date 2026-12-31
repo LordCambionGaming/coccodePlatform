@@ -1,6 +1,7 @@
 #pragma once
 #include "Scene.h"
 #include "Draw.h"
+#include "PauseMenu.h"
 #include <string>
 #include <vector>
 
@@ -12,7 +13,7 @@ namespace lordcambion { class HubScene; }
 class lordcambion::HubScene : public Scene
 {
 private:
-    struct Npc { float x, y; int dir; std::string sheet; int frameSize; std::string name; std::vector<std::string> lines; float homeX = 0, homeY = 0, phase = 0; };
+    struct Npc { float x, y; int dir; std::string sheet; int frameSize; std::string name; std::vector<std::string> lines; float homeX = 0, homeY = 0, phase = 0; bool walking = false; };
     float _px = 300, _py = 460;    // posizione Coccode (pixel logici)
     int _dir = 1;
     float _walk = 0;
@@ -27,6 +28,21 @@ private:
     float _dogX = 1060, _dogY = 560, _dogTx = 980, _dogTy = 540;
     int _dogDir = -1;
     bool _dogBarking = false;
+    bool _dogWalking = false;
+    PauseMenu _pause;
+    int _deliverStep = 0;          // 0 libero, 1-2 cammina al nido
+    float _doneT = 0.0f;
+    int _cut = 0;                  // passo della cutscene serale
+    int _line = 0;                 // battuta mostrata
+    float _introT = 0.0f;
+    int _savedKey = -1;            // ultimo stato scritto su disco
+    void renderWorld(SDL_Renderer* r);
+    void renderThief(SDL_Renderer* r);
+    void updateCutscene(float dt);
+    void advanceCutscene();
+    bool walkTo(float x, float y, float dt);
+    void hintForest();
+    float _dogPause = 1.0f;
     float _catX = 430, _catY = 580, _duckX = 660, _duckY = 430;
     int _catDir = 1, _duckDir = -1;
     std::string _dogLine;

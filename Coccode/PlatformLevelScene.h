@@ -1,6 +1,7 @@
 #pragma once
 #include "Scene.h"
 #include "Draw.h"
+#include "PauseMenu.h"
 #include "MatchPuzzle.h"
 #include <box2d/box2d.h>
 #include <string>
@@ -84,8 +85,9 @@ private:
     bool _eggCollected = false;
     bool _hasKey = false;
     bool _gateUnlocked = false;
-    bool _eggDelivered = false;
-    bool _chapterEnd = false;
+    PauseMenu _pause;
+    bool _returning = false;   // ritorno automatico con l'uovo
+    bool _leaving = false;
 
     // Un solo grande enigma del livello: "I fiammiferi del
     // mulino", ragionamento matematico. Nel livello si
@@ -176,6 +178,8 @@ private:
                       const std::string& line2);
     void renderDialogue(SDL_Renderer* r);
     void renderPuzzle(SDL_Renderer* r);
+    float groundY(float x) const;
+    void renderGround(SDL_Renderer* r, float scale);
     void renderPuzzleWorld(SDL_Renderer* r, float scale);
     void toast(const std::string& msg) { _toast = msg; _toastTime = 2.5f; }
 
