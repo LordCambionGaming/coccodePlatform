@@ -233,109 +233,98 @@ void PorcileScene::step(float dt, float move, bool jump)
 }
 
 // Gli animali si capiscono solo in forma di pollo, come all'hub.
+// I dialoghi sono dati di scena: il codice decide soltanto quale ramo mostrare.
 void PorcileScene::examine(int s)
 {
     const LevelObjectData* source = nullptr;
     for (const auto& object : _levelData.objects)
         if (interactionIndex(object.interaction) == s) { source = &object; break; }
-    auto sayConfigured = [&](const std::string& title, const std::string& line1,
-                             const std::string& line2, bool alternate = false) {
-        const std::string configuredTitle = source && !source->dialogueTitle.empty()
-            ? source->dialogueTitle : title;
-        const std::string configured1 = source
-            ? (alternate && !source->dialogueAltLine1.empty() ? source->dialogueAltLine1 :
-               !source->dialogueLine1.empty() ? source->dialogueLine1 : line1) : line1;
-        const std::string configured2 = source
-            ? (alternate && !source->dialogueAltLine2.empty() ? source->dialogueAltLine2 :
-               !source->dialogueLine2.empty() ? source->dialogueLine2 : line2) : line2;
-        say(configuredTitle, configured1, configured2);
+    if (!source) return;
+
+    auto sayConfigured = [&](bool alternate = false) {
+        const std::string& line1 = alternate && !source->dialogueAltLine1.empty()
+            ? source->dialogueAltLine1 : source->dialogueLine1;
+        const std::string& line2 = alternate && !source->dialogueAltLine2.empty()
+            ? source->dialogueAltLine2 : source->dialogueLine2;
+        say(source->dialogueTitle, line1, line2);
     };
     if ((s == SETOLA || s == BRUNILDE || s == PIPPO) && !_animal)
     {
-        sayConfigured(s == SETOLA ? "SORA SETOLA" : s == BRUNILDE ? "BRUNILDE" : "PIPPO",
-            s == SETOLA ? "GRUNF! GRU-GRUNF!" : s == BRUNILDE ? "MUUUU. MU." : "...SNIF.",
-            "Da eroe non ci capisci niente. Con T diventi pollo.");
+        say(source->dialogueTitle, source->dialogueHumanLine1,
+             source->dialogueHumanLine2);
         return;
     }
-    auto feather = [&](int i, const std::string& where) {
+    auto feather = [&](int i) {
         if (_feather[i]) return false;
         _feather[i] = true;
-        if (source && (!source->dialogueFoundLine1.empty() || !source->dialogueFoundLine2.empty()))
-            say(where, source->dialogueFoundLine1, source->dialogueFoundLine2);
-        else
-            say(where, "Tra le assi spunta qualcosa di leggero...", "Hai trovato una PIUMA INDIZIO!");
+        say(source->dialogueTitle, source->dialogueFoundLine1,
+             source->dialogueFoundLine2);
         return true;
     };
     switch (s)
     {
     case SIGN:
         _clue[0] = true;
-        sayConfigured("CARTELLO", "TRE STACCIONATE, DRITTE, DA PALETTO A PALETTO.",
-            "E MAI SOPRA UNA BESTIA: LA DIREZIONE.");
+        sayConfigured();
         break;
     case SETOLA:
         _clue[1] = true;
-        sayConfigured("SORA SETOLA", "I miei sette tesori? Due nello stesso angolo e sono musate!",
-            "E la pecora e' tornata color cioccolato. Si strofina, quella.");
+        sayConfigured();
         break;
     case BRUNILDE:
-        sayConfigured("BRUNILDE", "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
-            "Sul morbido e sul ROSSO. Muu-to come un pesce, eh.");
+        sayConfigured();
         break;
     case PIPPO:
-        sayConfigured("PIPPO", "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
-            "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici.");
+        sayConfigured();
         break;
     case LINE:
         _clue[2] = true;
-        sayConfigured("STENDINO", "Due mollette vuote e un cartellino: FIOCCO ROSSO DELLA DOMENICA.",
-            "Impronte a zoccoletto portano dritte al porcile.");
+        sayConfigured();
         break;
     case PUDDLE:
         _clue[3] = true;
-        sayConfigured("POZZANGHERA", "Fango rimestato e ciuffi di lana impiastricciati.",
-            "Qualcuno si e' rotolato qui, e la pecora gli si e' appiccicata.");
+        sayConfigured();
         break;
     case CARROTS:
         _clue[4] = true;
-        sayConfigured("CAROTE ROSICCHIATE", "Fili di paglia intrecciata e pelo di coniglio.",
-            "Il chiodo del cappello di Sora Setola, li' accanto, e' vuoto.");
+        sayConfigured();
         break;
     case HAY:
         if (!_hammer)
         {
             _hammer = true;
-            sayConfigured("FIENO", "Sotto il fieno c'e' un MAZZUOLO di legno!",
-                "Ora si possono piantare le staccionate.");
+            sayConfigured();
         }
-        else if (!feather(0, "FIENO"))
-            sayConfigured("FIENO", "Solo fieno. E uno starnuto.", "", true);
+        else if (!feather(0))
+            sayConfigured(true);
         break;
     case TROUGH:
-        if (!feather(1, "ABBEVERATOIO"))
-            sayConfigured("ABBEVERATOIO", "Acqua pulita. Strano, per un porcile.", "", true);
+        if (!feather(1))
+            sayConfigured(true);
         break;
     case CRATE:
-        if (!feather(2, "CASSE"))
-            sayConfigured("CASSE", "C'e' scritto GHIANDE SCELTE. Dentro: bucce.", "", true);
+        if (!feather(2))
+            sayConfigured(true);
         break;
     default:
         _puzzleOpen = true;
         _first = -1;
         _msg.clear();
+        break;
     }
 }
 
 void PorcileScene::puzzleClick(float mx, float my)
 {
-    auto showMessage = [&](const char* id, const char* fallback) {
+    auto showMessage = [&](const char* id) {
         for (const auto& object : _levelData.objects)
             if (object.scope == "puzzle_ui" && object.type == "ui-message" && object.id == id)
             {
                 message(object.label);
                 return;
             }
-        message(fallback);
+        _msg.clear();
+        _msgTime = 0.0f;
     };
     auto hitButton = [&](const char* id) {
         for (const auto& object : _levelData.objects)
@@ -348,7 +337,7 @@ void PorcileScene::puzzleClick(float mx, float my)
     if (hitButton("puzzle_hint"))
     {
         const int found = _feather[0] + _feather[1] + _feather[2];
-        if (_hints >= found) showMessage("puzzle_msg_need_hint", "SERVE UN'ALTRA PIUMA INDIZIO");
+        if (_hints >= found) showMessage("puzzle_msg_need_hint");
         else _hints++;
         return;
     }
@@ -370,10 +359,10 @@ void PorcileScene::puzzleClick(float mx, float my)
                     break;
                 }
         }
-        else showMessage(messageIds[res], "ENIGMA NON RISOLTO");
+        else showMessage(messageIds[res]);
         return;
     }
-    if (!_hammer) { showMessage("puzzle_msg_need_hammer", "SENZA MAZZUOLO LE STACCIONATE NON SI PIANTANO"); return; }
+    if (!_hammer) { showMessage("puzzle_msg_need_hammer"); return; }
     for (int i = 0; i < static_cast<int>(_levelData.penPosts.size()); i++)
     {
         const auto& p = _levelData.penPosts[i];
@@ -387,10 +376,10 @@ void PorcileScene::puzzleClick(float mx, float my)
             }
         if (std::hypot(mx - penOriginX() - p[0], my - penOriginY() - p[1]) > radius) continue;
         if (_first < 0 || _first == i) _first = _first == i ? -1 : i;
-        else if (_count == 3) { showMessage("puzzle_msg_three_fences", "HAI GIA' TRE STACCIONATE"); _first = -1; }
+        else if (_count == 3) { showMessage("puzzle_msg_three_fences"); _first = -1; }
         else
         {
-            if (!pp::allowed({ _first, i }, _levelData.penAnimals, _levelData.penPosts)) showMessage("puzzle_msg_invalid_fence", "DI LI' NON PASSA: STESSO LATO O BESTIA DI MEZZO");
+            if (!pp::allowed({ _first, i }, _levelData.penAnimals, _levelData.penPosts)) showMessage("puzzle_msg_invalid_fence");
             else { _fences[_count++] = { _first, i }; _msgTime = 0; }
             _first = -1;
         }
