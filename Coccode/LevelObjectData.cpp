@@ -6,6 +6,7 @@
 #include <iterator>
 #include <stdexcept>
 #include <utility>
+#include <unordered_set>
 
 namespace
 {
@@ -119,6 +120,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
 {
     const std::string json = readJson(path);
     std::vector<LevelObjectData> objects;
+    std::unordered_set<std::string> objectIds;
     for (const std::string& entry : objectEntries(json))
     {
         LevelObjectData object;
@@ -156,8 +158,14 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.color = stringField(entry, "color");
         object.color2 = stringField(entry, "color2");
         object.color3 = stringField(entry, "color3");
-        object.x = numberField(entry, "x", 0.0f, true);
-        object.y = numberField(entry, "y", 0.0f, true);
+        const bool positionOptional = object.type == "dialogue" ||
+            object.type == "camera" || object.type == "fog-gradient" ||
+            object.type == "fog-layer" || object.type == "effect" ||
+            object.type == "starfield" || object.type == "sky" ||
+            object.type == "ui-message" ||
+            (object.type == "rect" && object.scope != "world");
+        object.x = numberField(entry, "x", 0.0f, !positionOptional);
+        object.y = numberField(entry, "y", 0.0f, !positionOptional);
         object.interactionX = numberField(entry, "interactionX", object.x, false);
         object.offsetX = numberField(entry, "offsetX", 0.0f, false);
         object.offsetY = numberField(entry, "offsetY", 0.0f, false);
@@ -222,8 +230,14 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         if (object.id.empty() || object.type.empty() ||
             (object.asset.empty() && !assetOptional))
             throw std::runtime_error("Level JSON: ogni oggetto richiede id, type e asset");
+        if (!objectIds.insert(object.id).second)
+            throw std::runtime_error("Level JSON: id oggetto duplicato: " + object.id);
         if (object.scale <= 0.0f)
             throw std::runtime_error("Level JSON: scala non valida per " + object.id);
+        if (!positionOptional && object.width < 0.0f)
+            throw std::runtime_error("Level JSON: larghezza non valida per " + object.id);
+        if (object.opacity < 0.0f || object.opacity > 1.0f)
+            throw std::runtime_error("Level JSON: opacita' non valida per " + object.id);
         objects.push_back(std::move(object));
     }
     return objects;
