@@ -4,14 +4,6 @@
   "width": 64,
   "height": 18,
   "tileMeters": 0.5,
-  "spawn": {
-    "x": 1.25,
-    "feetY": 2
-  },
-  "checkpoint": {
-    "x": 9.25,
-    "feetY": 3
-  },
   "layers": {
     "background": [
       -1,
@@ -7922,6 +7914,22 @@
       "width": 0.4,
       "height": 6.5,
       "label": "CANCELLO MULINO",
+      "depth": 0
+    },
+    {
+      "id": "player_spawn",
+      "type": "anchor",
+      "asset": "",
+      "x": 1.25,
+      "y": 2,
+      "depth": 0
+    },
+    {
+      "id": "checkpoint",
+      "type": "anchor",
+      "asset": "",
+      "x": 9.25,
+      "y": 3,
       "depth": 0
     }
   ],
