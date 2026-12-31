@@ -160,6 +160,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.promptHeight = numberField(entry, "promptHeight", 0.0f, false);
         object.scale = numberField(entry, "scale", 1.0f, false);
         object.opacity = numberField(entry, "opacity", 1.0f, false);
+        object.shadowSize = numberField(entry, "shadowSize", 0.0f, false);
         object.rotation = numberField(entry, "rotation", 0.0f, false);
         object.depth = numberField(entry, "depth", 0.0f, false);
         object.range = numberField(entry, "range", 0.0f, false);
@@ -169,6 +170,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.spacing = numberField(entry, "spacing", 0.0f, false);
         object.direction = static_cast<int>(numberField(entry, "direction", 1.0f, false));
         object.requiredHints = static_cast<int>(numberField(entry, "requiredHints", 0.0f, false));
+        object.stateIndex = static_cast<int>(numberField(entry, "stateIndex", -1.0f, false));
         object.repeatX = static_cast<int>(numberField(entry, "repeatX", 1.0f, false));
         object.visible = boolField(entry, "visible", true);
         object.flipX = boolField(entry, "flipX", false);
