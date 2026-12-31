@@ -1871,6 +1871,80 @@
       "direction": 6,
       "dialogueTitle": "COCCODE",
       "dialogueLine1": "Domattina si riparte."
+    },
+    {
+      "id": "hub_thief",
+      "type": "cutscene-actor",
+      "scope": "world",
+      "asset": "ladro",
+      "x": 385,
+      "y": 436,
+      "width": 120,
+      "height": 108,
+      "frameSize": 40,
+      "frameHeight": 36,
+      "frameCount": 11,
+      "phase": 6.5,
+      "targetX": 500,
+      "targetY": 8,
+      "range": 115,
+      "interactionRange": 10.4,
+      "endTime": 14.5,
+      "speed": 230,
+      "speedY": 9,
+      "rangeY": 5,
+      "frameRate": 6,
+      "frameRateAlt": 10
+    },
+    {
+      "id": "delivery_start",
+      "type": "waypoint",
+      "scope": "world",
+      "asset": "",
+      "x": 700,
+      "y": 450
+    },
+    {
+      "id": "delivery_waypoint_1",
+      "type": "waypoint",
+      "scope": "world",
+      "asset": "",
+      "x": 560,
+      "y": 390,
+      "speed": 90
+    },
+    {
+      "id": "delivery_waypoint_2",
+      "type": "waypoint",
+      "scope": "world",
+      "asset": "",
+      "x": 386,
+      "y": 374,
+      "speed": 90
+    },
+    {
+      "id": "cutscene_start",
+      "type": "waypoint",
+      "scope": "world",
+      "asset": "",
+      "x": 900,
+      "y": 470
+    },
+    {
+      "id": "cutscene_talk",
+      "type": "waypoint",
+      "scope": "world",
+      "asset": "",
+      "x": 528,
+      "y": 428
+    },
+    {
+      "id": "night_return",
+      "type": "waypoint",
+      "scope": "world",
+      "asset": "",
+      "x": 0,
+      "y": 590
     }
   ]
 }
