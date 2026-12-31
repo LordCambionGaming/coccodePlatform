@@ -69,6 +69,12 @@ add_executable(Coccode
     Coccode/SpriteFactory.h
     Coccode/Inventory.h
     Coccode/DebugMacros.h
+    Coccode/Controllers/InputManager.cpp
+    Coccode/Controllers/InputManager.h
+    Coccode/Controllers/PlatformController.cpp
+    Coccode/Controllers/PlatformController.h
+    Coccode/Controllers/RoleplayController.cpp
+    Coccode/Controllers/RoleplayController.h
 )
 
 target_include_directories(Coccode PRIVATE
