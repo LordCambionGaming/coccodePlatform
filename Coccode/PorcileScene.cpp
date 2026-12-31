@@ -1,4 +1,5 @@
 #include "PorcileScene.h"
+#include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
 #include "Window.h"
@@ -364,11 +365,9 @@ void PorcileScene::update(float dt)
         return;
     }
     if (_puzzleOpen || !_name.empty()) return;
-    const Uint8* k = SDL_GetKeyboardState(nullptr);
-    float move = 0;
-    if (k[SDL_SCANCODE_A] || k[SDL_SCANCODE_LEFT]) move -= 1;
-    if (k[SDL_SCANCODE_D] || k[SDL_SCANCODE_RIGHT]) move += 1;
-    step(dt, move, k[SDL_SCANCODE_SPACE] || k[SDL_SCANCODE_W] || k[SDL_SCANCODE_UP]);
+    const PlatformInput controls = PlatformController::read(false, _jumpWas);
+    // step() aggiorna _jumpWas dopo aver verificato il fronte di salita.
+    step(dt, controls.move, controls.jumpHeld);
     _camX += (std::clamp(_x - 640.0f + _dir * 80.0f, 0.0f, LENGTH - 1280.0f) - _camX) *
              std::min(1.0f, dt * 5.0f);
 }
