@@ -142,6 +142,8 @@ namespace
             object.behavior = stringValue(entry, "behavior");
             object.x = number(entry, "x");
             object.y = number(entry, "y");
+            object.interactionX = optionalNumber(entry, "interactionX", object.x);
+            object.interactionY = optionalNumber(entry, "interactionY", object.y);
             object.width = optionalNumber(entry, "width", 0.0f);
             object.height = optionalNumber(entry, "height", 0.0f);
             object.scale = optionalNumber(entry, "scale", 1.0f);
@@ -152,7 +154,8 @@ namespace
             object.direction = static_cast<int>(optionalNumber(entry, "direction", 1.0f));
             object.visible = optionalBool(entry, "visible", true);
             object.flipX = optionalBool(entry, "flipX", false);
-            if (object.id.empty() || object.type.empty() || object.asset.empty())
+            if (object.id.empty() || object.type.empty() ||
+                (object.asset.empty() && object.type != "interaction"))
                 throw std::runtime_error("Porcile JSON: ogni oggetto richiede id, type e asset");
             if (object.scale <= 0.0f)
                 throw std::runtime_error("Porcile JSON: scala non valida per " + object.id);
