@@ -180,11 +180,27 @@ LevelTerrainStyle loadLevelTerrainStyle(const std::string& path)
     style.flatSurfaceA = stringField(tail, "flatSurfaceA", style.flatSurfaceA);
     style.flatSurfaceB = stringField(tail, "flatSurfaceB", style.flatSurfaceB);
     style.slopeSurface = stringField(tail, "slopeSurface", style.slopeSurface);
+    style.groundColor = stringField(tail, "groundColor", style.groundColor);
+    style.groundBandColor = stringField(tail, "groundBandColor", style.groundBandColor);
+    style.grassColor = stringField(tail, "grassColor", style.grassColor);
+    style.grassHighlightColor = stringField(tail, "grassHighlightColor", style.grassHighlightColor);
+    style.outlineColor = stringField(tail, "outlineColor", style.outlineColor);
     style.deepSoilY = numberField(tail, "deepSoilY", style.deepSoilY, false);
     style.soilOffset = numberField(tail, "soilOffset", style.soilOffset, false);
     style.baseY = numberField(tail, "baseY", style.baseY, false);
     style.surfaceOffset = numberField(tail, "surfaceOffset", style.surfaceOffset, false);
     style.tileSize = numberField(tail, "tileSize", style.tileSize, false);
+    style.dripCellScale = numberField(tail, "dripCellScale", style.dripCellScale, false);
+    style.dripMin = numberField(tail, "dripMin", style.dripMin, false);
+    style.dripRange = numberField(tail, "dripRange", style.dripRange, false);
+    style.dripWidth = numberField(tail, "dripWidth", style.dripWidth, false);
+    style.grassBaseHeight = numberField(tail, "grassBaseHeight", style.grassBaseHeight, false);
+    style.grassGapStart = numberField(tail, "grassGapStart", style.grassGapStart, false);
+    style.grassGapEnd = numberField(tail, "grassGapEnd", style.grassGapEnd, false);
+    style.bandBase = numberField(tail, "bandBase", style.bandBase, false);
+    style.bandAmplitude = numberField(tail, "bandAmplitude", style.bandAmplitude, false);
+    style.bandFrequency = numberField(tail, "bandFrequency", style.bandFrequency, false);
+    style.bandThickness = numberField(tail, "bandThickness", style.bandThickness, false);
     if (style.tileSize <= 0.0f)
         throw std::runtime_error("Level JSON: tileSize del terreno non valido");
     return style;
