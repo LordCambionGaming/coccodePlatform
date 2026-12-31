@@ -176,6 +176,16 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.speedY = numberField(entry, "speedY", 0.0f, false);
         object.promptOffsetY = numberField(entry, "promptOffsetY", 0.0f, false);
         object.feetOffset = numberField(entry, "feetOffset", 0.0f, false);
+        object.startY = numberField(entry, "startY", 0.0f, false);
+        object.endY = numberField(entry, "endY", 0.0f, false);
+        object.peakY = numberField(entry, "peakY", 0.0f, false);
+        object.sigmaTop = numberField(entry, "sigmaTop", 0.0f, false);
+        object.sigmaBottom = numberField(entry, "sigmaBottom", 0.0f, false);
+        object.bankStartY = numberField(entry, "bankStartY", 0.0f, false);
+        object.bankCenterY = numberField(entry, "bankCenterY", 0.0f, false);
+        object.bankSigma = numberField(entry, "bankSigma", 0.0f, false);
+        object.bankOpacity = numberField(entry, "bankOpacity", 0.0f, false);
+        object.breath = numberField(entry, "breath", 0.0f, false);
         object.thickness = numberField(entry, "thickness", 0.0f, false);
         object.rotation = numberField(entry, "rotation", 0.0f, false);
         object.depth = numberField(entry, "depth", 0.0f, false);
@@ -202,7 +212,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
             object.type == "bridge" || object.type == "bridge-support" || object.type == "gradient" ||
             object.type == "hotspot" || object.type == "pickup" ||
             object.type == "anchor" || object.type == "collision-box" ||
-            object.type == "viewport" || object.type == "light" || object.type == "ui-text" || object.type == "ui-panel" || object.type == "ui-message" || object.type == "dialogue" || object.type == "ui-prompt" || object.type == "path-point" || object.type == "waypoint" || object.type == "camera";
+            object.type == "viewport" || object.type == "light" || object.type == "ui-text" || object.type == "ui-panel" || object.type == "ui-message" || object.type == "dialogue" || object.type == "ui-prompt" || object.type == "path-point" || object.type == "waypoint" || object.type == "camera" || object.type == "fog-gradient";
         if (object.id.empty() || object.type.empty() ||
             (object.asset.empty() && !assetOptional))
             throw std::runtime_error("Level JSON: ogni oggetto richiede id, type e asset");
