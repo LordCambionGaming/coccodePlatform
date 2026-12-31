@@ -6,6 +6,7 @@
 #include <SDL_image.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <map>
 
 using namespace lordcambion;
@@ -395,34 +396,6 @@ void PorcileScene::update(float dt)
 void PorcileScene::renderWorld(SDL_Renderer* r)
 {
     const float cam = std::floor(_camX);
-    image(r, "art/cielo_giorno", 0, 0, 1280, 720);
-    for (int i = 0; i < 4; i++)
-        art(r, i % 2 ? "nuvola1" : "nuvola0",
-            std::fmod(i * 430.0f + _time * (8 + i * 3) - cam * 0.05f + 1760.0f, 1600.0f) - 160.0f,
-            130.0f + (i * 67) % 120, 1);
-    for (int i = 0; i < 5; i++)   // uccellini
-    {
-        const float bx = std::fmod(i * 317.0f + _time * (18.0f + i * 3) - cam * 0.08f + 1560.0f, 1560.0f) - 140.0f;
-        const float by = 70.0f + (i * 71) % 150 + std::sin(_time * 1.4f + i * 2.0f) * 5.0f;
-        Sprite* bird = coccode_actor::sprite("bird_" + std::to_string((i % 2) * 3 + int(_time * 7 + i) % 3));
-        if (bird)
-            bird->render(r, RectF(bx, by, 40, 40), [](const Vec2Df& p) { return p; },
-                         Point(1, 1), 0.0f, SDL_FLIP_NONE);
-    }
-    // Parallasse come al mulino: montagne, colline, alberi lontani.
-    auto layer = [&](const char* name, float speed, float y) {
-        for (float x = -std::fmod(cam * speed, 1024.0f); x < 1280.0f; x += 1023)
-            image(r, name, x, y, 1024, 400);
-    };
-    layer("fx/mountains", 0.1f, 72);
-    layer("fx/hills", 0.3f, 251);
-    draw::rect(r, 0, 540, 1280, 180, Col{ 88, 142, 90, 255 });  // argine
-    draw::rect(r, 0, 540, 1280, 4, Col{ 128, 182, 112, 255 });
-    for (int i = 0; i < 16; i++)
-        image(r, "fx/tree_far", i * 190.0f - cam * 0.55f, 480, 48, 64);
-    for (float x : { 120.0f, 2130.0f, 3300.0f })
-        image(r, "fx/tree", x - cam - 72, groundY(x) - 188, 144, 192);
-
     // Catalogo ordinato per profondita': gli elementi con depth < 0
     // vengono disegnati dietro al terreno, gli altri davanti.
     std::vector<const LevelObjectData*> orderedObjects;
@@ -435,22 +408,60 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         });
 
     auto renderLevelObject = [&](const LevelObjectData& object) {
+        if (object.condition == "solved" && !_solved) return;
         const float worldX = object.x;
+        const float parallaxX = worldX - cam * object.parallax;
         if (object.type == "art")
         {
-            if (object.width > 0.0f && object.height > 0.0f)
-                image(r, "art/" + object.asset, worldX - cam - object.width * 0.5f,
+            if (object.behavior == "drift")
+            {
+                const float x = std::fmod(worldX + _time * object.speed -
+                    cam * object.parallax + 1760.0f, 1600.0f) - 160.0f;
+                art(r, object.asset, x, object.y,
+                    std::max(1, static_cast<int>(std::round(object.scale))));
+            }
+            else if (object.width > 0.0f && object.height > 0.0f)
+                image(r, "art/" + object.asset, parallaxX - object.width * 0.5f,
                       object.y - object.height, object.width, object.height,
                       object.rotation, object.flipX);
             else
-                art(r, object.asset, worldX - cam, object.y,
+                art(r, object.asset, parallaxX, object.y,
                     std::max(1, static_cast<int>(std::round(object.scale))));
         }
         else if (object.type == "image")
         {
-            image(r, object.asset, worldX - cam - object.width * 0.5f,
+            image(r, object.asset, parallaxX - object.width * 0.5f,
                   object.y, object.width, object.height,
                   object.rotation, object.flipX);
+        }
+        else if (object.type == "parallax-layer")
+        {
+            const float width = object.width > 0.0f ? object.width : 1024.0f;
+            const float offset = std::fmod(cam * object.parallax, width);
+            for (float x = -offset; x < 1280.0f; x += width - 1.0f)
+                image(r, object.asset, x, object.y, width, object.height);
+        }
+        else if (object.type == "bird")
+        {
+            const float x = std::fmod(worldX + _time * object.speed -
+                cam * object.parallax + 1560.0f, 1560.0f) - 140.0f;
+            const float y = object.y + std::sin(_time * 1.4f + object.phase) * 5.0f;
+            const int frame = (static_cast<int>(object.phase) % 2) * 3 +
+                static_cast<int>(_time * 7.0f + object.phase) % 3;
+            Sprite* bird = coccode_actor::sprite("bird_" + std::to_string(frame));
+            if (bird)
+                bird->render(r, RectF(x, y, object.width, object.height),
+                    [](const Vec2Df& p) { return p; }, Point(1, 1), 0.0f, SDL_FLIP_NONE);
+        }
+        else if (object.type == "rect")
+        {
+            const char* hex = object.color.c_str();
+            unsigned long rgb = std::strtoul(
+                object.color.size() && object.color[0] == '#' ? hex + 1 : hex,
+                nullptr, 16);
+            draw::rect(r, parallaxX, object.y, object.width, object.height,
+                Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                     Uint8(rgb & 255), 255 });
         }
         else if (object.type == "animal")
         {
@@ -538,7 +549,6 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         panel(r, "etichetta", interactionX - cam - 24, interactionY - 130, 48, 36);
         textCenter(r, interactionX - cam, interactionY - 119, "E", YELLOW, 1.8f);
     }
-    if (_solved) image(r, "fx/egg", 1676 - cam, 440, 48, 64);
     panel(r, "pannello", 390, 12, 500, 46);
     textCenter(r, 640, 27, "DIVIDI IL PORCILE", DBROWN, 2.4f);
     textCenter(r, 640, 698, "A/D MUOVI   SPAZIO SALTA E PLANA   T FORMA   E AGISCI", WHITE, 1.6f);
