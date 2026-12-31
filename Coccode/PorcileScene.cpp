@@ -749,8 +749,9 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
                      color, clue->scale);
             }
             if (_clue[i] && !line2.empty())
-                text(r, x, y + notebook->range, line2, DBROWN,
-                     clue && clue->scale > 0.0f ? clue->scale : 1.8f);
+                text(r, x, y + notebook->range, line2,
+                     clue ? colorFromHex(clue->color) : DBROWN,
+                     clue ? clue->scale : 1.8f);
         }
     }
     for (const auto& object : _levelData.objects)
@@ -759,12 +760,14 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
             continue;
         panel(r, object.asset, object.x, object.y, object.width, object.height);
         textCenter(r, object.x + object.width / 2.0f,
-                   object.y + object.offsetY, object.label, WHITE, 2.4f);
+                   object.y + object.offsetY, object.label,
+                   colorFromHex(object.color2), object.scale);
     }
     for (const auto& object : _levelData.objects)
         if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
             object.visible && _hints >= object.requiredHints)
-            text(r, object.x, object.y, object.label, CREAM, 1.7f);
+            text(r, object.x, object.y, object.label,
+                 colorFromHex(object.color), object.scale);
     if (_msgTime > 0)
     {
         for (const auto& object : _levelData.objects)
@@ -774,7 +777,8 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
         for (const auto& object : _levelData.objects)
             if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
                 object.behavior == "runtime-message" && object.visible)
-                textCenter(r, object.x, object.y, _msg, CREAM, 1.8f);
+                textCenter(r, object.x, object.y, _msg,
+                           colorFromHex(object.color), object.scale);
     }
 }
 
@@ -794,13 +798,13 @@ void PorcileScene::render()
             else if (object.type == "ui-text")
             {
                 if (object.behavior == "dialogue-title")
-                    text(r, object.x, object.y, _name, PETROL, 3);
+                    text(r, object.x, object.y, _name, colorFromHex(object.color), object.scale);
                 else if (object.behavior == "dialogue-line1")
-                    text(r, object.x, object.y, _line1, DARK, 1.9f);
+                    text(r, object.x, object.y, _line1, colorFromHex(object.color), object.scale);
                 else if (object.behavior == "dialogue-line2")
-                    text(r, object.x, object.y, _line2, DARK, 1.9f);
+                    text(r, object.x, object.y, _line2, colorFromHex(object.color), object.scale);
                 else if (object.behavior == "dialogue-advance")
-                    text(r, object.x, object.y, object.label, GREY, 2);
+                    text(r, object.x, object.y, object.label, colorFromHex(object.color), object.scale);
             }
         }
     }
