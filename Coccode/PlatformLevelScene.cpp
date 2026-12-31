@@ -1504,7 +1504,9 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
     constexpr int N = 1280 / STEP;
     float top[N], bottom[N];
     bool grass[N];
-    const float worldRight = _levelData.width * _levelData.tileMeters;
+    const LevelObjectData* worldBounds = findObject("mulino_world_bounds");
+    if (!worldBounds) throw std::runtime_error("mulino_world_bounds mancante nel JSON");
+    const float worldRight = worldBounds->x + worldBounds->width;
     for (int i = 0; i < N; i++)
     {
         const float wx = _camX + (i * STEP - 640.0f) / scale;
@@ -2371,7 +2373,9 @@ void PlatformLevelScene::update(float dt)
         _particles.burst(pos.x * PPM, -pos.y * PPM, 34, YELLOW, 190, 4, 220);
         LOG_INFO(false, "Uovo finale recuperato x=", pos.x, " y=", pos.y);
     }
-    if (pos.y < 0.0f)
+    const LevelObjectData* worldBounds = findObject("mulino_world_bounds");
+    if (!worldBounds) throw std::runtime_error("mulino_world_bounds mancante nel JSON");
+    if (pos.y < worldBounds->y)
     {
         LOG_WARNING(false, "Caduto sotto il livello, respawn. posY=", pos.y);
         respawn("caduta");
