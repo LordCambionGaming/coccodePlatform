@@ -188,7 +188,7 @@ int PorcileScene::nearest() const
         const float range = object.interactionRange > 0.0f ? object.interactionRange : dist;
         const float verticalRange = object.interactionVerticalRange > 0.0f
             ? object.interactionVerticalRange : 40.0f;
-        if (d < range && std::fabs(_y - object.interactionY) < verticalRange)
+        if (d < std::min(dist, range) && std::fabs(_y - object.interactionY) < verticalRange)
         {
             dist = d;
             best = index;
@@ -372,7 +372,13 @@ void PorcileScene::puzzleClick(float mx, float my)
     for (int i = 0; i < static_cast<int>(_levelData.penPosts.size()); i++)
     {
         const auto& p = _levelData.penPosts[i];
-        const float radius = 22.0f;
+        float radius = 22.0f;
+        int postIndex = 0;
+        for (const auto& post : _levelData.objects)
+            if (post.scope == "pen" && post.type == "post")
+            {
+                if (postIndex++ == i) { if (post.range > 0.0f) radius = post.range; break; }
+            }
         if (std::hypot(mx - penOriginX() - p[0], my - penOriginY() - p[1]) > radius) continue;
         if (_first < 0 || _first == i) _first = _first == i ? -1 : i;
         else if (_count == 3) { showMessage("puzzle_msg_three_fences", "HAI GIA' TRE STACCIONATE"); _first = -1; }
