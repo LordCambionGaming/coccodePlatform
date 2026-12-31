@@ -42,6 +42,7 @@ struct LevelObjectData
     float parallax = 1.0f;
     float spacing = 0.0f;
     int direction = 1;
+    int requiredHints = 0;
     int repeatX = 1;
     bool visible = true;
     bool flipX = false;
