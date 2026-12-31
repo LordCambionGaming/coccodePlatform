@@ -728,7 +728,7 @@ static void daySky(SDL_Renderer* r, float time, const std::vector<LevelObjectDat
             const float y = object.y + std::sin(time * object.speedY + object.phase) * object.rangeY;
             const int frameCount = object.frameCount > 0 ? object.frameCount : 4;
             const int step = int(time * object.frameRate + index * 1.37f) % frameCount;
-            Sprite* bird = coccode_actor::sprite("bird_" +
+            Sprite* bird = coccode_actor::sprite(object.asset + "_" +
                 std::to_string((index % 2) * 3 + (step == frameCount - 1 ? 1 : step)));
             if (bird)
                 bird->render(r, RectF(x + object.offsetX, y, object.width, object.height),
