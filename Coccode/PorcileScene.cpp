@@ -647,16 +647,22 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
             art(r, object.asset, penOriginX() + object.x, penOriginY() + object.y,
                 object.scale, object.rotation, object.flipX);
 
-    static const char* notes[5][2] = {
-        { "3 STACCIONATE DRITTE", "" }, { "UN MAIALE PER ZONA", "" },
-        { "RANA: COL FIOCCO", "ROSSO" }, { "PECORA: COL MAIALE", "INFANGATO" },
-        { "CONIGLIO: ALL'OMBRA", "DEL CAPPELLO" } };
+    static const char* clueInteractions[5] = {
+        "SIGN", "SETOLA", "LINE", "PUDDLE", "CARROTS"
+    };
     panel(r, "pannello", 20, 60, 264, 420);
     text(r, 40, 80, "TACCUINO", PETROL, 2.6f);
     for (int i = 0; i < 5; i++)
     {
-        text(r, 36, 130 + i * 68.0f, _clue[i] ? notes[i][0] : "???", DBROWN, 1.8f);
-        if (_clue[i]) text(r, 36, 152 + i * 68.0f, notes[i][1], DBROWN, 1.8f);
+        const LevelObjectData* clue = nullptr;
+        for (const auto& object : _levelData.objects)
+            if (object.interaction == clueInteractions[i]) { clue = &object; break; }
+        const std::string line1 = clue ? clue->clueLine1 : std::string{};
+        const std::string line2 = clue ? clue->clueLine2 : std::string{};
+        text(r, 36, 130 + i * 68.0f,
+             _clue[i] && !line1.empty() ? line1 : "???", DBROWN, 1.8f);
+        if (_clue[i] && !line2.empty())
+            text(r, 36, 152 + i * 68.0f, line2, DBROWN, 1.8f);
     }
     const char* labels[4] = { "CONFERMA", "CANCELLA", "SUGGERIMENTO", "ESCI" };
     for (int i = 0; i < 4; i++)
