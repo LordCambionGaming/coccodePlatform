@@ -1030,7 +1030,9 @@
       "interactionVerticalRange": 40,
       "stateIndex": 1,
       "color": "#493426",
-      "scale": 1.8
+      "scale": 1.8,
+      "dialogueHumanLine1": "GRUNF! GRU-GRUNF!",
+      "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo."
     },
     {
       "id": "brunilde_interaction",
@@ -1044,7 +1046,9 @@
       "dialogueLine1": "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
       "dialogueLine2": "Sul morbido e sul ROSSO. Muu-to come un pesce, eh.",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "dialogueHumanLine1": "MUUUU. MU.",
+      "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo."
     },
     {
       "id": "pippo_interaction",
@@ -1058,7 +1062,9 @@
       "dialogueLine1": "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
       "dialogueLine2": "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici.",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "dialogueHumanLine1": "...SNIF.",
+      "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo."
     },
     {
       "id": "crate_interaction",
