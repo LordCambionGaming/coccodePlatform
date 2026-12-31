@@ -49,6 +49,10 @@ struct LevelObjectData
     float shadowOffsetX = -0.28f, shadowOffsetY = -0.07f;
     float targetX = 0.0f, targetY = 0.0f;
     float patrolX = 0.0f, patrolY = 0.0f;
+    float pauseDuration = 0.0f, pauseInitial = 0.0f;
+    float barkRange = 0.0f, barkReleaseRange = 0.0f;
+    float followStartRange = 0.0f, followStopRange = 0.0f;
+    float stopDistance = 0.0f, directionDeadzone = 0.0f;
     float exitOffsetX = 0.0f, exitWidth = 0.0f, exitY = 0.0f, exitNightY = 0.0f;
     float rangeY = 0.0f, speedY = 0.0f;
     float promptOffsetY = 0.0f;
