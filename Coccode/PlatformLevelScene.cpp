@@ -798,6 +798,15 @@ const LevelObjectData* PlatformLevelScene::findObject(const std::string& id) con
     return nullptr;
 }
 
+const LevelObjectData* PlatformLevelScene::findPuzzleSlot(int stateIndex) const
+{
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "match-slot" &&
+            object.stateIndex == stateIndex)
+            return &object;
+    return nullptr;
+}
+
 const LevelObjectData* PlatformLevelScene::hotspotAt(int index) const
 {
     if (index < 0) return nullptr;
@@ -1033,7 +1042,7 @@ void PlatformLevelScene::puzzleMouseDown(float mx, float my, int)
     float best = 36.0f;
     for (int i = 0; i < 4; i++)
     {
-        const LevelObjectData* slot = findObject("puzzle_slot_" + std::to_string(_puzzle.at[i]));
+        const LevelObjectData* slot = findPuzzleSlot(_puzzle.at[i]);
         if (!slot) continue;
         const float d = match_input::distanceToSeg(mx, my,
             { boardX(slot->x1, board->x, board->width), boardY(slot->y1, board->y, board->height),
@@ -1050,7 +1059,7 @@ void PlatformLevelScene::puzzleMouseUp(float mx, float my)
     float best = 70.0f;
     for (int i = 0; i < match_puzzle::SLOTS; i++)
     {
-        const LevelObjectData* slot = findObject("puzzle_slot_" + std::to_string(i));
+        const LevelObjectData* slot = findPuzzleSlot(i);
         if (!slot) continue;
         const float d = std::hypot(mx - boardX((slot->x1 + slot->x2) / 2, board->x, board->width),
                                    my - boardY((slot->y1 + slot->y2) / 2, board->y, board->height));
