@@ -1892,8 +1892,12 @@ void PlatformLevelScene::event(SDL_Event& evt)
             break; // l'enigma si risolve solo da pollo
         if (_insideHouse)
         {
-            if (_animal && std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 100.0f &&
-                _houseFeetY > houseObjectY("house_floor_anchor", 610.0f) - 63.0f)
+            const LevelObjectData* table = findObject("house_table");
+            const float tableTop = table ? table->y - table->height
+                                         : houseObjectY("house_floor_anchor", 610.0f) - 64.0f;
+            if (_animal && table &&
+                std::fabs(_houseX - table->x) < table->width * 0.5f &&
+                _houseFeetY > tableTop + 1.0f)
             {
                 toast("SOTTO IL TAVOLO NON C'E' SPAZIO");
                 break;
