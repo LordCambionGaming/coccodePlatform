@@ -123,6 +123,11 @@ LevelData LevelData::load(const std::string& path)
         data.terrain = array(json, "terrain");
         data.collision = array(json, "collision");
     }
+    else
+    {
+        data.width = static_cast<int>(number(json, "width", 0.0f, false));
+        data.height = static_cast<int>(number(json, "height", 0.0f, false));
+    }
     data.length = number(json, "length", 0.0f, false);
     data.ground = tuples<2>(json, "ground");
 
@@ -178,8 +183,13 @@ LevelData LevelData::load(const std::string& path)
             data.terrain.size() != expected || data.collision.size() != expected)
             throw std::runtime_error("Level JSON: dimensioni o layer non coerenti: " + path);
     }
-    else if (data.length <= 0.0f || data.ground.size() < 2)
-        throw std::runtime_error("Level JSON: manca sia la griglia sia il profilo terreno: " + path);
+    else if (data.length > 0.0f || !data.ground.empty())
+    {
+        if (data.length <= 0.0f || data.ground.size() < 2)
+            throw std::runtime_error("Level JSON: profilo terreno incompleto: " + path);
+    }
+    else if (data.width <= 0 || data.height <= 0)
+        throw std::runtime_error("Level JSON: una scena a oggetti richiede width e height: " + path);
 
     for (std::size_t i = 1; i < data.ground.size(); ++i)
         if (data.ground[i][0] <= data.ground[i - 1][0])
