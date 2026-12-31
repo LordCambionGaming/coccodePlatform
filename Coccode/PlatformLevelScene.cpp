@@ -25,14 +25,7 @@ namespace
     constexpr float SPRITE_H = coccode_actor::COCCODE_H; // 32 px = 1,6 tile
     // Porta della casa sul layer front: colonna 22, grass a
     // quota 3 m. Da qui si entra con E.
-    constexpr float HOUSE_DOOR_X = 11.0f;
-    constexpr float HOUSE_DOOR_FEET_Y = 3.0f;
-    constexpr float HOUSE_FLOOR_Y = 610.0f;
-    constexpr float HOUSE_DOOR_SCREEN_X = 300.0f;
-    constexpr float HOUSE_TABLE_X = 640.0f;
-    constexpr float HOUSE_WINDOW_X = 470.0f;
     constexpr float HOUSE_NEST_X = -999.0f;
-    constexpr float HOUSE_FIRE_X = 950.0f;
 
     // Hitbox diversa per forma. I piedi restano il riferimento
     // comune: trasformando cambia il centro, non dove appoggia.
@@ -1092,8 +1085,8 @@ void PlatformLevelScene::enterHouse()
     _outsideVelY = vel.y;
     b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
     _insideHouse = true;
-    _houseX = HOUSE_DOOR_SCREEN_X;
-    _houseFeetY = HOUSE_FLOOR_Y;
+    _houseX = houseObjectX("house_door", 300.0f);
+    _houseFeetY = houseObjectY("house_floor_anchor", 610.0f);
     _houseVy = 0.0f;
     _houseGrounded = true;
         LOG_INFO(false, "Entrato in casa da x=", _outsideX,
@@ -1124,17 +1117,17 @@ void PlatformLevelScene::updateHouse(float dt)
 
     if (_moveInput != 0.0f)
         _dir = _moveInput > 0.0f ? 1 : -1;
-    const float top = HOUSE_FLOOR_Y - 64.0f, oldX = _houseX;
+    const float top = houseObjectY("house_floor_anchor", 610.0f) - 64.0f, oldX = _houseX;
     _houseX = std::clamp(_houseX + _moveInput * (_animal ? 150.0f : 230.0f) * dt, 250.0f, 868.0f);
-    const bool over = std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f;
+    const bool over = std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 100.0f;
     if (!_animal && over && _houseFeetY > top + 1.0f)
     {
-        _houseX = std::fabs(oldX - HOUSE_TABLE_X) >= 100.0f ? oldX
-                : HOUSE_TABLE_X + (oldX < HOUSE_TABLE_X ? -100.0f : 100.0f);
+        _houseX = std::fabs(oldX - houseObjectX("house_table", 640.0f)) >= 100.0f ? oldX
+                : houseObjectX("house_table", 640.0f) + (oldX < houseObjectX("house_table", 640.0f) ? -100.0f : 100.0f);
     }
-    const bool onTable = std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
+    const bool onTable = std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 100.0f &&
                          _houseFeetY <= top + 1.0f;
-    if (_houseGrounded && _houseFeetY < HOUSE_FLOOR_Y && !onTable)
+    if (_houseGrounded && _houseFeetY < houseObjectY("house_floor_anchor", 610.0f) && !onTable)
         _houseGrounded = false;
     if (_moveInput != 0.0f && _houseGrounded)
         _walk += dt * 9.0f;
@@ -1151,9 +1144,9 @@ void PlatformLevelScene::updateHouse(float dt)
     {
         _houseVy += 900.0f * dt;
         _houseFeetY += _houseVy * dt;
-        const float ground = std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
+        const float ground = std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 100.0f &&
                              _houseVy > 0 && _houseFeetY - _houseVy * dt <= top + 1.0f
-                             ? top : HOUSE_FLOOR_Y;
+                             ? top : houseObjectY("house_floor_anchor", 610.0f);
         if (_houseFeetY >= ground)
         {
             _houseFeetY = ground;
@@ -1168,8 +1161,8 @@ void PlatformLevelScene::updateHouse(float dt)
     _gliding = false;
     _grounded = _houseGrounded;
 
-    if (_animal && !_matchFound[3] && _houseFeetY > HOUSE_FLOOR_Y - 4.0f &&
-        std::fabs(_houseX - HOUSE_TABLE_X) < 30.0f)
+    if (_animal && !_matchFound[3] && _houseFeetY > houseObjectY("house_floor_anchor", 610.0f) - 4.0f &&
+        std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 30.0f)
     {
         _matchFound[3] = true;
         toast("PRESO COL BECCO");
@@ -1255,6 +1248,10 @@ static void lighting(SDL_Renderer* r, const std::vector<Light>& lights)
 
 void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
 {
+    const float FLOOR_Y = houseObjectY("house_floor_anchor", 610.0f);
+    const LevelObjectData* lampObject = findObject("house_lamp");
+    const float sway = lampObject
+        ? std::sin(_time * lampObject->speed) * lampObject->range : 0.0f;
     // Anche l'interno della casa e' composto da istanze JSON con scope dedicato.
     for (const auto& object : _levelData.objects)
     {
@@ -1302,7 +1299,7 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
                       Uint8(rgb & 255), 255 }, object.scale);
         }
     }
-    const float side = std::clamp((_houseX - HOUSE_FIRE_X) * 0.08f, -24.0f, 0.0f);
+    const float side = std::clamp((_houseX - houseObjectX("house_fireplace", 950.0f)) * 0.08f, -24.0f, 0.0f);
     draw::rect(r, _houseX - 24 + side, _houseFeetY - 2, 48, 5, Col{ 20, 10, 8, 80 });
     coccode_actor::State actor;
     actor.time = _time;
@@ -1316,24 +1313,24 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
     actor.animal = _animal;
     coccode_actor::drawCoccode(r, _houseX, _houseFeetY, 96.0f, actor, 64.0f);
     const float f = 1.0f + 0.04f * std::sin(_time * 7.0f) + 0.03f * std::sin(_time * 13.0f);
-    lighting(r, { { HOUSE_FIRE_X, FLOOR_Y - 40, 430 * f, 255, 160, 80 },
-                  { HOUSE_FIRE_X, FLOOR_Y - 30, 140 * f, 255, 190, 100 },
+    lighting(r, { { houseObjectX("house_fireplace", 950.0f), FLOOR_Y - 40, 430 * f, 255, 160, 80 },
+                  { houseObjectX("house_fireplace", 950.0f), FLOOR_Y - 30, 140 * f, 255, 190, 100 },
                   { 780 + sway, FLOOR_Y - 250, 330, 255, 214, 150 },
-                  { HOUSE_WINDOW_X, FLOOR_Y - 140, 230, 120, 170, 255 } });
+                  { houseObjectX("house_window", 470.0f), FLOOR_Y - 140, 230, 120, 170, 255 } });
 
     struct Prompt { float x; float h; };
     // Il secondo valore e' l'altezza dell'oggetto sopra il pavimento.
     const Prompt prompts[4] = {
-        { HOUSE_DOOR_SCREEN_X, 132.0f },
-        { HOUSE_WINDOW_X, 183.0f },
-        { HOUSE_TABLE_X, 93.0f },
-        { HOUSE_FIRE_X, 168.0f },
+        { houseObjectX("house_door", 300.0f), 132.0f },
+        { houseObjectX("house_window", 470.0f), 183.0f },
+        { houseObjectX("house_table", 640.0f), 93.0f },
+        { houseObjectX("house_fireplace", 950.0f), 168.0f },
     };
     for (const Prompt& prompt : prompts)
     {
         if (std::fabs(_houseX - prompt.x) >= 58.0f)
             continue;
-        const float y = HOUSE_FLOOR_Y - prompt.h - 40.0f;
+        const float y = houseObjectY("house_floor_anchor", 610.0f) - prompt.h - 40.0f;
         roundedRect(r, prompt.x - 24, y, 48, 34, 10, Col{ 24, 24, 28, 215 });
         textCenter(r, prompt.x, y + 9, "E", YELLOW, 1.65f);
         break;
@@ -1787,19 +1784,19 @@ void PlatformLevelScene::event(SDL_Event& evt)
             _transitionT = 0.0f;
         else if (_insideHouse)
         {
-            if (std::fabs(_houseX - HOUSE_DOOR_SCREEN_X) < 62.0f)
+            if (std::fabs(_houseX - houseObjectX("house_door", 300.0f)) < 62.0f)
                 exitHouse();
-            else if (std::fabs(_houseX - HOUSE_TABLE_X) < 110.0f)
+            else if (std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 110.0f)
             {
                 openDialogue("APPUNTO SUL TAVOLO",
                              "\"Quattro piccole luci dormono qui intorno. La ruota le aspetta.\"",
                              "\"Chi sta troppo in alto non vede cosa c'e' sotto.\"");
             }
-            else if (std::fabs(_houseX - HOUSE_WINDOW_X) < 62.0f)
+            else if (std::fabs(_houseX - houseObjectX("house_window", 470.0f)) < 62.0f)
                 openDialogue("FINESTRA",
                              "Dal vetro si vede il mulino e il cancello.",
                              "Le impronte piccole vanno proprio da quella parte.");
-            else if (std::fabs(_houseX - HOUSE_FIRE_X) < 90.0f)
+            else if (std::fabs(_houseX - houseObjectX("house_fireplace", 950.0f)) < 90.0f)
                 openDialogue("CAMINO",
                              "Il fuoco e' acceso da poco. La cenere e' calda.",
                              "Chi e' passato di qui non e' lontano.");
@@ -1849,8 +1846,8 @@ void PlatformLevelScene::event(SDL_Event& evt)
             break; // l'enigma si risolve solo da pollo
         if (_insideHouse)
         {
-            if (_animal && std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
-                _houseFeetY > HOUSE_FLOOR_Y - 63.0f)
+            if (_animal && std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 100.0f &&
+                _houseFeetY > houseObjectY("house_floor_anchor", 610.0f) - 63.0f)
             {
                 toast("SOTTO IL TAVOLO NON C'E' SPAZIO");
                 break;
