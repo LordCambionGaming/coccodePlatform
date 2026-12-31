@@ -231,7 +231,14 @@ void HubScene::update(float dt)
     // Alla mappa si va scendendo dal varco in basso nella
     // staccionata, senza click o E su un cartello.
     const bool atNight = CoccodeGame::game()->progress.stage >= 2;
-    if (_px > 1098.0f && _px < 1160.0f && (_py > 640.0f || (atNight && vy > 0 && _py > 598.0f)))
+    const auto exitGate = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_gate"; });
+    if (exitGate == _levelData.objects.end())
+        throw std::runtime_error("hub_gate mancante nel JSON");
+    const float exitLeft = exitGate->x + exitGate->exitOffsetX;
+    const float exitRight = exitLeft + exitGate->exitWidth;
+    if (_px > exitLeft && _px < exitRight &&
+        (_py > exitGate->exitY || (atNight && vy > 0 && _py > exitGate->exitNightY)))
     {
         // Niente mappa: si riprende dal punto dell'avventura.
         const int stage = CoccodeGame::game()->progress.stage;
@@ -1004,11 +1011,12 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
         gate = IMG_LoadTexture(r, ("assets/art/" + gateObject->asset + ".png").c_str());
     if (gateObject && gate)
     {
-        const int frameWidth = gateObject->frameSize > 0 ? gateObject->frameSize : 89;
-        const int frameHeight = gateObject->frameHeight > 0 ? gateObject->frameHeight : 92;
-        const int frameCount = gateObject->frameCount > 0 ? gateObject->frameCount : 4;
-        const SDL_Rect leaf{ int(_gate * (frameCount - 1) + 0.5f) * frameWidth,
-                             0, frameWidth, frameHeight };
+        if (gateObject->frameSize <= 0 || gateObject->frameHeight <= 0 ||
+            gateObject->frameCount <= 0 || gateObject->width <= 0 || gateObject->height <= 0)
+            throw std::runtime_error("Configurazione animazione hub_gate non valida nel JSON");
+        const SDL_Rect leaf{ int(_gate * (gateObject->frameCount - 1) + 0.5f) *
+                             gateObject->frameSize, 0,
+                             gateObject->frameSize, gateObject->frameHeight };
         const SDL_Rect spot{ int(gateObject->x), int(gateObject->y),
                              int(gateObject->width), int(gateObject->height) };
         SDL_RenderCopy(r, gate, &leaf, &spot);
