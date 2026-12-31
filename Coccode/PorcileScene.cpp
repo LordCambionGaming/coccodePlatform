@@ -18,26 +18,7 @@ namespace
     constexpr int T = 32;                // tile 16x16 disegnato x2
     // Livello a scorrimento, y verso il basso. Salite di mezzo
     // tile per tile, cosi' i tile combaciano.
-    constexpr float LENGTH = 3392.0f;
-    const float HILLS[][2] = { { 0, 560 }, { 512, 560 }, { 640, 496 }, { 1152, 496 }, { 1280, 560 },
-                               { 2048, 560 }, { 2240, 464 }, { 3392, 464 } };
-    float groundY(float x)
-    {
-        for (int i = 1; i < 8; i++)
-            if (x <= HILLS[i][0])
-                return HILLS[i - 1][1] + (HILLS[i][1] - HILLS[i - 1][1]) *
-                       (x - HILLS[i - 1][0]) / (HILLS[i][0] - HILLS[i - 1][0]);
-        return HILLS[7][1];
-    }
-    // Piattaforme (si reggono solo da sopra): x, larghezza, quota.
-    const float LEDGES[][3] = { { 768, 96, 432 }, { 896, 128, 368 }, { 1024, 192, 304 },  // assi e tettoia
-                                { 2720, 96, 400 }, { 2848, 128, 336 } };                  // balle di fieno
-
     enum Spot { SIGN, SETOLA, BRUNILDE, PIPPO, LINE, PUDDLE, CARROTS, HAY, TROUGH, CRATE, PENGATE, SPOTS };
-    struct Place { float x, y; };        // dove si sta per interagire
-    const Place PLACES[SPOTS] = {
-        { 300, 560 }, { 1360, 560 }, { 2360, 464 }, { 3180, 464 }, { 420, 560 }, { 1216, 528 },
-        { 2580, 464 }, { 2912, 336 }, { 1960, 560 }, { 1130, 304 }, { 1660, 560 } };
 
     // Tutto quello che si vede e' un'immagine: qui stanno le texture.
     SDL_Texture* texture(SDL_Renderer* r, const std::string& name)
@@ -129,7 +110,9 @@ namespace
                                    { 1000, 80, 240, 60 }, { 1000, 160, 240, 60 } };
 }
 
-PorcileScene::PorcileScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1))
+PorcileScene::PorcileScene()
+    : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
+      _levelData(PorcileLevelData::load("assets/levels/porcile.json"))
 {
     setBlocking(true);
     say("COCCODE", "Il porcile di Sora Setola... che parapiglia!", "Sara' meglio guardarsi in giro. E chiedere.");
@@ -140,14 +123,26 @@ void PorcileScene::say(const std::string& name, const std::string& a, const std:
     _name = name; _line1 = a; _line2 = b;
 }
 
+float PorcileScene::groundY(float x) const
+{
+    const auto& points = _levelData.ground;
+    for (std::size_t i = 1; i < points.size(); ++i)
+        if (x <= points[i][0])
+        {
+            const float span = points[i][0] - points[i - 1][0];
+            return points[i - 1][1] + (points[i][1] - points[i - 1][1]) * (x - points[i - 1][0]) / span;
+        }
+    return points.back()[1];
+}
+
 int PorcileScene::nearest() const
 {
     int best = -1;
     float dist = 70.0f;
-    for (int i = 0; i < SPOTS; i++)
+    for (int i = 0; i < static_cast<int>(_levelData.spots.size()); i++)
     {
-        const float d = std::fabs(_x - PLACES[i].x);
-        if (d < dist && std::fabs(_y - PLACES[i].y) < 40.0f) { dist = d; best = i; }
+        const float d = std::fabs(_x - _levelData.spots[i][0]);
+        if (d < dist && std::fabs(_y - _levelData.spots[i][1]) < 40.0f) { dist = d; best = i; }
     }
     return best;
 }
@@ -168,11 +163,11 @@ void PorcileScene::step(float dt, float move, bool jump)
 
     const float prevY = _y;
     const bool wasGrounded = _grounded;
-    _x = std::clamp(_x + _vx * dt, 24.0f, LENGTH - 24.0f);
+    _x = std::clamp(_x + _vx * dt, 24.0f, _levelData.length - 24.0f);
     _y += _vy * dt;
     _grounded = false;
     float floor = groundY(_x);
-    for (const auto& l : LEDGES)
+    for (const auto& l : _levelData.ledges)
         if (_x > l[0] - 8 && _x < l[0] + l[1] + 8 && prevY <= l[2] + 1.0f && l[2] < floor)
             floor = l[2];
     // In discesa resta attaccato al terreno.
@@ -368,7 +363,7 @@ void PorcileScene::update(float dt)
     const PlatformInput controls = PlatformController::read(false, _jumpWas);
     // step() aggiorna _jumpWas dopo aver verificato il fronte di salita.
     step(dt, controls.move, controls.jumpHeld);
-    _camX += (std::clamp(_x - 640.0f + _dir * 80.0f, 0.0f, LENGTH - 1280.0f) - _camX) *
+    _camX += (std::clamp(_x - 640.0f + _dir * 80.0f, 0.0f, _levelData.length - 1280.0f) - _camX) *
              std::min(1.0f, dt * 5.0f);
 }
 
@@ -439,14 +434,14 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     if (SDL_Texture* bale = texture(r, "art/porcile/balla"))
     {
         SDL_SetTextureColorMod(bale, 205, 190, 170); // in ombra, dietro
-        for (const auto& l : LEDGES)
+        for (const auto& l : _levelData.ledges)
             if (l[0] > 2000)
                 for (float y = l[2] + 32; y < groundY(l[0]); y += 32)
                     for (int i = 0; i * T < l[1]; i++)
                         image(r, "art/porcile/balla", l[0] - cam + i * T, y, T, 34);
         SDL_SetTextureColorMod(bale, 255, 255, 255);
     }
-    for (const auto& l : LEDGES)
+    for (const auto& l : _levelData.ledges)
         for (int i = 0; i * T < l[1]; i++)
             if (l[0] > 2000) image(r, "art/porcile/balla", l[0] - cam + i * T, l[2], T, 34);
             else image(r, "art/porcile/asse", l[0] - cam + i * T, l[2], T, 20);
@@ -492,8 +487,8 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     const int n = nearest();
     if (n >= 0 && _name.empty() && !_solved)
     {
-        panel(r, "etichetta", PLACES[n].x - cam - 24, PLACES[n].y - 130, 48, 36);
-        textCenter(r, PLACES[n].x - cam, PLACES[n].y - 119, "E", YELLOW, 1.8f);
+        panel(r, "etichetta", _levelData.spots[n][0] - cam - 24, _levelData.spots[n][1] - 130, 48, 36);
+        textCenter(r, _levelData.spots[n][0] - cam, _levelData.spots[n][1] - 119, "E", YELLOW, 1.8f);
     }
     if (_solved) image(r, "fx/egg", 1676 - cam, 440, 48, 64);
     panel(r, "pannello", 390, 12, 500, 46);
