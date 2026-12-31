@@ -506,9 +506,9 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         }
         else if (object.type == "platform")
         {
-            for (float offset = 0.0f; offset < object.width; offset += T)
+            for (float offset = 0.0f; offset < object.width; offset += tileSize)
             {
-                const float drawWidth = std::min(T, object.width - offset);
+                const float drawWidth = std::min(tileSize, object.width - offset);
                 image(r, "art/" + object.asset, worldX - cam + offset,
                       object.y, drawWidth, object.height);
             }
@@ -520,7 +520,6 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
 
     // Terreno procedurale: profilo, materiali e offset arrivano dal JSON.
     const auto& terrain = _levelData.terrainStyle;
-    const float tileSize = terrain.tileSize;
     const int first = int(cam / tileSize);
     const int visibleTiles = static_cast<int>(std::ceil(1280.0f / tileSize)) + 2;
     for (int c = first; c <= first + visibleTiles; c++)
