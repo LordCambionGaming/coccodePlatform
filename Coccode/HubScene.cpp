@@ -37,8 +37,8 @@ namespace
         { 605, 586, 56, 55 },      // cassa
         { 674, 588, 36, 49 },      // barile
         { 256, 578, 84, 28 },      // abbeveratoio
-        { 30, 656, 1048, 44 },     // staccionata fino al varco
-        { 1166, 656, 108, 44 },    // staccionata dopo il varco
+        { 0, 656, 1078, 44 },     // staccionata fino al varco
+        { 1166, 656, 114, 44 },    // staccionata dopo il varco
     };
     // Scene Object senza hitbox: fieno, nido, lampioni,
     // cartello, fiori, ciuffi e decorazioni piccole.
@@ -412,7 +412,7 @@ void HubScene::renderThief(SDL_Renderer* r)
     else // scappa col sacco
     {
         x = 385.0f + (t - 10.4f) * 230.0f;
-        y -= std::fabs(std::sin(t * 9.0f)) * 14.0f;
+        y -= std::fabs(std::sin(t * 9.0f)) * 5.0f;
         frame = 7 + int(t * 10.0f) % 4;
         right = true;
     }
@@ -421,6 +421,37 @@ void HubScene::renderThief(SDL_Renderer* r)
     const SDL_Rect src{ frame * 40, 0, 40, 36 };
     const SDL_Rect dst{ int(x) - 60, int(y) - 108, 120, 108 };
     SDL_RenderCopyEx(r, sheet, &src, &dst, 0.0, nullptr, right ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL);
+}
+
+// Cielo notturno fermo sullo schermo: luna dipinta, stelle che
+// ogni tanto si accendono, sfumano e ricompaiono altrove.
+static void nightSky(SDL_Renderer* r, float time)
+{
+    static SDL_Texture* sky = nullptr;
+    if (!sky) sky = IMG_LoadTexture(r, "assets/art/cielo_notte.png");
+    SDL_RenderCopy(r, sky, nullptr, nullptr);
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    for (int i = 0; i < 34; i++)
+    {
+        const float period = 3.0f + float(i * 37 % 50) / 10.0f;
+        const float t = time / period + float(i * 61 % 100) / 100.0f;
+        const int turn = int(t);
+        const float phase = (t - turn) / 0.65f; // il resto del giro e' spenta
+        if (phase >= 1.0f) continue;
+        const unsigned h = (i * 2654435761u) ^ (turn * 2246822519u);
+        const float x = float(h % 1280), y = float((h >> 11) % 330);
+        if (std::hypot(x - 1085.0f, y - 108.0f) < 80.0f) continue;
+        const float glow = std::pow(std::sin(phase * 3.14159f), 2.0f);
+        SDL_SetRenderDrawColor(r, 255, 250, 228, Uint8(255 * glow));
+        const SDL_FRect dot{ x - 1, y - 1, 3, 3 };
+        SDL_RenderFillRectF(r, &dot);
+        if (i % 5 == 0) // qualcuna brilla a croce
+        {
+            SDL_SetRenderDrawColor(r, 255, 250, 228, Uint8(120 * glow));
+            SDL_RenderDrawLineF(r, x - 6, y, x + 6, y);
+            SDL_RenderDrawLineF(r, x, y - 6, x, y + 6);
+        }
+    }
 }
 
 void HubScene::render()
@@ -435,14 +466,9 @@ void HubScene::render()
     }
     // Si parte dal cielo stellato e si scende sul pollaio.
     const float p = std::clamp(_introT / 4.5f, 0.0f, 1.0f);
-    const int down = int(560.0f * (1.0f - p * p * (3.0f - 2.0f * p)));
-    draw::rect(r, 0, 0, 1280, 720, Col{ 14, 16, 48, 255 });
-    for (int i = 0; i < 90; i++)
-        circle(r, float((i * 233) % 1280), float((i * 97) % 640), i % 7 ? 1.5f : 3.0f, Col{ 255, 250, 220, 255 });
-    const SDL_Rect view{ 0, down, 1280, 720 };
-    SDL_RenderSetViewport(r, &view);
-    renderWorld(r);
-    SDL_RenderSetViewport(r, nullptr);
+    const int down = int(240.0f * (1.0f - p * p * (3.0f - 2.0f * p)));
+    nightSky(r, _time);
+    renderWorld(r, down);
     const char* caption = _introT > 14.0f ? "QUELLA NOTTE, LE UOVA SPARIRONO..."
                           : _introT > 6.0f && _introT < 9.5f ? "FRUSH... FRUSH..." : "";
     if (*caption)
@@ -456,31 +482,139 @@ void HubScene::render()
     _pause.render(r);
 }
 
-void HubScene::renderWorld(SDL_Renderer* r)
+// Nebbia che scorre piano: la stessa immagine ripetuta senza cuciture.
+static void fog(SDL_Renderer* r, float time, float speed, int y, int h, Uint8 alpha)
+{
+    static SDL_Texture* mist = nullptr;
+    if (!mist)
+    {
+        mist = IMG_LoadTexture(r, "assets/art/nebbia.png");
+        SDL_SetTextureScaleMode(mist, SDL_ScaleModeLinear); // morbida
+    }
+    SDL_SetTextureAlphaMod(mist, alpha);
+    const float w = 1024.0f;
+    float x = std::fmod(time * speed, w);
+    if (x > 0) x -= w;
+    for (; x < 1280.0f; x += w)
+    {
+        // Pixel interi: posizioni frazionarie lasciano una riga tra le copie.
+        const SDL_Rect d{ int(std::floor(x)), y, int(w), h };
+        SDL_RenderCopy(r, mist, nullptr, &d);
+    }
+}
+
+// Nebbia di terra: fitta verso l'orizzonte, il cielo resta libero e
+// il primo piano limpido. Sopra, pochi filamenti lentissimi.
+static void lowFog(SDL_Renderer* r, float time, int down)
+{
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    const float peak = 372.0f + down;
+    for (int y = 180 + down; y < 640 + down && y < 720; y += 2)
+    {
+        const float d = (y - peak) / (y < peak ? 62.0f : 95.0f);
+        const float breath = 1.0f + 0.04f * std::sin(time * 0.5f);
+        SDL_SetRenderDrawColor(r, 112, 126, 164, Uint8(165.0f * breath * std::exp(-d * d)));
+        const SDL_Rect row{ 0, y, 1280, 2 };
+        SDL_RenderFillRect(r, &row);
+    }
+    for (int y = 560 + down; y < 720; y += 2) // banco sul varco
+    {
+        const float d = (y - 668.0f - down) / 52.0f;
+        SDL_SetRenderDrawColor(r, 112, 126, 164, Uint8(125.0f * std::exp(-d * d)));
+        const SDL_Rect row{ 0, y, 1280, 2 };
+        SDL_RenderFillRect(r, &row);
+    }
+    fog(r, time + 30.0f, 6.0f, 600 + down, 130, 70);
+    fog(r, time, 7.0f, 290 + down, 130, 75);
+    fog(r, time + 90.0f, -5.0f, 350 + down, 160, 60);
+}
+
+// Tre lettere che si alternano zZz / ZzZ salendo un poco.
+static void snore(SDL_Renderer* r, float x, float y, float time)
+{
+    const int beat = int(time * 2.5f);
+    for (int i = 0; i < 3; i++)
+    {
+        const bool big = (i + beat) % 2 == 1;
+        textCenter(r, x + (i - 1) * 20.0f,
+                   y - i * 7.0f + std::sin(time * 3.0f - i * 0.9f) * 3.0f - (big ? 4.0f : 0.0f),
+                   "Z", WHITE, big ? 2.8f : 1.7f);
+    }
+}
+
+void HubScene::renderWorld(SDL_Renderer* r, int down)
 {
     const bool intro = !CoccodeGame::game()->progress.introSeen;
     // Tutto sprite: cielo, sole, nuvole, colline, prato tile,
     // sentiero, pollaio tile, staccionata e dettagli village.
     // Parallasse sprite: montagne, colline, casette/recinti,
     // poi prato vero senza righe diagonali.
-    vGradient(r, 0, 0, 1280, 720, SKY, { 255, 224, 178, 255 });
-    spr(r, "prop_0", 1060, 36, 120, 120);
-    spr(r, "prop_1", 160, 54, 150, 80);
-    spr(r, "prop_1", 700, 38, 180, 90);
-    for (int i = 0; i < 5; i++)
-        spr(r, "bg_0", i * 300 - 70 - _px * 0.02f, 118, 340, 340);
-    for (int i = 0; i < 5; i++)
-        spr(r, "bg_1", i * 300 - 120 - _px * 0.05f, 268, 340, 340);
-    for (int i = 0; i < 6; i++)
-        spr(r, "bg_2", i * 240 - 50 - _px * 0.09f, 386, 260, 260);
+    const bool night = intro || CoccodeGame::game()->progress.stage >= 2;
+    static SDL_Texture* layer = nullptr;
+    if (night)
+    {
+        if (!layer)
+        {
+            layer = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, 1280, 720);
+            SDL_SetTextureBlendMode(layer, SDL_BLENDMODE_BLEND);
+            SDL_SetTextureColorMod(layer, 118, 128, 185);
+        }
+        if (!intro) nightSky(r, _time);
+        SDL_SetRenderTarget(r, layer);
+        SDL_SetRenderDrawColor(r, 0, 0, 0, 0);
+        SDL_RenderClear(r);
+    }
+    else
+    {
+        vGradient(r, 0, 0, 1280, 720, SKY, { 255, 224, 178, 255 });
+        spr(r, "prop_0", 1060, 36, 120, 120);
+        spr(r, "prop_1", 160, 54, 150, 80);
+        spr(r, "prop_1", 700, 38, 180, 90);
+    }
+    static SDL_Texture* peaks = nullptr;
+    if (!peaks) peaks = IMG_LoadTexture(r, "assets/fx/mountains.png");
+    for (int i = 0; i < 2; i++)
+    {
+        const SDL_Rect d{ i * 1023, 80 + down * 7 / 20, 1024, 400 };
+        SDL_RenderCopy(r, peaks, nullptr, &d);
+    }
+    static SDL_Texture* hills = nullptr;
+    if (!hills) hills = IMG_LoadTexture(r, "assets/fx/hills.png");
+    for (int i = 0; i < 2; i++)
+    {
+        const SDL_Rect d{ i * 1023, 170 + down * 13 / 20, 1024, 400 };
+        SDL_RenderCopy(r, hills, nullptr, &d);
+    }
+    // Da qui in giu' tutto scende con la camera.
+    const SDL_Rect ground{ 0, down, 1280, 720 };
+    SDL_RenderSetViewport(r, &ground);
     // Prato a tinta piatta con il bordo nero, come il livello.
     draw::rect(r, 0, 336, 1280, 384, Col{ 24, 18, 14, 255 });
     draw::rect(r, 0, 340, 1280, 380, Col{ 126, 211, 33, 255 });
     for (int i = 0; i < 22; i++)
         art(r, "ciuffo", float((i * 241 + 40) % 1260), 380.0f + float((i * 89) % 330));
-    const Col path{ 232, 204, 146, 255 };
-    roundedRect(r, 560, 404, 128, 340, 28, path);
-    roundedRect(r, 620, 500, 560, 64, 28, path);
+    const float way[9][2] = { { 244, 398 }, { 244, 406 }, { 300, 486 }, { 470, 524 }, { 700, 522 },
+                              { 940, 538 }, { 1096, 590 }, { 1130, 670 }, { 1130, 780 } };
+    auto trail = [&](float radius, Col color) {
+        for (int i = 1; i < 7; i++)
+            for (int k = 0; k <= 40; k++)
+            {
+                const float t = k / 40.0f, t2 = t * t, t3 = t2 * t;
+                auto spline = [&](int a) { // Catmull-Rom
+                    const float p0 = way[i - 1][a], p1 = way[i][a], p2 = way[i + 1][a], p3 = way[i + 2][a];
+                    return 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+                                   (3 * p1 - p0 - 3 * p2 + p3) * t3);
+                };
+                circle(r, spline(0), spline(1), radius, color);
+            }
+    };
+    trail(37.0f, Col{ 150, 116, 72, 255 });   // bordo
+    trail(32.0f, Col{ 214, 180, 120, 255 });  // terra battuta
+    for (int i = 0; i < 46; i++)              // sassolini lungo il tratto piano
+    {
+        const float x = 330.0f + i * 16.0f;
+        draw::rect(r, x, 508.0f + float((i * 37) % 34), 4, 3, Col{ 170, 136, 90, 255 });
+    }
     art(r, "hub_pollaio", 228, 408);
     // Il nido parte vuoto: l'uovo compare dopo la consegna.
     if (CoccodeGame::game()->progress.eggs > 0 || (intro && _introT < 9.9f))
@@ -501,22 +635,32 @@ void HubScene::renderWorld(SDL_Renderer* r)
     spr(r, "village_6", 720, 350, 56, 56);
     spr(r, "village_6", 160, 470, 56, 56);
     spr(r, "village_11", 930, 600, 96, 56);
-    spr(r, "village_10", 350, 520, 56, 56);
-    spr(r, "village_10", 880, 470, 56, 56);
+    spr(r, "village_10", 350, 588, 56, 56);
+    spr(r, "village_10", 880, 436, 56, 56);
     // Staccionata completa con pali di fine e varco in basso:
     // scendendo dal varco si va alla mappa.
-    for (float x = 30; x < 1078; x += 64)
+    for (float x = -34; x < 1040; x += 64)
         spr(r, "village_0", x, 636, 64, 64);
     spr(r, "village_15", 1046, 636, 64, 64);
-    roundedRect(r, 1096, 640, 92, 100, 20, path);
     spr(r, "village_15", 1166, 636, 64, 64);
-    spr(r, "village_0", 1210, 636, 64, 64);
+    spr(r, "village_0", 1214, 636, 64, 64);
+    spr(r, "village_0", 1278, 636, 64, 64);
     // Animali vivi: cane utile, gatto e anatra si muovono.
-    const bool night = intro || CoccodeGame::game()->progress.stage >= 2;
     const bool dogAsleep = intro || (night && CoccodeGame::game()->progress.stage == 2 && _line < 3);
     shadow(r, _dogX, _dogY, 30);
-    coccode_actor::drawAnimal(r, _dogWalking ? "dog_walk" : "dog_idle", _dogX, _dogY, 96,
-                              _dogDir, dogAsleep ? 0.0f : _time, 0.84f);
+    if (dogAsleep)
+    {
+        static SDL_Texture* lying = nullptr;
+        if (!lying) lying = IMG_LoadTexture(r, "assets/art/cane_dorme.png");
+        const SDL_Rect src{ (int(_time * 1.2f) % 2) * 32, 0, 32, 32 };
+        // Stessa scala e stesso appoggio del cane in piedi.
+        const SDL_Rect dst{ int(_dogX) - 48, int(_dogY) - 81, 96, 96 };
+        SDL_RenderCopyEx(r, lying, &src, &dst, 0.0, nullptr,
+                         _dogDir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+    }
+    else
+        coccode_actor::drawAnimal(r, _dogWalking ? "dog_walk" : "dog_idle", _dogX, _dogY, 96,
+                                  _dogDir, _time, 0.84f);
     if (_dogBarking)
         textCenter(r, _dogX, _dogY - 112, "BAU BAU!", YELLOW, 2.4f);
 if (!night)
@@ -544,22 +688,29 @@ if (!night)
     if (!intro) coccode_actor::drawCoccode(r, _px, _py + 52,
                                coccode_actor::HUB_COCCODE_H, actor,
                                coccode_actor::HUB_POLLO_H);
-    renderThief(r);
-    // Cespugli: il ladro ci passa in mezzo.
-    const float rustle = intro && _introT > 6.0f && _introT < 14.0f ? std::sin(_time * 30.0f) * 3.0f : 0.0f;
-    const float bushes[6][2] = { { 455, 446 }, { 590, 440 }, { 760, 448 }, { 930, 438 }, { 1150, 446 }, { 45, 450 } };
-    for (int i = 0; i < 6; i++)
-        art(r, "cespuglio", bushes[i][0] + (i < 5 ? rustle : 0.0f), bushes[i][1], 3);
+    renderThief(r); // prima dei cespugli: passa dietro
+    const float thiefX = !intro || _introT < 6.5f || _introT > 14.5f ? -999.0f
+                       : _introT < 8.0f ? 500.0f - (_introT - 6.5f) / 1.5f * 115.0f
+                       : _introT < 10.4f ? 385.0f : 385.0f + (_introT - 10.4f) * 230.0f;
+    const float bushes[6][2] = { { 455, 446 }, { 590, 446 }, { 760, 448 }, { 930, 446 }, { 1150, 448 }, { 45, 450 } };
+    for (const auto& b : bushes)
+    {
+        const bool near = std::fabs(thiefX - b[0]) < 70.0f;
+        art(r, "cespuglio", b[0] + (near ? std::sin(_time * 30.0f) * 3.0f : 0.0f), b[1], 4);
+    }
     if (night)
     {
-        draw::rect(r, 0, 0, 1280, 720, Col{ 18, 22, 72, 135 });
-        for (int i = 0; i < 40; i++)
-            circle(r, float((i * 233) % 1280), float(20 + (i * 97) % 190), 2, Col{ 255, 250, 220, 255 });
-        draw::circle(r, 1120, 96, 46, Col{ 240, 240, 215, 255 });
-        textCenter(r, 228, 170, "Z z z", WHITE, 2.4f);
+        SDL_SetRenderTarget(r, nullptr);
+        const SDL_Rect where{ 0, down, 1280, 720 };
+        SDL_RenderCopy(r, layer, nullptr, nullptr);
+        lowFog(r, _time, down);
+        // Le scritte sopra il mondo scendono insieme a lui.
+        SDL_RenderSetViewport(r, &where);
+        snore(r, 228, 180, _time);
         if (dogAsleep)
-            textCenter(r, _dogX + 30, _dogY - 96 + std::sin(_time * 2.0f) * 4.0f, "Z z z", WHITE, 2.4f);
+            snore(r, _dogX + 30, _dogY - 50, _time + 0.4f);
     }
+    SDL_RenderSetViewport(r, nullptr);
     if (_collidersVisible)
     {
         for (const Box& b : COLLIDERS)

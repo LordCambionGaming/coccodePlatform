@@ -36,7 +36,7 @@ private:
     int _line = 0;                 // battuta mostrata
     float _introT = 0.0f;
     int _savedKey = -1;            // ultimo stato scritto su disco
-    void renderWorld(SDL_Renderer* r);
+    void renderWorld(SDL_Renderer* r, int down = 0);
     void renderThief(SDL_Renderer* r);
     void updateCutscene(float dt);
     void advanceCutscene();
