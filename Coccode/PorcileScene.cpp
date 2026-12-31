@@ -74,11 +74,13 @@ namespace
             }
     }
 
-    void beast(SDL_Renderer* r, const std::string& id, float x, float feet, float size,
-               int dir, float time)
+    void beast(SDL_Renderer* r, const std::string& id, const std::string& shadowAsset,
+               float x, float feet, float size, int dir, float time, float opacity)
     {
-        image(r, "art/porcile/ombra", x - size * 0.28f, feet - size * 0.07f, size * 0.56f, size * 0.14f);
-        coccode_actor::drawAnimal(r, id, x, feet, size, dir, time, 0.84f);
+        if (!shadowAsset.empty())
+            image(r, shadowAsset, x - size * 0.28f, feet - size * 0.07f,
+                  size * 0.56f, size * 0.14f);
+        coccode_actor::drawAnimal(r, id, x, feet, size, dir, time, opacity);
     }
 
     // Staccionata in qualsiasi direzione: traverse ripetute e ruotate.
@@ -533,9 +535,9 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
             std::string animation = object.animation.empty() ? "idle" : object.animation;
             if (object.asset == "maiale" && worldX >= 1500.0f && worldX < 1900.0f)
                 animation = _solved ? "azione" : "idle";
-            beast(r, object.asset + "_" + animation, x - cam, feet,
-                  object.width > 0.0f ? object.width : 72.0f,
-                  direction, _time);
+            beast(r, object.asset + "_" + animation, object.shadowAsset,
+                  x - cam, feet, object.width > 0.0f ? object.width : 72.0f,
+                  direction, _time, object.opacity);
         }
         else if (object.type == "fence")
         {
@@ -662,11 +664,11 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
 
     for (const auto& object : _levelData.objects)
         if (object.scope == "pen" && object.type == "animal" && object.visible)
-            beast(r, object.asset + "_" + object.animation,
+            beast(r, object.asset + "_" + object.animation, object.shadowAsset,
                   penOriginX() + object.x + object.offsetX,
                   penOriginY() + object.y + object.offsetY,
                   object.width > 0.0f ? object.width : 96.0f,
-                  object.direction, _time);
+                  object.direction, _time, object.opacity);
 
     int postIndex = 0;
     for (const auto& object : _levelData.objects)
