@@ -553,8 +553,8 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     const int n = nearest();
     if (n >= 0 && _name.empty() && !_solved)
     {
-        float interactionX = _levelData.spots[n][0];
-        float interactionY = _levelData.spots[n][1];
+        float interactionX = _x;
+        float interactionY = _y;
         for (const auto& object : _levelData.objects)
             if (interactionIndex(object.interaction) == n)
             {
