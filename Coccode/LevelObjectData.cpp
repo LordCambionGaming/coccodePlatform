@@ -172,6 +172,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.offsetY = numberField(entry, "offsetY", 0.0f, false);
         object.selectedOffsetY = numberField(entry, "selectedOffsetY", 0.0f, false);
         object.interactionY = numberField(entry, "interactionY", object.y, false);
+        object.interactionOffsetY = numberField(entry, "interactionOffsetY", 0.0f, false);
         object.interactionRange = numberField(entry, "interactionRange", 70.0f, false);
         object.interactionVerticalRange = numberField(entry, "interactionVerticalRange", 40.0f, false);
         object.width = numberField(entry, "width", 0.0f, false);
