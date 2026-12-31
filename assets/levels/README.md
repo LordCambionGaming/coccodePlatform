@@ -22,7 +22,7 @@ Ogni elemento dell'array `objects` possiede un `id` stabile e un `type`. Le prop
 - `width`, `height`, `scale`, `rotation`, `flipX`: dimensioni e trasformazioni.
 - `depth`, `visible`, `scope`: ordine di disegno, visibilita' e scena di appartenenza.
 - `animation`, `behavior`, `speed`, `range`, `phase`, `direction`: comportamento e animazione.
-- `interaction`, `interactionX`, `interactionY`, `label`, `dialogueTitle`, `dialogueLine1`, `dialogueLine2`, `dialogueAltLine1`, `dialogueAltLine2`, `clueLine1`, `clueLine2`: hotspot, dialoghi e indizi configurabili.
+- `interaction`, `interactionX`, `interactionY`, `label`, `dialogueTitle`, `dialogueLine1`, `dialogueLine2`, `dialogueAltLine1`, `dialogueAltLine2`, `dialogueFoundLine1`, `dialogueFoundLine2`, `clueLine1`, `clueLine2`: hotspot, dialoghi e indizi configurabili.
 - `condition`: condizione di visualizzazione, ad esempio un premio non ancora raccolto.
 - Gli elementi UI usano `scope` separati (`world_ui`, `puzzle_ui`); pulsanti, pannelli, testi, messaggi, coordinate e dimensioni sono istanze JSON come gli oggetti del mondo.
 - `repeatX`, `spacing`, `requiredHints`: istanze ripetute e visibilita' progressiva dei suggerimenti.
