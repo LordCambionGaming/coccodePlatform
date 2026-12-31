@@ -225,9 +225,24 @@ void PorcileScene::step(float dt, float move, bool jump)
 // Gli animali si capiscono solo in forma di pollo, come all'hub.
 void PorcileScene::examine(int s)
 {
+    const LevelObjectData* source = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (interactionIndex(object.interaction) == s) { source = &object; break; }
+    auto sayConfigured = [&](const std::string& title, const std::string& line1,
+                             const std::string& line2, bool alternate = false) {
+        const std::string configuredTitle = source && !source->dialogueTitle.empty()
+            ? source->dialogueTitle : title;
+        const std::string configured1 = source
+            ? (alternate && !source->dialogueAltLine1.empty() ? source->dialogueAltLine1 :
+               !source->dialogueLine1.empty() ? source->dialogueLine1 : line1) : line1;
+        const std::string configured2 = source
+            ? (alternate && !source->dialogueAltLine2.empty() ? source->dialogueAltLine2 :
+               !source->dialogueLine2.empty() ? source->dialogueLine2 : line2) : line2;
+        say(configuredTitle, configured1, configured2);
+    };
     if ((s == SETOLA || s == BRUNILDE || s == PIPPO) && !_animal)
     {
-        say(s == SETOLA ? "SORA SETOLA" : s == BRUNILDE ? "BRUNILDE" : "PIPPO",
+        sayConfigured(s == SETOLA ? "SORA SETOLA" : s == BRUNILDE ? "BRUNILDE" : "PIPPO",
             s == SETOLA ? "GRUNF! GRU-GRUNF!" : s == BRUNILDE ? "MUUUU. MU." : "...SNIF.",
             "Da eroe non ci capisci niente. Con T diventi pollo.");
         return;
@@ -242,54 +257,54 @@ void PorcileScene::examine(int s)
     {
     case SIGN:
         _clue[0] = true;
-        say("CARTELLO", "TRE STACCIONATE, DRITTE, DA PALETTO A PALETTO.",
+        sayConfigured("CARTELLO", "TRE STACCIONATE, DRITTE, DA PALETTO A PALETTO.",
             "E MAI SOPRA UNA BESTIA: LA DIREZIONE.");
         break;
     case SETOLA:
         _clue[1] = true;
-        say("SORA SETOLA", "I miei sette tesori? Due nello stesso angolo e sono musate!",
+        sayConfigured("SORA SETOLA", "I miei sette tesori? Due nello stesso angolo e sono musate!",
             "E la pecora e' tornata color cioccolato. Si strofina, quella.");
         break;
     case BRUNILDE:
-        say("BRUNILDE", "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
+        sayConfigured("BRUNILDE", "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
             "Sul morbido e sul ROSSO. Muu-to come un pesce, eh.");
         break;
     case PIPPO:
-        say("PIPPO", "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
+        sayConfigured("PIPPO", "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
             "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici.");
         break;
     case LINE:
         _clue[2] = true;
-        say("STENDINO", "Due mollette vuote e un cartellino: FIOCCO ROSSO DELLA DOMENICA.",
+        sayConfigured("STENDINO", "Due mollette vuote e un cartellino: FIOCCO ROSSO DELLA DOMENICA.",
             "Impronte a zoccoletto portano dritte al porcile.");
         break;
     case PUDDLE:
         _clue[3] = true;
-        say("POZZANGHERA", "Fango rimestato e ciuffi di lana impiastricciati.",
+        sayConfigured("POZZANGHERA", "Fango rimestato e ciuffi di lana impiastricciati.",
             "Qualcuno si e' rotolato qui, e la pecora gli si e' appiccicata.");
         break;
     case CARROTS:
         _clue[4] = true;
-        say("CAROTE ROSICCHIATE", "Fili di paglia intrecciata e pelo di coniglio.",
+        sayConfigured("CAROTE ROSICCHIATE", "Fili di paglia intrecciata e pelo di coniglio.",
             "Il chiodo del cappello di Sora Setola, li' accanto, e' vuoto.");
         break;
     case HAY:
         if (!_hammer)
         {
             _hammer = true;
-            say("FIENO", "Sotto il fieno c'e' un MAZZUOLO di legno!",
+            sayConfigured("FIENO", "Sotto il fieno c'e' un MAZZUOLO di legno!",
                 "Ora si possono piantare le staccionate.");
         }
         else if (!feather(0, "FIENO"))
-            say("FIENO", "Solo fieno. E uno starnuto.", "");
+            sayConfigured("FIENO", "Solo fieno. E uno starnuto.", "", true);
         break;
     case TROUGH:
         if (!feather(1, "ABBEVERATOIO"))
-            say("ABBEVERATOIO", "Acqua pulita. Strano, per un porcile.", "");
+            sayConfigured("ABBEVERATOIO", "Acqua pulita. Strano, per un porcile.", "", true);
         break;
     case CRATE:
         if (!feather(2, "CASSE"))
-            say("CASSE", "C'e' scritto GHIANDE SCELTE. Dentro: bucce.", "");
+            sayConfigured("CASSE", "C'e' scritto GHIANDE SCELTE. Dentro: bucce.", "", true);
         break;
     default:
         _puzzleOpen = true;
