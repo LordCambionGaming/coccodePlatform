@@ -3,6 +3,7 @@
 #include "Draw.h"
 #include "PauseMenu.h"
 #include "PigPuzzle.h"
+#include "PorcileLevelData.h"
 #include <string>
 #include <vector>
 
@@ -14,6 +15,7 @@ class lordcambion::PorcileScene : public Scene
 {
 private:
     PauseMenu _pause;
+    PorcileLevelData _levelData;
     float _x = 90, _y = 560, _vx = 0, _vy = 0, _camX = 0, _coyote = 0;
     float _time = 0, _walk = 0, _msgTime = 0, _endT = 0;
     int _dir = 1;
@@ -24,6 +26,7 @@ private:
     pig_puzzle::Fence _fences[3];
     std::string _msg, _name, _line1, _line2;   // dialogo aperto se _name non vuoto
 
+    float groundY(float x) const;
     int nearest() const;
     void step(float dt, float move, bool jump);
     void examine(int spot);
