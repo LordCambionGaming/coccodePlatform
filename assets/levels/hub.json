@@ -31,7 +31,8 @@
       "x": 1085,
       "y": 656,
       "width": 89,
-      "height": 44
+      "height": 44,
+      "condition": "gate_closed"
     },
     {
       "id": "collider_pollaio",
