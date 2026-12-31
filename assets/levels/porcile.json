@@ -499,7 +499,7 @@
       "asset": "cartello",
       "x": 300,
       "y": 562,
-      "scale": 2,
+      "scale": 1.8,
       "interaction": "SIGN",
       "depth": 7,
       "dialogueTitle": "CARTELLO",
@@ -508,7 +508,9 @@
       "clueLine1": "3 STACCIONATE DRITTE",
       "clueLine2": "",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "stateIndex": 0,
+      "color": "#493426"
     },
     {
       "id": "clothesline",
@@ -516,7 +518,7 @@
       "asset": "porcile/stendino",
       "x": 420,
       "y": 562,
-      "scale": 2,
+      "scale": 1.8,
       "interaction": "LINE",
       "depth": 7,
       "interactionY": 560,
@@ -526,7 +528,9 @@
       "clueLine1": "RANA: COL FIOCCO",
       "clueLine2": "ROSSO",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "stateIndex": 2,
+      "color": "#493426"
     },
     {
       "id": "puddle",
@@ -534,7 +538,7 @@
       "asset": "porcile/pozzanghera",
       "x": 1216,
       "y": 544,
-      "scale": 2,
+      "scale": 1.8,
       "interaction": "PUDDLE",
       "depth": 7,
       "interactionY": 528,
@@ -544,7 +548,9 @@
       "clueLine1": "PECORA: COL MAIALE",
       "clueLine2": "INFANGATO",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "stateIndex": 3,
+      "color": "#493426"
     },
     {
       "id": "water_trough",
@@ -570,7 +576,7 @@
       "asset": "porcile/carote",
       "x": 2580,
       "y": 468,
-      "scale": 2,
+      "scale": 1.8,
       "interaction": "CARROTS",
       "depth": 7,
       "interactionY": 464,
@@ -580,7 +586,9 @@
       "clueLine1": "CONIGLIO: ALL'OMBRA",
       "clueLine2": "DEL CAPPELLO",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "stateIndex": 4,
+      "color": "#493426"
     },
     {
       "id": "haystack",
@@ -1019,7 +1027,10 @@
       "clueLine1": "UN MAIALE PER ZONA",
       "clueLine2": "",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "stateIndex": 1,
+      "color": "#493426",
+      "scale": 1.8
     },
     {
       "id": "brunilde_interaction",
@@ -2257,7 +2268,10 @@
       "offsetX": 20,
       "offsetY": 20,
       "spacing": 68,
-      "range": 22
+      "range": 22,
+      "promptHeight": 30,
+      "scale": 2.6,
+      "color": "#285A55"
     },
     {
       "id": "hint_1_line_1",
@@ -2553,6 +2567,19 @@
       "y": 340,
       "label": "UN ALTRO UOVO! SI TORNA AL POLLAIO...",
       "behavior": "end-message"
+    },
+    {
+      "id": "porcile_end_fade",
+      "type": "ui-panel",
+      "scope": "world_ui",
+      "asset": "",
+      "behavior": "end-fade",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720,
+      "color": "#0A0810",
+      "speed": 100
     }
   ],
   "terrainStyle": {
