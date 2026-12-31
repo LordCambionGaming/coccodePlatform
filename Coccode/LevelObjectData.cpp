@@ -153,7 +153,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
 
         const bool assetOptional = object.type == "interaction" ||
             object.type == "rect" || object.type == "water" ||
-            object.type == "bridge" || object.type == "bridge-support";
+            object.type == "bridge" || object.type == "bridge-support" || object.type == "gradient";
         if (object.id.empty() || object.type.empty() ||
             (object.asset.empty() && !assetOptional))
             throw std::runtime_error("Level JSON: ogni oggetto richiede id, type e asset");
