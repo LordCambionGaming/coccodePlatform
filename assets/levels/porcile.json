@@ -481,7 +481,8 @@
       "y": 562,
       "scale": 2,
       "interaction": "LINE",
-      "depth": 7
+      "depth": 7,
+      "interactionY": 560
     },
     {
       "id": "puddle",
@@ -491,7 +492,8 @@
       "y": 544,
       "scale": 2,
       "interaction": "PUDDLE",
-      "depth": 7
+      "depth": 7,
+      "interactionY": 528
     },
     {
       "id": "water_trough",
@@ -501,7 +503,8 @@
       "y": 564,
       "scale": 2,
       "interaction": "TROUGH",
-      "depth": 7
+      "depth": 7,
+      "interactionY": 560
     },
     {
       "id": "carrots",
@@ -511,7 +514,8 @@
       "y": 468,
       "scale": 2,
       "interaction": "CARROTS",
-      "depth": 7
+      "depth": 7,
+      "interactionY": 464
     },
     {
       "id": "haystack",
@@ -521,7 +525,8 @@
       "y": 338,
       "scale": 2,
       "interaction": "HAY",
-      "depth": 7
+      "depth": 7,
+      "interactionY": 336
     },
     {
       "id": "bush_1",
@@ -904,6 +909,51 @@
       "width": 128,
       "height": 34,
       "depth": 3
+    },
+    {
+      "id": "setola_interaction",
+      "type": "interaction",
+      "asset": "",
+      "x": 1360,
+      "y": 560,
+      "interaction": "SETOLA",
+      "depth": 9
+    },
+    {
+      "id": "brunilde_interaction",
+      "type": "interaction",
+      "asset": "",
+      "x": 2360,
+      "y": 464,
+      "interaction": "BRUNILDE",
+      "depth": 9
+    },
+    {
+      "id": "pippo_interaction",
+      "type": "interaction",
+      "asset": "",
+      "x": 3180,
+      "y": 464,
+      "interaction": "PIPPO",
+      "depth": 9
+    },
+    {
+      "id": "crate_interaction",
+      "type": "interaction",
+      "asset": "",
+      "x": 1130,
+      "y": 304,
+      "interaction": "CRATE",
+      "depth": 9
+    },
+    {
+      "id": "pigpen_gate_interaction",
+      "type": "interaction",
+      "asset": "",
+      "x": 1660,
+      "y": 560,
+      "interaction": "PENGATE",
+      "depth": 9
     }
   ]
 }
