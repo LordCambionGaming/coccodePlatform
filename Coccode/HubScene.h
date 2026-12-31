@@ -21,7 +21,8 @@ private:
         int frameSize = 0;
         std::vector<std::string> lines, alternateLines, humanLines;
         float homeX = 0, homeY = 0, phase = 0, range = 34, speed = 0.45f;
-        float renderSize = 78, shadowSize = 24, feetOffset = 44, interactionRange = 105, promptOffsetY = -34;
+        float renderSize = 78, shadowSize = 24, feetOffset = 44, interactionRange = 105, promptOffsetY = -34, promptScale = 3;
+        std::string promptColor;
         bool walking = false;
     };
     float _px = 300, _py = 460;    // posizione Coccode (pixel logici)
