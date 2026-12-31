@@ -516,21 +516,28 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     for (const LevelObjectData* object : orderedObjects)
         if (object->depth < 0.0f) renderLevelObject(*object);
 
-    // Terreno a tile: erba (piana o in pendenza), terra, strato fondo.
+    // Terreno procedurale: profilo, materiali e offset arrivano dal JSON.
+    const auto& terrain = _levelData.terrainStyle;
     const int first = int(cam) / T;
     for (int c = first; c <= first + 40; c++)
     {
-        const float x = c * T - cam, left = groundY(float(c * T)), right = groundY(float((c + 1) * T));
+        const float x = c * T - cam;
+        const float left = groundY(float(c * T));
+        const float right = groundY(float((c + 1) * T));
         const float top = std::min(left, right);
-        for (float y = std::max(left, right) + 44; y < 720; y += T)
-            tiles(r, y > 660 ? "terra_fonda" : "terra", x, y, 1, 1);
-        tiles(r, "strato", x, 672, 1, 1);
+        for (float y = std::max(left, right) + terrain.soilOffset; y < 720; y += T)
+            tiles(r, y > terrain.deepSoilY ? terrain.deepSoil : terrain.soil, x, y, 1, 1);
+        tiles(r, terrain.base, x, terrain.baseY, 1, 1);
         if (left == right)
-            image(r, c % 3 ? "art/porcile/erba" : "art/porcile/erba2", x, top - 20, T, 64);
+        {
+            const std::string& surface = c % 3 ? terrain.flatSurfaceA : terrain.flatSurfaceB;
+            image(r, surface, x, top - terrain.surfaceOffset, T, 64);
+        }
         else
         {
             const float low = std::max(left, right);
-            image(r, "art/porcile/erba_salita", x, low - 20, T, 64, 0.0, right > left);
+            image(r, terrain.slopeSurface, x, low - terrain.surfaceOffset,
+                  T, 64, 0.0, right > left);
         }
     }
     for (const LevelObjectData* object : orderedObjects)
