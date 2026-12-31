@@ -7,4 +7,839 @@
   "ground": [[0,560],[512,560],[640,496],[1152,496],[1280,560],[2048,560],[2240,464],[3392,464]],
   "ledges": [[768,96,432],[896,128,368],[1024,192,304],[2720,96,400],[2848,128,336]],
   "spots": [[300,560],[1360,560],[2360,464],[3180,464],[420,560],[1216,528],[2580,464],[2912,336],[1960,560],[1130,304],[1660,560]]
+,
+  "objects": [
+  {
+    "id": "tree_1",
+    "type": "image",
+    "asset": "art/fx/tree",
+    "x": 120,
+    "y": 372,
+    "width": 144,
+    "height": 192,
+    "depth": 5
+  },
+  {
+    "id": "tree_2",
+    "type": "image",
+    "asset": "art/fx/tree",
+    "x": 2130,
+    "y": 331,
+    "width": 144,
+    "height": 192,
+    "depth": 5
+  },
+  {
+    "id": "tree_3",
+    "type": "image",
+    "asset": "art/fx/tree",
+    "x": 3300,
+    "y": 276,
+    "width": 144,
+    "height": 192,
+    "depth": 5
+  },
+  {
+    "id": "underground_find_1",
+    "type": "art",
+    "asset": "sasso",
+    "x": 260,
+    "y": 650,
+    "scale": 2,
+    "depth": 1
+  },
+  {
+    "id": "underground_find_2",
+    "type": "art",
+    "asset": "osso",
+    "x": 820,
+    "y": 638,
+    "scale": 2,
+    "depth": 1
+  },
+  {
+    "id": "underground_find_3",
+    "type": "art",
+    "asset": "teschio",
+    "x": 1380,
+    "y": 626,
+    "scale": 2,
+    "depth": 1
+  },
+  {
+    "id": "underground_find_4",
+    "type": "art",
+    "asset": "sasso",
+    "x": 1940,
+    "y": 650,
+    "scale": 2,
+    "depth": 1
+  },
+  {
+    "id": "underground_find_5",
+    "type": "art",
+    "asset": "tesoro",
+    "x": 2500,
+    "y": 638,
+    "scale": 2,
+    "depth": 1
+  },
+  {
+    "id": "underground_find_6",
+    "type": "art",
+    "asset": "osso",
+    "x": 3060,
+    "y": 626,
+    "scale": 2,
+    "depth": 1
+  },
+  {
+    "id": "sora_setola_house",
+    "type": "art",
+    "asset": "casa",
+    "x": 1376,
+    "y": 560,
+    "scale": 2,
+    "depth": 4
+  },
+  {
+    "id": "canopy_pole_1_1",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1040,
+    "y": 496,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_1_2",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1040,
+    "y": 464,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_1_3",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1040,
+    "y": 432,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_1_4",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1040,
+    "y": 400,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_1_5",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1040,
+    "y": 368,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_1_6",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1040,
+    "y": 336,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_2_1",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1200,
+    "y": 496,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_2_2",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1200,
+    "y": 464,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_2_3",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1200,
+    "y": 432,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_2_4",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1200,
+    "y": 400,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_2_5",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1200,
+    "y": 368,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "canopy_pole_2_6",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1200,
+    "y": 336,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_1_1",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 776,
+    "y": 560,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_1_2",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 776,
+    "y": 528,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_1_3",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 776,
+    "y": 496,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_1_4",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 776,
+    "y": 464,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_2_1",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 856,
+    "y": 560,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_2_2",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 856,
+    "y": 528,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_2_3",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 856,
+    "y": 496,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_2_4",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 856,
+    "y": 464,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_3_1",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 904,
+    "y": 560,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_3_2",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 904,
+    "y": 528,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_3_3",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 904,
+    "y": 496,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_3_4",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 904,
+    "y": 464,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_3_5",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 904,
+    "y": 432,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_3_6",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 904,
+    "y": 400,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_4_1",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1016,
+    "y": 560,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_4_2",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1016,
+    "y": 528,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_4_3",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1016,
+    "y": 496,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_4_4",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1016,
+    "y": 464,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_4_5",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1016,
+    "y": 432,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_pole_4_6",
+    "type": "art",
+    "asset": "porcile/palo",
+    "x": 1016,
+    "y": 400,
+    "scale": 2,
+    "depth": 3
+  },
+  {
+    "id": "scaffold_crate_1_1",
+    "type": "art",
+    "asset": "cassa",
+    "x": 816,
+    "y": 560,
+    "scale": 2,
+    "depth": 4
+  },
+  {
+    "id": "scaffold_crate_1_2",
+    "type": "art",
+    "asset": "cassa",
+    "x": 816,
+    "y": 528,
+    "scale": 2,
+    "depth": 4
+  },
+  {
+    "id": "scaffold_crate_2_1",
+    "type": "art",
+    "asset": "cassa",
+    "x": 944,
+    "y": 560,
+    "scale": 2,
+    "depth": 4
+  },
+  {
+    "id": "scaffold_crate_2_2",
+    "type": "art",
+    "asset": "cassa",
+    "x": 944,
+    "y": 528,
+    "scale": 2,
+    "depth": 4
+  },
+  {
+    "id": "scaffold_crate_3_1",
+    "type": "art",
+    "asset": "cassa",
+    "x": 976,
+    "y": 560,
+    "scale": 2,
+    "depth": 4
+  },
+  {
+    "id": "pig_1",
+    "type": "animal",
+    "asset": "maiale",
+    "animation": "idle",
+    "x": 1500,
+    "y": 558,
+    "width": 72,
+    "direction": -1,
+    "depth": 6
+  },
+  {
+    "id": "pig_2",
+    "type": "animal",
+    "asset": "maiale",
+    "animation": "idle",
+    "x": 1543,
+    "y": 546,
+    "width": 72,
+    "direction": 1,
+    "depth": 6
+  },
+  {
+    "id": "pig_3",
+    "type": "animal",
+    "asset": "maiale",
+    "animation": "idle",
+    "x": 1586,
+    "y": 558,
+    "width": 72,
+    "direction": -1,
+    "depth": 6
+  },
+  {
+    "id": "pig_4",
+    "type": "animal",
+    "asset": "maiale",
+    "animation": "idle",
+    "x": 1629,
+    "y": 546,
+    "width": 72,
+    "direction": 1,
+    "depth": 6
+  },
+  {
+    "id": "pig_5",
+    "type": "animal",
+    "asset": "maiale",
+    "animation": "idle",
+    "x": 1672,
+    "y": 558,
+    "width": 72,
+    "direction": -1,
+    "depth": 6
+  },
+  {
+    "id": "pig_6",
+    "type": "animal",
+    "asset": "maiale",
+    "animation": "idle",
+    "x": 1715,
+    "y": 546,
+    "width": 72,
+    "direction": 1,
+    "depth": 6
+  },
+  {
+    "id": "frog_guest",
+    "type": "animal",
+    "asset": "rana",
+    "animation": "idle",
+    "x": 1758,
+    "y": 546,
+    "width": 72,
+    "direction": 1,
+    "depth": 6
+  },
+  {
+    "id": "sheep_guest",
+    "type": "animal",
+    "asset": "pecora",
+    "animation": "idle",
+    "x": 1801,
+    "y": 558,
+    "width": 72,
+    "direction": -1,
+    "depth": 6
+  },
+  {
+    "id": "rabbit_guest",
+    "type": "animal",
+    "asset": "coniglio",
+    "animation": "idle",
+    "x": 1844,
+    "y": 546,
+    "width": 72,
+    "direction": 1,
+    "depth": 6
+  },
+  {
+    "id": "pig_extra",
+    "type": "animal",
+    "asset": "maiale",
+    "animation": "idle",
+    "x": 1420,
+    "y": 560,
+    "width": 112,
+    "direction": -1,
+    "depth": 6
+  },
+  {
+    "id": "cow",
+    "type": "animal",
+    "asset": "mucca",
+    "animation": "azione",
+    "x": 2420,
+    "y": 464,
+    "width": 128,
+    "direction": -1,
+    "depth": 6
+  },
+  {
+    "id": "deer",
+    "type": "animal",
+    "asset": "cerbiatto",
+    "animation": "idle",
+    "x": 3240,
+    "y": 464,
+    "width": 96,
+    "direction": -1,
+    "depth": 6
+  },
+  {
+    "id": "sign",
+    "type": "art",
+    "asset": "cartello",
+    "x": 300,
+    "y": 562,
+    "scale": 2,
+    "interaction": "SIGN",
+    "depth": 7
+  },
+  {
+    "id": "clothesline",
+    "type": "art",
+    "asset": "porcile/stendino",
+    "x": 420,
+    "y": 562,
+    "scale": 2,
+    "interaction": "LINE",
+    "depth": 7
+  },
+  {
+    "id": "puddle",
+    "type": "art",
+    "asset": "porcile/pozzanghera",
+    "x": 1216,
+    "y": 528,
+    "scale": 2,
+    "interaction": "PUDDLE",
+    "depth": 7
+  },
+  {
+    "id": "water_trough",
+    "type": "art",
+    "asset": "porcile/abbeveratoio",
+    "x": 1960,
+    "y": 564,
+    "scale": 2,
+    "interaction": "TROUGH",
+    "depth": 7
+  },
+  {
+    "id": "carrots",
+    "type": "art",
+    "asset": "porcile/carote",
+    "x": 2580,
+    "y": 468,
+    "scale": 2,
+    "interaction": "CARROTS",
+    "depth": 7
+  },
+  {
+    "id": "haystack",
+    "type": "art",
+    "asset": "fieno",
+    "x": 2912,
+    "y": 338,
+    "scale": 2,
+    "interaction": "HAY",
+    "depth": 7
+  },
+  {
+    "id": "bush_1",
+    "type": "art",
+    "asset": "cespuglio",
+    "x": 200,
+    "y": 564,
+    "scale": 3,
+    "depth": 5
+  },
+  {
+    "id": "bush_2",
+    "type": "art",
+    "asset": "cespuglio",
+    "x": 660,
+    "y": 500,
+    "scale": 3,
+    "depth": 5
+  },
+  {
+    "id": "bush_3",
+    "type": "art",
+    "asset": "cespuglio",
+    "x": 2080,
+    "y": 548,
+    "scale": 3,
+    "depth": 5
+  },
+  {
+    "id": "bush_4",
+    "type": "art",
+    "asset": "cespuglio",
+    "x": 2680,
+    "y": 468,
+    "scale": 3,
+    "depth": 5
+  },
+  {
+    "id": "bush_5",
+    "type": "art",
+    "asset": "cespuglio",
+    "x": 3330,
+    "y": 468,
+    "scale": 3,
+    "depth": 5
+  },
+  {
+    "id": "flowers_1",
+    "type": "art",
+    "asset": "fiori",
+    "x": 60,
+    "y": 562,
+    "scale": 2,
+    "depth": 5
+  },
+  {
+    "id": "flowers_2",
+    "type": "art",
+    "asset": "fiori",
+    "x": 560,
+    "y": 538,
+    "scale": 2,
+    "depth": 5
+  },
+  {
+    "id": "flowers_3",
+    "type": "art",
+    "asset": "fiori",
+    "x": 2000,
+    "y": 562,
+    "scale": 2,
+    "depth": 5
+  },
+  {
+    "id": "flowers_4",
+    "type": "art",
+    "asset": "fiori",
+    "x": 2460,
+    "y": 466,
+    "scale": 2,
+    "depth": 5
+  },
+  {
+    "id": "flowers_5",
+    "type": "art",
+    "asset": "fiori",
+    "x": 3040,
+    "y": 466,
+    "scale": 2,
+    "depth": 5
+  },
+  {
+    "id": "walking_chick_1",
+    "type": "animal",
+    "asset": "pulcino",
+    "animation": "walk",
+    "x": 2150,
+    "y": 509,
+    "width": 48,
+    "direction": 1,
+    "depth": 6,
+    "behavior": "patrol",
+    "range": 60,
+    "phase": 0
+  },
+  {
+    "id": "walking_chick_2",
+    "type": "animal",
+    "asset": "pulcino",
+    "animation": "walk",
+    "x": 2150,
+    "y": 509,
+    "width": 48,
+    "direction": 1,
+    "depth": 6,
+    "behavior": "patrol",
+    "range": 60,
+    "phase": 0.5
+  },
+  {
+    "id": "walking_chick_3",
+    "type": "animal",
+    "asset": "pulcino",
+    "animation": "walk",
+    "x": 2150,
+    "y": 509,
+    "width": 48,
+    "direction": 1,
+    "depth": 6,
+    "behavior": "patrol",
+    "range": 60,
+    "phase": 1
+  },
+  {
+    "id": "pigpen_fence",
+    "type": "fence",
+    "asset": "art/porcile/traversa",
+    "x": 1472,
+    "y": 536,
+    "width": 448,
+    "height": 0,
+    "depth": 8
+  },
+  {
+    "id": "pigpen_post_1",
+    "type": "art",
+    "asset": "porcile/paletto",
+    "x": 1472,
+    "y": 562,
+    "scale": 2,
+    "depth": 8
+  },
+  {
+    "id": "pigpen_post_2",
+    "type": "art",
+    "asset": "porcile/paletto",
+    "x": 1536,
+    "y": 562,
+    "scale": 2,
+    "depth": 8
+  },
+  {
+    "id": "pigpen_post_3",
+    "type": "art",
+    "asset": "porcile/paletto",
+    "x": 1600,
+    "y": 562,
+    "scale": 2,
+    "depth": 8
+  },
+  {
+    "id": "pigpen_post_4",
+    "type": "art",
+    "asset": "porcile/paletto",
+    "x": 1664,
+    "y": 562,
+    "scale": 2,
+    "depth": 8
+  },
+  {
+    "id": "pigpen_post_5",
+    "type": "art",
+    "asset": "porcile/paletto",
+    "x": 1728,
+    "y": 562,
+    "scale": 2,
+    "depth": 8
+  },
+  {
+    "id": "pigpen_post_6",
+    "type": "art",
+    "asset": "porcile/paletto",
+    "x": 1792,
+    "y": 562,
+    "scale": 2,
+    "depth": 8
+  },
+  {
+    "id": "pigpen_post_7",
+    "type": "art",
+    "asset": "porcile/paletto",
+    "x": 1856,
+    "y": 562,
+    "scale": 2,
+    "depth": 8
+  },
+  {
+    "id": "pigpen_post_8",
+    "type": "art",
+    "asset": "porcile/paletto",
+    "x": 1920,
+    "y": 562,
+    "scale": 2,
+    "depth": 8
+  }
+]
 }
