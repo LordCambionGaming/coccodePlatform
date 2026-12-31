@@ -7475,7 +7475,8 @@
       "x": 300,
       "y": 610,
       "depth": 4,
-      "scale": 3
+      "scale": 3,
+      "height": 132
     },
     {
       "id": "house_window",
@@ -7485,7 +7486,8 @@
       "x": 470,
       "y": 505,
       "depth": 4,
-      "scale": 3
+      "scale": 3,
+      "height": 183
     },
     {
       "id": "house_picture",
@@ -7515,7 +7517,8 @@
       "x": 640,
       "y": 610,
       "depth": 5,
-      "scale": 3
+      "scale": 3,
+      "height": 93
     },
     {
       "id": "house_note",
@@ -7546,7 +7549,8 @@
       "x": 950,
       "y": 610,
       "depth": 5,
-      "scale": 3
+      "scale": 3,
+      "height": 168
     },
     {
       "id": "house_fire",
