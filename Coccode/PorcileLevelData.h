@@ -13,6 +13,8 @@ struct LevelObjectData
     std::string animation;
     std::string interaction;
     std::string behavior;
+    float interactionX = 0.0f;
+    float interactionY = 0.0f;
     float x = 0.0f;
     float y = 0.0f;
     float width = 0.0f;
