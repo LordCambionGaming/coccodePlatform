@@ -29,8 +29,7 @@ LevelObjectKind kindForType(const std::string& type)
         type == "light" || type == "wheel")
         return LevelObjectKind::Environment;
 
-    if (type == "interaction" || type == "hotspot" ||
-        type == "pickup" || type == "anchor")
+    if (type == "interaction" || type == "hotspot" || type == "pickup")
         return LevelObjectKind::Interaction;
 
     if (type == "collision-box")
@@ -43,7 +42,7 @@ LevelObjectKind kindForType(const std::string& type)
         type == "match-solution")
         return LevelObjectKind::UserInterface;
 
-    if (type == "camera" || type == "viewport" ||
+    if (type == "camera" || type == "viewport" || type == "anchor" ||
         type == "path-point" || type == "waypoint")
         return LevelObjectKind::Configuration;
 
