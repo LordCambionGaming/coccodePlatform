@@ -1,4 +1,5 @@
 #include "HubScene.h"
+#include "Controllers/RoleplayController.h"
 #include "CoccodeActor.h"
 #include "PorcileScene.h"
 #include "PlatformLevelScene.h"
@@ -164,13 +165,10 @@ void HubScene::update(float dt)
         return;
     }
     if (_talkNpc >= 0) return;
-    const Uint8* k = SDL_GetKeyboardState(nullptr);
-    float vx = 0, vy = 0;
-    if (k[SDL_SCANCODE_A] || k[SDL_SCANCODE_LEFT])  vx -= 1;
-    if (k[SDL_SCANCODE_D] || k[SDL_SCANCODE_RIGHT]) vx += 1;
-    if (k[SDL_SCANCODE_W] || k[SDL_SCANCODE_UP])    vy -= 1;
-    if (k[SDL_SCANCODE_S] || k[SDL_SCANCODE_DOWN])  vy += 1;
-    _moving = (vx != 0 || vy != 0);
+    const RoleplayInput controls = RoleplayController::read();
+    const float vx = controls.x;
+    const float vy = controls.y;
+    _moving = controls.moving;
     if (_moving)
     {
         const float len = std::hypot(vx, vy);
