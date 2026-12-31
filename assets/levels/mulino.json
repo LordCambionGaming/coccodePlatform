@@ -7317,7 +7317,10 @@
       "width": 0.6,
       "height": 1,
       "depth": 7,
-      "range": 74
+      "range": 74,
+      "trackHeight": 6,
+      "trackOffsetY": 3,
+      "color3": "#68626C"
     },
     {
       "id": "gate_lock",
