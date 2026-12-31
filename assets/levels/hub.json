@@ -5,6 +5,248 @@
   "height": 720,
   "objects": [
     {
+      "id": "hub_ground_outline",
+      "type": "rect",
+      "scope": "world_background",
+      "asset": "",
+      "x": 0,
+      "y": 336,
+      "width": 1280,
+      "height": 384,
+      "color": "#18120E"
+    },
+    {
+      "id": "hub_ground_grass",
+      "type": "rect",
+      "scope": "world_background",
+      "asset": "",
+      "x": 0,
+      "y": 340,
+      "width": 1280,
+      "height": 380,
+      "color": "#7ED321"
+    },
+    {
+      "id": "grass_tuft_1",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 40,
+      "y": 380,
+      "scale": 2,
+      "depth": 380
+    },
+    {
+      "id": "grass_tuft_2",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 281,
+      "y": 469,
+      "scale": 2,
+      "depth": 469
+    },
+    {
+      "id": "grass_tuft_3",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 522,
+      "y": 558,
+      "scale": 2,
+      "depth": 558
+    },
+    {
+      "id": "grass_tuft_4",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 763,
+      "y": 647,
+      "scale": 2,
+      "depth": 647
+    },
+    {
+      "id": "grass_tuft_5",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 1004,
+      "y": 406,
+      "scale": 2,
+      "depth": 406
+    },
+    {
+      "id": "grass_tuft_6",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 1245,
+      "y": 495,
+      "scale": 2,
+      "depth": 495
+    },
+    {
+      "id": "grass_tuft_7",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 226,
+      "y": 584,
+      "scale": 2,
+      "depth": 584
+    },
+    {
+      "id": "grass_tuft_8",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 467,
+      "y": 673,
+      "scale": 2,
+      "depth": 673
+    },
+    {
+      "id": "grass_tuft_9",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 708,
+      "y": 432,
+      "scale": 2,
+      "depth": 432
+    },
+    {
+      "id": "grass_tuft_10",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 949,
+      "y": 521,
+      "scale": 2,
+      "depth": 521
+    },
+    {
+      "id": "grass_tuft_11",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 1190,
+      "y": 610,
+      "scale": 2,
+      "depth": 610
+    },
+    {
+      "id": "grass_tuft_12",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 171,
+      "y": 699,
+      "scale": 2,
+      "depth": 699
+    },
+    {
+      "id": "grass_tuft_13",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 412,
+      "y": 458,
+      "scale": 2,
+      "depth": 458
+    },
+    {
+      "id": "grass_tuft_14",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 653,
+      "y": 547,
+      "scale": 2,
+      "depth": 547
+    },
+    {
+      "id": "grass_tuft_15",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 894,
+      "y": 636,
+      "scale": 2,
+      "depth": 636
+    },
+    {
+      "id": "grass_tuft_16",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 1135,
+      "y": 395,
+      "scale": 2,
+      "depth": 395
+    },
+    {
+      "id": "grass_tuft_17",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 116,
+      "y": 484,
+      "scale": 2,
+      "depth": 484
+    },
+    {
+      "id": "grass_tuft_18",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 357,
+      "y": 573,
+      "scale": 2,
+      "depth": 573
+    },
+    {
+      "id": "grass_tuft_19",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 598,
+      "y": 662,
+      "scale": 2,
+      "depth": 662
+    },
+    {
+      "id": "grass_tuft_20",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 839,
+      "y": 421,
+      "scale": 2,
+      "depth": 421
+    },
+    {
+      "id": "grass_tuft_21",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 1080,
+      "y": 510,
+      "scale": 2,
+      "depth": 510
+    },
+    {
+      "id": "grass_tuft_22",
+      "type": "art",
+      "scope": "world_background",
+      "asset": "ciuffo",
+      "x": 61,
+      "y": 599,
+      "scale": 2,
+      "depth": 599
+    },
+    {
       "id": "player_spawn",
       "type": "anchor",
       "scope": "world",
@@ -324,226 +566,6 @@
       "height": 56,
       "depth": 488,
       "shadowSize": 25
-    },
-    {
-      "id": "grass_tuft_1",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 40,
-      "y": 380,
-      "scale": 2,
-      "depth": 380
-    },
-    {
-      "id": "grass_tuft_2",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 281,
-      "y": 469,
-      "scale": 2,
-      "depth": 469
-    },
-    {
-      "id": "grass_tuft_3",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 522,
-      "y": 558,
-      "scale": 2,
-      "depth": 558
-    },
-    {
-      "id": "grass_tuft_4",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 763,
-      "y": 647,
-      "scale": 2,
-      "depth": 647
-    },
-    {
-      "id": "grass_tuft_5",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 1004,
-      "y": 406,
-      "scale": 2,
-      "depth": 406
-    },
-    {
-      "id": "grass_tuft_6",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 1245,
-      "y": 495,
-      "scale": 2,
-      "depth": 495
-    },
-    {
-      "id": "grass_tuft_7",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 226,
-      "y": 584,
-      "scale": 2,
-      "depth": 584
-    },
-    {
-      "id": "grass_tuft_8",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 467,
-      "y": 673,
-      "scale": 2,
-      "depth": 673
-    },
-    {
-      "id": "grass_tuft_9",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 708,
-      "y": 432,
-      "scale": 2,
-      "depth": 432
-    },
-    {
-      "id": "grass_tuft_10",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 949,
-      "y": 521,
-      "scale": 2,
-      "depth": 521
-    },
-    {
-      "id": "grass_tuft_11",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 1190,
-      "y": 610,
-      "scale": 2,
-      "depth": 610
-    },
-    {
-      "id": "grass_tuft_12",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 171,
-      "y": 699,
-      "scale": 2,
-      "depth": 699
-    },
-    {
-      "id": "grass_tuft_13",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 412,
-      "y": 458,
-      "scale": 2,
-      "depth": 458
-    },
-    {
-      "id": "grass_tuft_14",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 653,
-      "y": 547,
-      "scale": 2,
-      "depth": 547
-    },
-    {
-      "id": "grass_tuft_15",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 894,
-      "y": 636,
-      "scale": 2,
-      "depth": 636
-    },
-    {
-      "id": "grass_tuft_16",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 1135,
-      "y": 395,
-      "scale": 2,
-      "depth": 395
-    },
-    {
-      "id": "grass_tuft_17",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 116,
-      "y": 484,
-      "scale": 2,
-      "depth": 484
-    },
-    {
-      "id": "grass_tuft_18",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 357,
-      "y": 573,
-      "scale": 2,
-      "depth": 573
-    },
-    {
-      "id": "grass_tuft_19",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 598,
-      "y": 662,
-      "scale": 2,
-      "depth": 662
-    },
-    {
-      "id": "grass_tuft_20",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 839,
-      "y": 421,
-      "scale": 2,
-      "depth": 421
-    },
-    {
-      "id": "grass_tuft_21",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 1080,
-      "y": 510,
-      "scale": 2,
-      "depth": 510
-    },
-    {
-      "id": "grass_tuft_22",
-      "type": "art",
-      "scope": "world_background",
-      "asset": "ciuffo",
-      "x": 61,
-      "y": 599,
-      "scale": 2,
-      "depth": 599
     },
     {
       "id": "bush_1",
@@ -977,28 +999,6 @@
       "interactionRange": 82,
       "dialogueLine1": "QUA QUA! QUA-QUA QUA!",
       "dialogueAltLine1": "QUA. Due uova sono rimaste in casa."
-    },
-    {
-      "id": "hub_ground_outline",
-      "type": "rect",
-      "scope": "world_background",
-      "asset": "",
-      "x": 0,
-      "y": 336,
-      "width": 1280,
-      "height": 384,
-      "color": "#18120E"
-    },
-    {
-      "id": "hub_ground_grass",
-      "type": "rect",
-      "scope": "world_background",
-      "asset": "",
-      "x": 0,
-      "y": 340,
-      "width": 1280,
-      "height": 380,
-      "color": "#7ED321"
     }
   ]
 }
