@@ -2628,7 +2628,14 @@ void PlatformLevelScene::render()
             pix(r, gate->asset, gx, gy + open * open * (3 - 2 * open) * gate->range,
                 std::max(1, static_cast<int>(std::round(gate->scale))));
             SDL_RenderSetClipRect(r, nullptr);
-            draw::rect(r, gx - gate->width * PPM * _zoom * 0.5f, gy - 3, gate->width * PPM * _zoom, 6, Col{ 104, 98, 108, 255 });
+            const char* trackHex = gate->color3.c_str();
+            const unsigned long trackRgb = std::strtoul(
+                gate->color3.size() && gate->color3[0] == '#' ? trackHex + 1 : trackHex,
+                nullptr, 16);
+            draw::rect(r, gx - gate->width * PPM * _zoom * 0.5f,
+                gy - gate->trackOffsetY, gate->width * PPM * _zoom, gate->trackHeight,
+                Col{ Uint8((trackRgb >> 16) & 255), Uint8((trackRgb >> 8) & 255),
+                     Uint8(trackRgb & 255), 255 });
             if (_gateOpenT < 0.5f && lock)
                 pix(r, lock->asset, SX(lock->x),
                     SY(lock->y) + _gateOpenT * _gateOpenT * lock->range,
