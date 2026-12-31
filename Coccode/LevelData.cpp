@@ -61,12 +61,6 @@ LevelData LevelData::load(const std::string& path)
     data.width = static_cast<int>(number(json, "width"));
     data.height = static_cast<int>(number(json, "height"));
     data.tileMeters = number(json, "tileMeters");
-    const std::string spawn = valueAfter(json, "spawn");
-    data.spawnX = number(spawn, "x");
-    data.spawnFeetY = number(spawn, "feetY");
-    const std::string checkpoint = valueAfter(json, "checkpoint");
-    data.checkpointX = number(checkpoint, "x");
-    data.checkpointFeetY = number(checkpoint, "feetY");
     data.background = array(json, "background");
     data.decor = array(json, "decor");
     data.scene = array(json, "scene");
@@ -75,6 +69,24 @@ LevelData LevelData::load(const std::string& path)
     data.collision = array(json, "collision");
     data.objects = loadLevelObjects(path);
     data.terrainStyle = loadLevelTerrainStyle(path);
+    bool hasSpawn = false, hasCheckpoint = false;
+    for (const auto& object : data.objects)
+    {
+        if (object.id == "player_spawn" && object.type == "anchor")
+        {
+            data.spawnX = object.x;
+            data.spawnFeetY = object.y;
+            hasSpawn = true;
+        }
+        else if (object.id == "checkpoint" && object.type == "anchor")
+        {
+            data.checkpointX = object.x;
+            data.checkpointFeetY = object.y;
+            hasCheckpoint = true;
+        }
+    }
+    if (!hasSpawn || !hasCheckpoint)
+        throw std::runtime_error("Level JSON: player_spawn o checkpoint mancanti nel catalogo objects");
     const std::size_t expected = static_cast<std::size_t>(data.width) * data.height;
     if (data.width <= 0 || data.height <= 0 || data.tileMeters <= 0.0f ||
         data.background.size() != expected || data.decor.size() != expected ||
