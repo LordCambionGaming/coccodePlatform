@@ -7249,7 +7249,8 @@
       "color": "#18120E",
       "color2": "#7A522E",
       "phase": 10,
-      "range": 0.57
+      "range": 0.875,
+      "parallax": 0.57
     },
     {
       "id": "bridge_support_2",
@@ -7263,7 +7264,8 @@
       "color": "#18120E",
       "color2": "#7A522E",
       "phase": 10,
-      "range": 0.57
+      "range": 0.875,
+      "parallax": 0.57
     },
     {
       "id": "bridge_support_3",
@@ -7277,7 +7279,8 @@
       "color": "#18120E",
       "color2": "#7A522E",
       "phase": 10,
-      "range": 0.57
+      "range": 0.875,
+      "parallax": 0.57
     },
     {
       "id": "bridge",
