@@ -677,24 +677,6 @@ void PlatformLevelScene::respawn(const char* why)
 // storia delle uova rubate. Niente minigiochi tecnici.
 namespace
 {
-    constexpr float STATION_X = 26.75f;
-    constexpr float STATION_FEET_Y = 2.5f;
-    // Fiammiferi a terra: si prendono passandoci sopra.
-    const float MATCH_X[2] = { 2.9f, 21.4f };
-
-    // Hotspot della scena: cartello, animali, casa, ponte,
-    // mulino, cancello. Coordinate in metri mondo.
-    struct Hotspot { float x, feetY; const char* name; bool talk; };
-    const Hotspot HOTSPOTS[7] = {
-        { 2.25f, 2.0f, "CARTELLO", false },
-        { 6.25f, 2.5f, "NONNA CHIOCCIA", true },
-        { 10.25f, 3.0f, "FINESTRA DELLA CASA", false },
-        { 21.0f, 2.5f, "PONTE", false },
-        { 18.55f, 3.0f, "PINA L'ANATRA", true },
-        { 26.75f, 2.5f, "MULINO", false },
-        { 28.55f, 2.5f, "CANCELLO", false },
-    };
-
     // Schermata enigma: testo a sinistra, fiammiferi a destra,
     // bottoni in alto. Stessi rettangoli per disegno e mouse.
     constexpr float LEFT_X = 36.0f, LEFT_Y = 36.0f;
