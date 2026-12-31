@@ -9218,7 +9218,9 @@
       "x": 854,
       "y": 385,
       "width": 160,
-      "height": 160
+      "height": 160,
+      "interactionRange": 36,
+      "interactionVerticalRange": 70
     },
     {
       "id": "puzzle_egg",
