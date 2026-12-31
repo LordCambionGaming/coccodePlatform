@@ -722,18 +722,21 @@ namespace
                       float radius, float textScale, float textOffsetY,
                       float shadowOffsetX, float shadowOffsetY,
                       float borderWidth, float innerInset, float innerBorderWidth,
-                      bool hover = false)
+                      Col shadowColor, Col borderColor, Col innerColor,
+                      float shadowOpacity, float innerOpacity, bool hover = false)
     {
         if (hover)
             fill = mix(fill, WHITE, 0.22f);
+        shadowColor.a = Uint8(std::clamp(shadowOpacity, 0.0f, 1.0f) * 255.0f);
+        innerColor.a = Uint8(std::clamp(innerOpacity, 0.0f, 1.0f) * 255.0f);
         roundedRect(r, x + shadowOffsetX, y + shadowOffsetY, w, h,
-                    radius, Col{ 90, 62, 34, 130 });
+                    radius, shadowColor);
         roundedRect(r, x, y, w, h, radius, fill);
-        rectOutline(r, x, y, w, h, hover ? YELLOW : DBROWN,
+        rectOutline(r, x, y, w, h, borderColor,
                     hover ? borderWidth + 2.0f : borderWidth);
         rectOutline(r, x + innerInset, y + innerInset,
                     w - innerInset * 2.0f, h - innerInset * 2.0f,
-                    Col{ 255, 240, 205, 170 }, innerBorderWidth);
+                    innerColor, innerBorderWidth);
         textCenter(r, x + w / 2, y + h / 2 + textOffsetY, label, ink, textScale);
     }
 
@@ -1877,7 +1880,9 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
                          object.label, fill, colorFromHex(object.color2),
                          object.range, object.scale, object.promptHeight,
                          object.offsetX, object.offsetY, object.thickness,
-                         object.spacing, object.phase);
+                         object.spacing, object.phase, colorFromHex(object.shadowColor),
+                         colorFromHex(object.borderColor), colorFromHex(object.innerColor),
+                         object.shadowOpacity, object.innerOpacity);
         }
     for (const auto& object : _levelData.objects)
         if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
