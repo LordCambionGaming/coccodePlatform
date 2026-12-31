@@ -194,11 +194,12 @@ PorcileLevelData PorcileLevelData::load(const std::string& path)
         data.terrainStyle.soilOffset = optionalNumber(style, "soilOffset", data.terrainStyle.soilOffset);
         data.terrainStyle.baseY = optionalNumber(style, "baseY", data.terrainStyle.baseY);
         data.terrainStyle.surfaceOffset = optionalNumber(style, "surfaceOffset", data.terrainStyle.surfaceOffset);
+        data.terrainStyle.tileSize = optionalNumber(style, "tileSize", data.terrainStyle.tileSize);
     }
     for (const auto& object : data.objects)
         if (object.type == "platform")
             data.ledges.push_back({ object.x, object.width, object.y });
-    if (data.length <= 0.0f || data.ground.size() < 2 || data.ledges.empty())
+    if (data.length <= 0.0f || data.ground.size() < 2 || data.ledges.empty() || data.terrainStyle.tileSize <= 0.0f)
         throw std::runtime_error("Dati geometrici del porcile incompleti o non validi");
     for (std::size_t i = 1; i < data.ground.size(); ++i)
         if (data.ground[i][0] <= data.ground[i - 1][0])
