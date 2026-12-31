@@ -1341,7 +1341,7 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
     {
         const LevelObjectData* object = findObject(id);
         if (!object || std::fabs(_houseX - object->x) >= 58.0f) continue;
-        const float y = FLOOR_Y - object->height - 40.0f;
+        const float y = FLOOR_Y - object->promptHeight - 40.0f;
         roundedRect(r, object->x - 24, y, 48, 34, 10, Col{ 24, 24, 28, 215 });
         textCenter(r, object->x, y + 9, "E", YELLOW, 1.65f);
         break;
