@@ -5,6 +5,8 @@
 #include "PlatformLevelScene.h"
 #include "CoccodeGame.h"
 #include "PauseMenu.h"
+#include "LevelData.h"
+#include <stdexcept>
 #include "SaveGame.h"
 #include <SDL_image.h>
 #include <map>
@@ -24,45 +26,29 @@ namespace
                          [](const Vec2Df& p) { return p; },
                          Point(1, 1), 0.0f, SDL_FLIP_NONE);
     }
-    // Collidable dell'hub: pollaio, alberi, pozzo, casse,
-    // abbeveratoio e staccionata. Non ci si cammina attraverso.
     struct Box { float x, y, w, h; };
-    // Ogni collider segue il rettangolo disegnato: niente
-    // blocchi nel vuoto e niente oggetti solidi attraversabili.
-    // Impronte a terra complete, non una linea ai piedi:
-    // il rettangolo debug e' esattamente l'area che blocca.
-    const Box COLLIDERS[] = {
-        { 76, 300, 304, 104 },     // pollaio intero
-        { 486, 300, 18, 106 },     // tronco albero sinistra
-        { 1036, 300, 18, 106 },    // tronco albero destra
-        { 824, 340, 64, 62 },      // pozzo
-        { 605, 586, 56, 55 },      // cassa
-        { 674, 588, 36, 49 },      // barile
-        { 256, 578, 84, 28 },      // abbeveratoio
-        { 0, 656, 1085, 44 },      // staccionata fino al varco
-        { 1174, 656, 106, 44 },    // staccionata dopo il varco
-    };
     // Scene Object senza hitbox: fieno, nido, lampioni,
     // cartello, fiori, ciuffi e decorazioni piccole.
     // Hitbox diverse: Coccode vero 34x50, pollo piccolo
     // 28x40. I piedi restano il riferimento comune.
     // Varco fra i due pali: lo chiude il cancelletto.
-    constexpr float GATE_X = 1085.0f, GATE_W = 89.0f;
-    bool hitsGate(float px, float feetY, bool animal)
+    bool hitsGate(float px, float feetY, bool animal, const LevelObjectData& gate)
     {
         const float halfW = animal ? 14.0f : 17.0f;
-        return px + halfW > GATE_X && px - halfW < GATE_X + GATE_W && feetY > 656.0f;
+        return px + halfW > gate.x && px - halfW < gate.x + gate.width && feetY > gate.y;
     }
-    bool hits(float px, float feetY, bool animal)
+    bool hits(float px, float feetY, bool animal,
+              const std::vector<LevelObjectData>& objects)
     {
         // Visto dall'alto conta solo l'impronta dei piedi.
         const float halfW = animal ? 14.0f : 17.0f;
         const float height = 14.0f;
         const float left = px - halfW, right = px + halfW;
         const float top = feetY - height, bottom = feetY;
-        for (const Box& b : COLLIDERS)
-            if (right > b.x && left < b.x + b.w &&
-                bottom > b.y && top < b.y + b.h)
+        for (const auto& b : objects)
+            if (b.scope == "world" && b.type == "collision-box" &&
+                right > b.x && left < b.x + b.width &&
+                bottom > b.y && top < b.y + b.height)
                 return true;
         return false;
     }
@@ -81,7 +67,8 @@ namespace
         draw::ellipse(r, cx, cy, rx, rx * 0.22f, Col{ 30, 60, 20, 70 });
     }
 }
-HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1))
+HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
+    _levelData(LevelData::load("assets/levels/hub.json"))
 {
     setBlocking(true);
     _npcs = {
@@ -176,8 +163,14 @@ void HubScene::update(float dt)
         const float ny = _py + vy / len * 190.0f * dt;
         const float feet = _py + 52.0f;
         const bool shut = _gate < 0.95f;
-        if (!hits(nx, feet, _animal) && !(shut && hitsGate(nx, feet, _animal))) _px = nx;
-        if (!hits(_px, ny + 52.0f, _animal) && !(shut && hitsGate(_px, ny + 52.0f, _animal))) _py = ny;
+        const auto gateIt = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "hub_gate_collision"; });
+        if (gateIt == _levelData.objects.end())
+            throw std::runtime_error("hub_gate_collision mancante nel JSON");
+        if (!hits(nx, feet, _animal, _levelData.objects) &&
+            !(shut && hitsGate(nx, feet, _animal, *gateIt))) _px = nx;
+        if (!hits(_px, ny + 52.0f, _animal, _levelData.objects) &&
+            !(shut && hitsGate(_px, ny + 52.0f, _animal, *gateIt))) _py = ny;
         if (vx != 0) _dir = vx > 0 ? 1 : -1;
         _walk += dt * 8.0f;
     }
@@ -263,9 +256,16 @@ void HubScene::updateGate(float dt)
 {
     const auto& progress = CoccodeGame::game()->progress;
     const float feet = _py + 52.0f;
+    const auto gateIt = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_gate_collision"; });
+    const auto gateObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_gate"; });
+    if (gateIt == _levelData.objects.end() || gateObject == _levelData.objects.end())
+        throw std::runtime_error("Oggetti del cancelletto mancanti nel JSON");
     const bool day = progress.introSeen && progress.stage < 2 && !progress.delivering;
-    const bool near = std::fabs(_px - (GATE_X + GATE_W / 2)) < 130.0f && feet > 560.0f;
-    const bool inside = hitsGate(_px, feet, _animal);
+    const bool near = std::fabs(_px - (gateObject->x + gateObject->width / 2)) <
+                      gateObject->interactionRange && feet > gateObject->y - 48.0f;
+    const bool inside = hitsGate(_px, feet, _animal, *gateIt);
     const float target = inside || (day && near) ? 1.0f : 0.0f;
     _gate = std::clamp(_gate + (target > _gate ? 2.5f : -2.5f) * dt, 0.0f, 1.0f);
 }
@@ -794,8 +794,15 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     static SDL_Texture* gate = nullptr;
     if (!gate) gate = IMG_LoadTexture(r, "assets/art/cancelletto.png");
     const SDL_Rect leaf{ int(_gate * 4.0f + 0.5f) * 89, 0, 89, 92 };
-    const SDL_Rect spot{ int(GATE_X), 636 - 28, 89, 92 };
-    SDL_RenderCopy(r, gate, &leaf, &spot);
+    const LevelObjectData* gateObject = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.id == "hub_gate") { gateObject = &object; break; }
+    if (gateObject)
+    {
+        const SDL_Rect spot{ int(gateObject->x), int(gateObject->y),
+                             int(gateObject->width), int(gateObject->height) };
+        SDL_RenderCopy(r, gate, &leaf, &spot);
+    }
     if (_dogBarking)
         textCenter(r, _dogX, _dogY - 112, "BAU BAU!", YELLOW, 2.4f);
     if (night)
@@ -820,13 +827,14 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     SDL_RenderSetIntegerScale(r, SDL_FALSE);
     if (_collidersVisible)
     {
-        for (const Box& b : COLLIDERS)
-        {
-            rectOutline(r, b.x, b.y, b.w, b.h,
-                        Col{ 255, 235, 0, 255 }, 6);
-            rectOutline(r, b.x + 8, b.y + 8, b.w - 16, b.h - 16,
-                        Col{ 255, 235, 0, 255 }, 2);
-        }
+        for (const auto& b : _levelData.objects)
+            if (b.scope == "world" && b.type == "collision-box")
+            {
+                rectOutline(r, b.x, b.y, b.width, b.height,
+                            Col{ 255, 235, 0, 255 }, 6);
+                rectOutline(r, b.x + 8, b.y + 8, b.width - 16, b.height - 16,
+                            Col{ 255, 235, 0, 255 }, 2);
+            }
         // Hitbox vera di Coccode, attorno al corpo visibile.
         const float hw = _animal ? 14.0f : 17.0f;
         const float hh = 14.0f;
