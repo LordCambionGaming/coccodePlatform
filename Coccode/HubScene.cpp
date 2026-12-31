@@ -280,12 +280,12 @@ void HubScene::update(float dt)
     if (progress.stage >= 2) return;
     // Cane: da Coccode vero abbaia e lo segue, fermandosi vicino;
     // da pollo lo ignora e gironzola con delle pause.
+    const auto dogObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_dog"; });
     const float toPlayer = std::hypot(_px - _dogX, _py + _playerFeetOffset - _dogY);
     const bool wasBarking = _dogBarking;
     _dogBarking = dogObject != _levelData.objects.end() && !_animal &&
         toPlayer < (wasBarking ? dogObject->barkReleaseRange : dogObject->barkRange);
-    const auto dogObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
-        [](const LevelObjectData& o) { return o.id == "hub_dog"; });
     float tx = _dogTx, ty = _dogTy;
     float speed = dogObject != _levelData.objects.end() ? dogObject->speed : 0.0f;
     if (_dogBarking)
