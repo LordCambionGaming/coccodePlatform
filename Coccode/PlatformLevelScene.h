@@ -3,6 +3,7 @@
 #include "Draw.h"
 #include "PauseMenu.h"
 #include "MatchPuzzle.h"
+#include "LevelData.h"
 #include <box2d/box2d.h>
 #include <string>
 #include <vector>
@@ -48,6 +49,7 @@ private:
     };
 
     int _levelIndex;
+    LevelData _levelData;
     b2WorldId _world{};
     b2BodyId _player{};
     std::vector<Solid> _solids;            // solo Collidable
