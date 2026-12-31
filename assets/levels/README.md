@@ -22,10 +22,10 @@ Ogni elemento dell'array `objects` possiede un `id` stabile e un `type`. Le prop
 - `width`, `height`, `scale`, `rotation`, `flipX`, `opacity`, `shadowSize`, `stateIndex`: dimensioni e trasformazioni.
 - `depth`, `visible`, `scope`: ordine di disegno, visibilita' e scena di appartenenza.
 - `animation`, `behavior`, `speed`, `range`, `phase`, `direction`: comportamento e animazione.
-- `interaction`, `interactionX`, `interactionY`, `label`, `dialogueTitle`, `dialogueLine1`, `dialogueLine2`, `dialogueAltLine1`, `dialogueAltLine2`, `dialogueFoundLine1`, `dialogueFoundLine2`, `dialogueKeyLine2`, `dialogueOpenLine1`, `dialogueOpenLine2`, `dialogueNightLine1`, `dialogueNightAltLine1`, `clueLine1`, `clueLine2`: hotspot, dialoghi e indizi configurabili.
+- `interaction`, `interactionX`, `interactionY`, `label`, `dialogueTitle`, `dialogueLine1`, `dialogueLine2`, `dialogueAltLine1`, `dialogueAltLine2`, `dialogueFoundLine1`, `dialogueFoundLine2`, `dialogueKeyLine2`, `dialogueOpenLine1`, `dialogueOpenLine2`, `dialogueNightLine1`, `dialogueNightAltLine1`, `solvedAnimation`, `clueLine1`, `clueLine2`: hotspot, dialoghi e indizi configurabili.
 - `condition`: condizione di visualizzazione, ad esempio un premio non ancora raccolto.
 - Gli elementi UI usano `scope` separati (`world_ui`, `puzzle_ui`); pulsanti, pannelli, testi, messaggi, coordinate e dimensioni sono istanze JSON come gli oggetti del mondo.
-- `repeatX`, `spacing`, `requiredHints`, `interactionRange`, `interactionVerticalRange`, `targetX`, `targetY`, `rangeY`, `speedY`, `frameSize`, `frameHeight`, `frameCount`, `frameRate`, `feetOffset`, `thickness`: istanze ripetute e visibilita' progressiva dei suggerimenti.
+- `repeatX`, `spacing`, `requiredHints`, `interactionRange`, `interactionVerticalRange`, `targetX`, `targetY`, `rangeY`, `speedY`, `frameSize`, `frameHeight`, `frameCount`, `frameRate`, `feetOffset`, `thickness`, `promptHeight`: istanze ripetute e visibilita' progressiva dei suggerimenti.
 
 I tipi gia' supportati comprendono sprite e immagini (`pix`, `art`, `fx`, `image`), personaggi (`animal`), elementi ambientali (`bird`, `parallax-layer`, `parallax-fx`, `gradient`, `rect`), geometrie (`platform`, `collision-box`, `bridge`, `bridge-support`, `fence`, `tile-strip`, `tile-grid`, `post`, `viewport`), interazioni (`hotspot`, `interaction`, `anchor`, `pickup`, `npc`, `gate`, `cloud`, `path-point`, `parallax-image`) e interfaccia (`ui-button`, `ui-panel`, `ui-text`, `ui-message`, `ui-prompt`, `dialogue`) e oggetti interni (`repeat-pix`, `line`).
 
@@ -35,8 +35,8 @@ Un solo `LevelData::load` carica livelli a griglia, a profilo terreno e scene co
 
 - `mulino.json`: griglie, terreno, props principali, animali, hotspot, pickup, cancello, ponte, oggetti dell'interno casa e ambiente sono stati trasferiti nel catalogo.
 - `porcile.json`: terreno, piattaforme, props, animali, hotspot, ambiente, parallasse, dialoghi, indizi, pulsanti e pannelli del puzzle sono stati trasferiti nel catalogo.
-- `hub.json`: spawn, limiti, collisioni, cancelletto, props statici, NPC, animali mobili, prato, percorso, nuvole, uccelli e parallasse sono caricati dal catalogo; cutscene, nebbia e parte dell'interfaccia restano da migrare.
-- Restano da migrare e verificare altri dettagli di rendering, configurazioni di collisione e comportamenti speciali; la migrazione non va considerata completa finche' ogni elemento presente nelle scene non e' rappresentato dai dati JSON.
+- `hub.json`: spawn, limiti, collisioni, cancelletto, props statici, NPC, animali mobili, prato, percorso, nuvole, uccelli, cielo, parallasse, sequenza del ladro, punti della cutscene, nebbia, dialoghi, HUD e pannelli sono nel catalogo; restano da migrare gli ultimi dettagli di rendering e le condizioni di gameplay.
+- Il loader controlla anche gli ID duplicati e accetta oggetti di configurazione non spaziali (dialoghi, camera, cielo, nebbia ed effetti). La migrazione non va considerata completa finche' ogni elemento presente nelle scene non e' rappresentato dai dati JSON e ogni scena non e' stata verificata a runtime.
 
 ## Regola architetturale
 
