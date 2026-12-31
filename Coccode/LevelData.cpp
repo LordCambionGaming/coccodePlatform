@@ -157,6 +157,8 @@ LevelData LevelData::load(const std::string& path)
             data.penViewport = { object.x, object.y, object.width, object.height };
             data.hasPenViewport = true;
         }
+        else if (object.scope == "world" && object.type == "fence")
+            data.penFenceAsset = object.asset;
     }
 
     if (!hasSpawn)
@@ -185,7 +187,7 @@ LevelData LevelData::load(const std::string& path)
 
     if (data.length > 0.0f &&
         (data.platforms.empty() || data.penPosts.size() != 20 ||
-         data.penAnimals.size() != 10 || !data.hasPenViewport ||
+         data.penAnimals.size() != 10 || !data.hasPenViewport || data.penFenceAsset.empty() ||
          data.penViewport[2] <= 0.0f || data.penViewport[3] <= 0.0f))
         throw std::runtime_error("Level JSON: geometria del porcile/recinto incompleta");
 
