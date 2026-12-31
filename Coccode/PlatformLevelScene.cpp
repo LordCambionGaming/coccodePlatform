@@ -1417,7 +1417,7 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
     const float npcH = 38.0f * _zoom;
     for (const auto& object : _levelData.objects)
     {
-        if (!object.visible) continue;
+        if (!object.visible || object.id == "gate_lock") continue;
         if (object.condition == "gate_locked" && _gateOpenT >= 0.5f) continue;
 
         if (object.type == "pix")
@@ -2185,11 +2185,17 @@ void PlatformLevelScene::render()
     renderGround(r, scale);
     renderPuzzleWorld(r, scale);
 
-    const float nestY = SY(groundY(_levelData.eggX)) + 2;
-    pix(r, "fieno", SX(_levelData.eggX), nestY);
-    if (!_eggCollected)
-        art(r, "egg", 0, 1, SX(_levelData.eggX) - 11 * _zoom,
-            nestY - 36 * _zoom, 22 * _zoom, 29 * _zoom);
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.id == "village_egg" && !_eggCollected)
+        {
+            const float nestY = SY(groundY(object.x)) + 2.0f;
+            art(r, object.asset.c_str(), 0, 1,
+                SX(object.x) - object.width * 0.5f * _zoom,
+                nestY - 36.0f * _zoom,
+                object.width * _zoom, object.height * _zoom);
+        }
+    }
 
     // Coccode sopra il terreno, sotto i collider debug.
     const b2Vec2 pos = b2Body_GetPosition(_player);
@@ -2218,16 +2224,29 @@ void PlatformLevelScene::render()
     if (_eggCollected)
         art(r, "egg", 0, 1, px - 9 * _zoom, feetY - 56 * _zoom, 18 * _zoom, 24 * _zoom);
     {
-        const float gx = (28.7f - _camX) * scale + 640.0f;
-        const float gy = 360.0f - (2.5f - _camY) * scale;
-        const float open = std::clamp((_gateOpenT - 0.25f) / 0.75f, 0.0f, 1.0f);
-        const SDL_Rect clip{ 0, 0, 1280, int(std::floor(gy)) };
-        SDL_RenderSetClipRect(r, &clip);
-        pix(r, "cancello", gx, gy + open * open * (3 - 2 * open) * 74);
-        SDL_RenderSetClipRect(r, nullptr);
-        draw::rect(r, gx - 19, gy - 3, 38, 6, Col{ 104, 98, 108, 255 });
-        if (_gateOpenT < 0.5f)
-            pix(r, "lucchetto", gx, gy - 24 + _gateOpenT * _gateOpenT * 90);
+        const LevelObjectData* gate = nullptr;
+        const LevelObjectData* lock = nullptr;
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.id == "mill_gate") gate = &object;
+            else if (object.id == "gate_lock") lock = &object;
+        }
+        if (gate)
+        {
+            const float gx = SX(gate->x);
+            const float gy = SY(gate->y);
+            const float open = std::clamp((_gateOpenT - 0.25f) / 0.75f, 0.0f, 1.0f);
+            const SDL_Rect clip{ 0, 0, 1280, int(std::floor(gy)) };
+            SDL_RenderSetClipRect(r, &clip);
+            pix(r, gate->asset, gx, gy + open * open * (3 - 2 * open) * 74,
+                std::max(1, static_cast<int>(std::round(gate->scale))));
+            SDL_RenderSetClipRect(r, nullptr);
+            draw::rect(r, gx - 19, gy - 3, 38, 6, Col{ 104, 98, 108, 255 });
+            if (_gateOpenT < 0.5f && lock)
+                pix(r, lock->asset, SX(lock->x),
+                    SY(lock->y) + _gateOpenT * _gateOpenT * 90.0f,
+                    std::max(1, static_cast<int>(std::round(lock->scale))));
+        }
     }
     _particles.render(r, _camX * PPM - 640.0f, -_camY * PPM - 360.0f);
 
