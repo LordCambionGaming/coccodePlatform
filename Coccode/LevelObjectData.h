@@ -14,6 +14,7 @@ struct LevelObjectData
     std::string interaction;
     std::string behavior;
     std::string condition;
+    std::string label;
     std::string color;
     std::string color2;
     float x = 0.0f;
