@@ -87,11 +87,18 @@ PorcileLevelData PorcileLevelData::load(const std::string& path)
     data.terrainStyle = loadLevelTerrainStyle(path);
 
     for (const auto& object : data.objects)
-        if (object.type == "platform")
+    {
+        if (object.scope == "world" && object.type == "platform")
             data.ledges.push_back({ object.x, object.width, object.y });
+        else if (object.scope == "pen" && object.type == "post")
+            data.penPosts.push_back({ object.x, object.y });
+        else if (object.scope == "pen" && object.type == "animal")
+            data.penAnimals.push_back({ object.x, object.y });
+    }
 
     if (data.length <= 0.0f || data.ground.size() < 2 ||
-        data.ledges.empty() || data.terrainStyle.tileSize <= 0.0f)
+        data.ledges.empty() || data.terrainStyle.tileSize <= 0.0f ||
+        data.penPosts.size() != 20 || data.penAnimals.size() != 10)
         throw std::runtime_error("Dati geometrici del porcile incompleti o non validi");
 
     for (std::size_t i = 1; i < data.ground.size(); ++i)
