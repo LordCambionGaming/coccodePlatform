@@ -12,6 +12,8 @@ I livelli platform vengono descritti da file JSON in questa cartella. Il motore 
 - `terrainStyle`: materiali, colori, dimensione tile e parametri visivi del terreno.
 - `objects`: istanze di scena, interazioni, oggetti fisici e ambientali.
 
+Nel recinto, `stateIndex` stabilisce l'ordine logico di paletti e animali del puzzle; riordinare gli oggetti nel file non cambia i riferimenti usati dall'enigma. Gli indici aggiuntivi possono essere usati per nuovi elementi senza alterare quelli già referenziati.
+
 Le celle dei layer sono memorizzate in ordine riga-per-riga, dall'alto verso il basso. `-1` indica una cella vuota.
 
 ## Catalogo comune degli oggetti
