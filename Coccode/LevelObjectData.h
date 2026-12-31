@@ -43,10 +43,13 @@ struct LevelObjectData
     float scale = 1.0f;
     float opacity = 1.0f;
     float shadowSize = 0.0f;
+    float shadowWidth = 0.56f, shadowHeight = 0.14f;
+    float shadowOffsetX = -0.28f, shadowOffsetY = -0.07f;
     float targetX = 0.0f, targetY = 0.0f;
     float rangeY = 0.0f, speedY = 0.0f;
     float promptOffsetY = 0.0f;
     float feetOffset = 0.0f;
+    float tileSize = 0.0f;
     float startY = 0.0f, endY = 0.0f, peakY = 0.0f;
     float sigmaTop = 0.0f, sigmaBottom = 0.0f;
     float bankStartY = 0.0f, bankCenterY = 0.0f, bankSigma = 0.0f, bankOpacity = 0.0f;
