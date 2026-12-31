@@ -3,7 +3,7 @@
 #include "Draw.h"
 #include "PauseMenu.h"
 #include "PigPuzzle.h"
-#include "PorcileLevelData.h"
+#include "LevelData.h"
 #include <string>
 #include <vector>
 
@@ -15,7 +15,7 @@ class lordcambion::PorcileScene : public Scene
 {
 private:
     PauseMenu _pause;
-    PorcileLevelData _levelData;
+    LevelData _levelData;
     float _x = 90, _y = 560, _vx = 0, _vy = 0, _camX = 0, _coyote = 0;
     float _time = 0, _walk = 0, _msgTime = 0, _endT = 0;
     int _dir = 1;
