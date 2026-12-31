@@ -607,7 +607,8 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     for (const auto& object : _levelData.objects)
         if (object.scope == "pen" && object.type == "animal" && object.visible)
             beast(r, object.asset + "_" + object.animation,
-                  penOriginX() + object.x, penOriginY() + object.y + 24.0f,
+                  penOriginX() + object.x + object.offsetX,
+                  penOriginY() + object.y + object.offsetY,
                   object.width > 0.0f ? object.width : 96.0f,
                   object.direction, _time);
 
@@ -616,10 +617,11 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     {
         if (object.scope != "pen" || object.type != "post" || !object.visible)
             continue;
-        const float x = penOriginX() + object.x, y = penOriginY() + object.y;
+        const float x = penOriginX() + object.x + object.offsetX;
+        const float y = penOriginY() + object.y;
         if (postIndex == _first && !object.selectedAsset.empty())
-            art(r, object.selectedAsset, x, y + 16.0f, object.scale);
-        art(r, object.asset, x, y + 12.0f,
+            art(r, object.selectedAsset, x, y + object.selectedOffsetY, object.scale);
+        art(r, object.asset, x, y + object.offsetY,
             object.scale, object.rotation, object.flipX);
         ++postIndex;
     }
