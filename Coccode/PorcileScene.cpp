@@ -366,7 +366,7 @@ void PorcileScene::update(float dt)
     }
     if (_puzzleOpen || !_name.empty()) return;
     const PlatformInput controls = PlatformController::read(false, _jumpWas);
-    _jumpWas = controls.jumpHeld;
+    // step() aggiorna _jumpWas dopo aver verificato il fronte di salita.
     step(dt, controls.move, controls.jumpHeld);
     _camX += (std::clamp(_x - 640.0f + _dir * 80.0f, 0.0f, LENGTH - 1280.0f) - _camX) *
              std::min(1.0f, dt * 5.0f);
