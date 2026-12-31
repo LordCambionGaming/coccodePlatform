@@ -163,7 +163,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
             object.type == "fog-layer" || object.type == "effect" ||
             object.type == "starfield" || object.type == "sky" ||
             object.type == "ui-message" ||
-            (object.type == "rect" && object.scope != "world");
+            (object.type == "rect" && object.scope == "world_path_config");
         object.x = numberField(entry, "x", 0.0f, !positionOptional);
         object.y = numberField(entry, "y", 0.0f, !positionOptional);
         object.interactionX = numberField(entry, "interactionX", object.x, false);
