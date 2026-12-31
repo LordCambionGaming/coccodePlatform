@@ -27,6 +27,10 @@ private:
     std::string _msg, _name, _line1, _line2;   // dialogo aperto se _name non vuoto
 
     float groundY(float x) const;
+    float penOriginX() const;
+    float penOriginY() const;
+    float penWidth() const;
+    float penHeight() const;
     int nearest() const;
     void step(float dt, float move, bool jump);
     void examine(int spot);
