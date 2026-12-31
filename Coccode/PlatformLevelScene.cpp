@@ -1362,6 +1362,21 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
     }
     lighting(r, interiorLights);
 
+    if (_toastTime > 0.0f)
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "house_interior" || !object.visible) continue;
+            if (object.type == "ui-panel" && object.behavior == "toast-panel")
+            {
+                Col color = colorFromHex(object.color);
+                color.a = Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f);
+                roundedRect(r, object.x, object.y, object.width, object.height,
+                            object.range, color);
+            }
+            else if (object.type == "ui-text" && object.behavior == "toast-text")
+                textCenter(r, object.x, object.y, _toast,
+                           colorFromHex(object.color), object.scale);
+        }
     const LevelObjectData* promptStyle = nullptr;
     for (const auto& object : _levelData.objects)
         if (object.scope == "house_interior" && object.type == "ui-prompt" &&
