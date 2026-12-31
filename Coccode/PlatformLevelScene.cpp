@@ -1354,12 +1354,11 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
             draw::rect(r, x, band, STEP, 4, ink);
         }
     }
-    // Poche sorprese, in basso: una ogni tanto.
-    const char* finds[5] = { "osso", "tesoro", "teschio", "bomba", "sasso" };
-    const float where[5] = { 2.6f, 8.3f, 13.1f, 17.9f, 28.4f };
-    for (int i = 0; i < 5; i++)
-        pix(r, finds[i], SX(where[i] + (hash01(i + 5) - 0.5f)),
-            SY(-0.75f + hash01(i + 90) * 0.55f), 2, (hash01(i + 7) - 0.5f) * 30.0f);
+    // Gli oggetti nascosti nel terreno sono istanze del catalogo JSON.
+    for (const auto& object : _levelData.objects)
+        if (object.type == "ground-find" && object.visible)
+            pix(r, object.asset, SX(object.x), SY(object.y),
+                std::max(1, static_cast<int>(std::round(object.scale))), object.rotation);
     // Prima tutto il nero, poi il verde: il contorno gira attorno alle gocce.
     for (int i = 0; i < N; i++)
     {
@@ -1383,17 +1382,26 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         draw::rect(r, x, top[i] - 1, STEP, bottom[i] - top[i] + 1, Col{ 126, 211, 33, 255 });
         draw::rect(r, x, top[i] - 1, STEP, 6, Col{ 184, 240, 70, 255 });
     }
-    // Pali piantati sul fondo che reggono il ponte.
-    for (float wx : { 20.5f, 21.5f, 22.5f })
+    // Supporti e assi del ponte sono definiti come oggetti nel JSON.
+    for (const auto& object : _levelData.objects)
     {
-        draw::rect(r, SX(wx) - 7, SY(2.5f) + 10, 14, SY(1.0f) - SY(2.5f), ink);
-        draw::rect(r, SX(wx) - 4, SY(2.5f) + 10, 8, SY(1.0f) - SY(2.5f) - 3, Col{ 122, 82, 46, 255 });
-    }
-    // Ponte di assi sopra l'acqua.
-    for (float wx = 20.0f; wx < 22.99f; wx += 0.25f)
-    {
-        draw::rect(r, SX(wx), SY(2.5f), 0.25f * scale + 1, 14, Col{ 82, 52, 30, 255 });
-        draw::rect(r, SX(wx) + 2, SY(2.5f) + 2, 0.25f * scale - 3, 9, Col{ 196, 142, 82, 255 });
+        if (!object.visible) continue;
+        if (object.type == "bridge-support")
+        {
+            const float x = SX(object.x);
+            const float top = SY(object.y + object.height);
+            const float bottom = SY(object.y);
+            draw::rect(r, x - 7, top + 10, 14, bottom - top - 10, ink);
+            draw::rect(r, x - 4, top + 10, 8, bottom - top - 13, Col{ 122, 82, 46, 255 });
+        }
+        else if (object.type == "bridge")
+        {
+            for (float wx = object.x; wx < object.x + object.width - 0.01f; wx += 0.25f)
+            {
+                draw::rect(r, SX(wx), SY(object.y), 0.25f * scale + 1, 14, Col{ 82, 52, 30, 255 });
+                draw::rect(r, SX(wx) + 2, SY(object.y) + 2, 0.25f * scale - 3, 9, Col{ 196, 142, 82, 255 });
+            }
+        }
     }
 }
 
