@@ -348,10 +348,10 @@ void HubScene::updateGate(float dt)
         throw std::runtime_error("Oggetti del cancelletto mancanti nel JSON");
     const bool day = progress.introSeen && progress.stage < 2 && !progress.delivering;
     const bool near = std::fabs(_px - (gateObject->x + gateObject->width / 2)) <
-                      gateObject->interactionRange && feet > gateObject->y - 48.0f;
+                      gateObject->interactionRange && feet > gateObject->y - gateObject->interactionOffsetY;
     const bool inside = hitsGate(_px, feet, _animal, *gateIt);
     const float target = inside || (day && near) ? 1.0f : 0.0f;
-    _gate = std::clamp(_gate + (target > _gate ? 2.5f : -2.5f) * dt, 0.0f, 1.0f);
+    _gate = std::clamp(_gate + (target > _gate ? gateObject->speed : -gateObject->speed) * dt, 0.0f, 1.0f);
 }
 
 bool HubScene::walkTo(float x, float y, float dt)
