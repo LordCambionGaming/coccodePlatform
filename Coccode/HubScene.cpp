@@ -73,6 +73,8 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
     _levelData(LevelData::load("assets/levels/hub.json"))
 {
     setBlocking(true);
+    _px = _levelData.spawnX;
+    _py = _levelData.spawnFeetY - 52.0f;
     for (const auto& object : _levelData.objects)
         if (object.scope == "world" && object.type == "npc")
         {
@@ -188,8 +190,12 @@ void HubScene::update(float dt)
         if (vx != 0) _dir = vx > 0 ? 1 : -1;
         _walk += dt * 8.0f;
     }
-    _px = std::clamp(_px, 70.0f, 1220.0f);
-    _py = std::clamp(_py, 300.0f, 665.0f);
+    const auto bounds = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_bounds"; });
+    if (bounds == _levelData.objects.end())
+        throw std::runtime_error("hub_bounds mancante nel JSON");
+    _px = std::clamp(_px, bounds->x, bounds->x + bounds->width);
+    _py = std::clamp(_py, bounds->y, bounds->y + bounds->height);
     // Alla mappa si va scendendo dal varco in basso nella
     // staccionata, senza click o E su un cartello.
     const bool atNight = CoccodeGame::game()->progress.stage >= 2;
