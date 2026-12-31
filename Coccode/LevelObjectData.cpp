@@ -136,8 +136,10 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.dialogueTitle = stringField(entry, "dialogueTitle");
         object.dialogueLine1 = stringField(entry, "dialogueLine1");
         object.dialogueLine2 = stringField(entry, "dialogueLine2");
+        object.dialogueLine3 = stringField(entry, "dialogueLine3");
         object.dialogueAltLine1 = stringField(entry, "dialogueAltLine1");
         object.dialogueAltLine2 = stringField(entry, "dialogueAltLine2");
+        object.dialogueAltLine3 = stringField(entry, "dialogueAltLine3");
         object.dialogueFoundLine1 = stringField(entry, "dialogueFoundLine1");
         object.dialogueFoundLine2 = stringField(entry, "dialogueFoundLine2");
         object.dialogueKeyLine2 = stringField(entry, "dialogueKeyLine2");
@@ -175,6 +177,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.direction = static_cast<int>(numberField(entry, "direction", 1.0f, false));
         object.requiredHints = static_cast<int>(numberField(entry, "requiredHints", 0.0f, false));
         object.stateIndex = static_cast<int>(numberField(entry, "stateIndex", -1.0f, false));
+        object.frameSize = static_cast<int>(numberField(entry, "frameSize", 0.0f, false));
         object.repeatX = static_cast<int>(numberField(entry, "repeatX", 1.0f, false));
         object.visible = boolField(entry, "visible", true);
         object.flipX = boolField(entry, "flipX", false);
