@@ -80,7 +80,8 @@ namespace
     }
 
     // Staccionata in qualsiasi direzione: traverse ripetute e ruotate.
-    void fence(SDL_Renderer* r, float x1, float y1, float x2, float y2)
+    void fence(SDL_Renderer* r, const std::string& asset,
+               float x1, float y1, float x2, float y2)
     {
         const float len = std::hypot(x2 - x1, y2 - y1);
         const double angle = std::atan2(y2 - y1, x2 - x1) * 180.0 / 3.14159265;
@@ -88,7 +89,7 @@ namespace
         for (int i = 0; i < n; i++)
         {
             const float f = (i + 0.5f) / n;
-            image(r, "art/porcile/traversa", x1 + (x2 - x1) * f - len / n / 2 - 1,
+            image(r, asset, x1 + (x2 - x1) * f - len / n / 2 - 1,
                   y1 + (y2 - y1) * f - 6, len / n + 2, 12, angle);
         }
     }
@@ -149,30 +150,22 @@ float PorcileScene::groundY(float x) const
 
 float PorcileScene::penOriginX() const
 {
-    for (const auto& object : _levelData.objects)
-        if (object.id == "pen_viewport") return object.x;
-    return 330.0f;
+    return _levelData.penViewport[0];
 }
 
 float PorcileScene::penOriginY() const
 {
-    for (const auto& object : _levelData.objects)
-        if (object.id == "pen_viewport") return object.y;
-    return 50.0f;
+    return _levelData.penViewport[1];
 }
 
 float PorcileScene::penWidth() const
 {
-    for (const auto& object : _levelData.objects)
-        if (object.id == "pen_viewport") return object.width;
-    return 620.0f;
+    return _levelData.penViewport[2];
 }
 
 float PorcileScene::penHeight() const
 {
-    for (const auto& object : _levelData.objects)
-        if (object.id == "pen_viewport") return object.height;
-    return 620.0f;
+    return _levelData.penViewport[3];
 }
 
 
@@ -507,7 +500,7 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         }
         else if (object.type == "fence")
         {
-            fence(r, worldX - cam, object.y,
+            fence(r, object.asset, worldX - cam, object.y,
                   worldX + object.width - cam, object.y + object.height);
         }
         else if (object.type == "tile-strip")
@@ -515,15 +508,6 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
             const int columns = std::max(1, static_cast<int>(std::ceil(object.width / tileSize)));
             const int rows = std::max(1, static_cast<int>(std::ceil(object.height / tileSize)));
             tiles(r, object.asset, worldX - cam, object.y, columns, rows, tileSize);
-        }
-        else if (object.type == "platform")
-        {
-            for (float offset = 0.0f; offset < object.width; offset += tileSize)
-            {
-                const float drawWidth = std::min(tileSize, object.width - offset);
-                image(r, "art/" + object.asset, worldX - cam + offset,
-                      object.y, drawWidth, object.height);
-            }
         }
         else if (object.type == "platform")
         {
@@ -614,7 +598,15 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     {
         const auto& a = _levelData.penPosts.at(_fences[j].first);
         const auto& b = _levelData.penPosts.at(_fences[j].second);
-        fence(r, penOriginX() + a[0], penOriginY() + a[1], penOriginX() + b[0], penOriginY() + b[1]);
+        std::string fenceAsset = "art/porcile/traversa";
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "world" && object.type == "fence")
+            {
+                fenceAsset = object.asset;
+                break;
+            }
+        fence(r, fenceAsset, penOriginX() + a[0], penOriginY() + a[1],
+              penOriginX() + b[0], penOriginY() + b[1]);
     }
 
     for (const auto& object : _levelData.objects)
