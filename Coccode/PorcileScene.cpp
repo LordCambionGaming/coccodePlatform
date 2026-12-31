@@ -105,6 +105,23 @@ namespace
         return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
     }
 
+    int interactionIndex(const std::string& id)
+    {
+        if (id == "SIGN") return SIGN;
+        if (id == "SETOLA") return SETOLA;
+        if (id == "BRUNILDE") return BRUNILDE;
+        if (id == "PIPPO") return PIPPO;
+        if (id == "LINE") return LINE;
+        if (id == "PUDDLE") return PUDDLE;
+        if (id == "CARROTS") return CARROTS;
+        if (id == "HAY") return HAY;
+        if (id == "TROUGH") return TROUGH;
+        if (id == "CRATE") return CRATE;
+        if (id == "PENGATE") return PENGATE;
+        return -1;
+    }
+
+
     // Tasti dell'enigma: conferma, cancella, suggerimento, esci.
     const SDL_FRect BUTTONS[4] = { { 1000, 560, 240, 60 }, { 1000, 480, 240, 60 },
                                    { 1000, 80, 240, 60 }, { 1000, 160, 240, 60 } };
@@ -141,10 +158,16 @@ int PorcileScene::nearest() const
 {
     int best = -1;
     float dist = 70.0f;
-    for (int i = 0; i < static_cast<int>(_levelData.spots.size()); i++)
+    for (const auto& object : _levelData.objects)
     {
-        const float d = std::fabs(_x - _levelData.spots[i][0]);
-        if (d < dist && std::fabs(_y - _levelData.spots[i][1]) < 40.0f) { dist = d; best = i; }
+        const int index = interactionIndex(object.interaction);
+        if (index < 0 || !object.visible) continue;
+        const float d = std::fabs(_x - object.interactionX);
+        if (d < dist && std::fabs(_y - object.interactionY) < 40.0f)
+        {
+            dist = d;
+            best = index;
+        }
     }
     return best;
 }
@@ -503,8 +526,17 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     const int n = nearest();
     if (n >= 0 && _name.empty() && !_solved)
     {
-        panel(r, "etichetta", _levelData.spots[n][0] - cam - 24, _levelData.spots[n][1] - 130, 48, 36);
-        textCenter(r, _levelData.spots[n][0] - cam, _levelData.spots[n][1] - 119, "E", YELLOW, 1.8f);
+        float interactionX = _levelData.spots[n][0];
+        float interactionY = _levelData.spots[n][1];
+        for (const auto& object : _levelData.objects)
+            if (interactionIndex(object.interaction) == n)
+            {
+                interactionX = object.interactionX;
+                interactionY = object.interactionY;
+                break;
+            }
+        panel(r, "etichetta", interactionX - cam - 24, interactionY - 130, 48, 36);
+        textCenter(r, interactionX - cam, interactionY - 119, "E", YELLOW, 1.8f);
     }
     if (_solved) image(r, "fx/egg", 1676 - cam, 440, 48, 64);
     panel(r, "pannello", 390, 12, 500, 46);
