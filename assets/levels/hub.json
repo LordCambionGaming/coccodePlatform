@@ -999,6 +999,437 @@
       "interactionRange": 82,
       "dialogueLine1": "QUA QUA! QUA-QUA QUA!",
       "dialogueAltLine1": "QUA. Due uova sono rimaste in casa."
+    },
+    {
+      "id": "hub_path_style",
+      "type": "rect",
+      "scope": "world_path_config",
+      "asset": "",
+      "width": 37,
+      "height": 32,
+      "spacing": 40,
+      "color": "#967448",
+      "color2": "#D6B478"
+    },
+    {
+      "id": "hub_path_point_1",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 244,
+      "y": 398,
+      "stateIndex": 0
+    },
+    {
+      "id": "hub_path_point_2",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 244,
+      "y": 406,
+      "stateIndex": 1
+    },
+    {
+      "id": "hub_path_point_3",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 300,
+      "y": 486,
+      "stateIndex": 2
+    },
+    {
+      "id": "hub_path_point_4",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 470,
+      "y": 524,
+      "stateIndex": 3
+    },
+    {
+      "id": "hub_path_point_5",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 700,
+      "y": 522,
+      "stateIndex": 4
+    },
+    {
+      "id": "hub_path_point_6",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 940,
+      "y": 538,
+      "stateIndex": 5
+    },
+    {
+      "id": "hub_path_point_7",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1112,
+      "y": 594,
+      "stateIndex": 6
+    },
+    {
+      "id": "hub_path_point_8",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1130,
+      "y": 656,
+      "stateIndex": 7
+    },
+    {
+      "id": "hub_path_point_9",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1130,
+      "y": 730,
+      "stateIndex": 8
+    },
+    {
+      "id": "hub_path_point_10",
+      "type": "path-point",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1130,
+      "y": 800,
+      "stateIndex": 9
+    },
+    {
+      "id": "path_stone_2_0",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 293.6,
+      "y": 470,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_2_1",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 321.4416666666666,
+      "y": 496.22685185185185,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_2_2",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 338.8,
+      "y": 485.25925925925924,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_2_3",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 373.725,
+      "y": 509.125,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_2_4",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 411.0666666666666,
+      "y": 531.8518518518518,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_2_5",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 435.675,
+      "y": 517.4675925925925,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_3_0",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 464,
+      "y": 509,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_3_1",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 505.54537037037034,
+      "y": 527.7731481481482,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_3_2",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 535.0518518518518,
+      "y": 508.62962962962956,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_3_3",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 580.625,
+      "y": 524.375,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_3_4",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 627.1703703703703,
+      "y": 539.8148148148148,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_3_5",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 659.5935185185186,
+      "y": 519.7546296296297,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_4_0",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 694.4,
+      "y": 508,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_4_1",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 741.4083333333333,
+      "y": 526.1620370370371,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_4_2",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 775.3777777777779,
+      "y": 508.5185185185186,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_4_3",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 824.025,
+      "y": 527.375,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_4_4",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 857.4666666666666,
+      "y": 511.03703703703695,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_4_5",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 903.4194444444445,
+      "y": 531.8101851851852,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_5_0",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 934.8,
+      "y": 525,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_5_1",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 975.9842592592594,
+      "y": 548.9490740740741,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_5_2",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1002.074074074074,
+      "y": 538.4814814814814,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_5_3",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1040.675,
+      "y": 565.125,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_5_4",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1061.7925925925927,
+      "y": 556.4074074074074,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_5_5",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1093.0324074074074,
+      "y": 583.8564814814815,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_6_0",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1107.2,
+      "y": 582,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_6_1",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1126.1203703703702,
+      "y": 608.8472222222223,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_6_2",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1124.4740740740742,
+      "y": 599.7777777777777,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_6_3",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1132.95,
+      "y": 626.875,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_6_4",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1124.6370370370369,
+      "y": 618.2222222222223,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
+    },
+    {
+      "id": "path_stone_6_5",
+      "type": "rect",
+      "scope": "world_path",
+      "asset": "",
+      "x": 1130.2240740740742,
+      "y": 645.9027777777777,
+      "width": 4,
+      "height": 3,
+      "color": "#AA885A"
     }
   ]
 }
