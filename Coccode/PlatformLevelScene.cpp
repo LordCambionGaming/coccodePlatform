@@ -1995,7 +1995,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
             }
             _animal = !_animal;
             if (_animal) _houseVy = std::max(_houseVy, 0.0f);
-            toast(_animal ? "FORMA POLLO" : "FORMA COCCODE");
+            toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
         }
         else
             tryTransform();
