@@ -57,7 +57,7 @@ struct LevelObjectData
     int direction = 1;
     int requiredHints = 0;
     int stateIndex = -1;
-    int frameSize = 0;
+    int frameSize = 0, frameHeight = 0, frameCount = 0;
     int repeatX = 1;
     bool visible = true;
     bool flipX = false;
