@@ -10,6 +10,7 @@ struct LevelObjectData
     std::string type;
     std::string scope = "world";
     std::string asset;
+    std::string selectedAsset;
     std::string animation;
     std::string interaction;
     std::string behavior;
