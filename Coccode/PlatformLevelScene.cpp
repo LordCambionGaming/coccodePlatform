@@ -1634,31 +1634,59 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
                    y + prompt.height * 0.265f, prompt.label, YELLOW, 1.8f);
     }
 
-    // HUD discreto sprite: uovo/piume/punti piccoli in alto,
-    // obiettivo una riga leggibile senza coprire la scena.
-    interiorSprite(r, 14, 18, 14, 38, 38);
-    text(r, 60, 26, "x " + std::to_string(_eggCollected ? 1 : 0), DBROWN, 2.4f);
-    featherIcon(r, 132, 33, 34, _piume > 0);
-    text(r, 154, 26, "x " + std::to_string(_piume), DBROWN, 2.4f);
-    roundedRect(r, 14, 56, 148, 44, 10, Col{ 40, 30, 26, 200 });
-    for (int m = 0; m < 4; m++)
+    const std::string objectiveCondition = _returning ? "returning"
+        : _eggCollected ? "egg-collected"
+        : _gateUnlocked ? "gate-unlocked"
+        : _hasKey ? "has-key"
+        : cluesFound() < 3 ? "need-clues" : "ready";
+    const LevelObjectData* objectiveText = nullptr;
+    const LevelObjectData* objectivePanel = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world_ui" && object.visible)
+        {
+            if (object.type == "ui-text" && object.behavior == "objective" &&
+                object.condition == objectiveCondition) objectiveText = &object;
+            else if (object.type == "ui-panel" && object.behavior == "objective-panel")
+                objectivePanel = &object;
+            else if (object.type == "ui-sprite" && object.behavior == "egg-icon")
+                interiorSprite(r, object.stateIndex, object.x, object.y, object.width, object.height);
+            else if (object.type == "ui-text" && object.behavior == "egg-count")
+                text(r, object.x, object.y, object.label + std::to_string(_eggCollected ? 1 : 0),
+                     colorFromHex(object.color), object.scale);
+            else if (object.type == "ui-icon" && object.behavior == "feather-icon")
+                featherIcon(r, object.x, object.y, object.width, _piume > 0);
+            else if (object.type == "ui-text" && object.behavior == "feather-count")
+                text(r, object.x, object.y, object.label + std::to_string(_piume),
+                     colorFromHex(object.color), object.scale);
+            else if (object.type == "ui-panel" && object.behavior == "match-panel")
+                roundedRect(r, object.x, object.y, object.width, object.height,
+                            object.range, colorFromHex(object.color));
+            else if (object.type == "ui-line" && object.behavior == "match-progress" &&
+                     object.stateIndex >= 0 && object.stateIndex < 4)
+                line(r, object.x, object.y, object.x + object.width, object.y + object.height,
+                     colorFromHex(_matchFound[object.stateIndex] ? object.color2 : object.color),
+                     object.thickness);
+            else if (object.type == "ui-icon" && object.behavior == "match-found" &&
+                     object.stateIndex >= 0 && object.stateIndex < 4 && _matchFound[object.stateIndex])
+                roundedRect(r, object.x, object.y, object.width, object.height,
+                            object.range, colorFromHex(object.color));
+            else if (object.type == "ui-text" && object.behavior == "points")
+                text(r, object.x, object.y, object.label + std::to_string(_punti),
+                     colorFromHex(object.color), object.scale);
+        }
+    if (objectiveText)
     {
-        const float x = 36.0f + m * 34.0f;
-        line(r, x, 92, x + 6, 66, _matchFound[m] ? Col{ 232, 182, 108, 255 } : Col{ 100, 88, 80, 255 }, 6.0f);
-        if (_matchFound[m]) roundedRect(r, x, 60, 13, 13, 6, Col{ 214, 62, 44, 255 });
+        if (objectivePanel)
+        {
+            const float width = textWidth(objectiveText->label, objectiveText->scale) +
+                                objectivePanel->width * 2.0f;
+            roundedRect(r, objectivePanel->x - width * 0.5f, objectivePanel->y,
+                        width, objectivePanel->height, objectivePanel->range,
+                        colorFromHex(objectivePanel->color));
+        }
+        textCenter(r, objectiveText->x, objectiveText->y, objectiveText->label,
+                   colorFromHex(objectiveText->color), objectiveText->scale);
     }
-    text(r, 214, 26, "PUNTI " + std::to_string(_punti), DBROWN, 2.0f);
-    const std::string objective =
-        _returning ? "RITORNO AL POLLAIO..."
-        : _eggCollected ? "TORNA AL POLLAIO CON L'UOVO"
-        : _gateUnlocked ? "PRENDI L'UOVO OLTRE IL CANCELLO"
-        : _hasKey ? "APRI IL CANCELLO CON LA CHIAVE"
-        : cluesFound() < 3 ? "CERCA I FIAMMIFERI NEL VILLAGGIO"
-        : "VAI AL MULINO E RISOLVI L'ENIGMA";
-    roundedRect(r, 640 - textWidth(objective, 1.6f) / 2 - 16, 14,
-                textWidth(objective, 1.6f) + 32, 38, 10,
-                Col{ 248, 232, 196, 220 });
-    textCenter(r, 640, 25, objective, DBROWN, 1.6f);
 }
 
 // Riquadro dialogo in basso: nome, testo, continua con E.
