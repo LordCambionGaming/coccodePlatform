@@ -254,10 +254,16 @@ void HubScene::update(float dt)
     const float toPlayer = std::hypot(_px - _dogX, _py + 52 - _dogY);
     const bool wasBarking = _dogBarking;
     _dogBarking = !_animal && toPlayer < (wasBarking ? 260.0f : 230.0f);
-    float tx = _dogTx, ty = _dogTy, speed = 55.0f;
+    const auto dogObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_dog"; });
+    float tx = _dogTx, ty = _dogTy;
+    float speed = dogObject != _levelData.objects.end() && dogObject->speed > 0.0f
+        ? dogObject->speed : 55.0f;
     if (_dogBarking)
     {
-        tx = _px; ty = _py + 52; speed = 135.0f;
+        tx = _px; ty = _py + 52;
+        speed = dogObject != _levelData.objects.end() && dogObject->speedY > 0.0f
+            ? dogObject->speedY : 135.0f;
         // Due soglie diverse: niente tremolio al limite.
         if (toPlayer > 130.0f) _dogWalking = true;
         if (toPlayer < 90.0f) _dogWalking = false;
@@ -783,7 +789,7 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
                 const SDL_Rect src{ (int(_time * 1.2f) % 2) * frame, 0, frame, frame };
                 const int size = int(dogData->height);
                 const SDL_Rect dst{ int(_dogX - size * 0.5f),
-                                    int(_dogY - size * 0.84375f), size, size };
+                                    int(_dogY - dogData->feetOffset), size, size };
                 if (lying) SDL_RenderCopyEx(r, lying, &src, &dst, 0.0, nullptr,
                     _dogDir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
             }
@@ -836,14 +842,19 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     for (const auto& object : _levelData.objects)
         if (object.scope == "world_front" && object.type == "sprite" && object.visible)
             spr(r, object.asset, object.x, object.y, object.width, object.height, object.flipX);
-    static SDL_Texture* gate = nullptr;
-    if (!gate) gate = IMG_LoadTexture(r, "assets/art/cancelletto.png");
     const LevelObjectData* gateObject = nullptr;
     for (const auto& object : _levelData.objects)
         if (object.id == "hub_gate") { gateObject = &object; break; }
-    if (gateObject)
+    static SDL_Texture* gate = nullptr;
+    if (!gate && gateObject && !gateObject->asset.empty())
+        gate = IMG_LoadTexture(r, ("assets/art/" + gateObject->asset + ".png").c_str());
+    if (gateObject && gate)
     {
-        const SDL_Rect leaf{ int(_gate * 4.0f + 0.5f) * 89, 0, 89, 92 };
+        const int frameWidth = gateObject->frameSize > 0 ? gateObject->frameSize : 89;
+        const int frameHeight = gateObject->frameHeight > 0 ? gateObject->frameHeight : 92;
+        const int frameCount = gateObject->frameCount > 0 ? gateObject->frameCount : 4;
+        const SDL_Rect leaf{ int(_gate * (frameCount - 1) + 0.5f) * frameWidth,
+                             0, frameWidth, frameHeight };
         const SDL_Rect spot{ int(gateObject->x), int(gateObject->y),
                              int(gateObject->width), int(gateObject->height) };
         SDL_RenderCopy(r, gate, &leaf, &spot);
