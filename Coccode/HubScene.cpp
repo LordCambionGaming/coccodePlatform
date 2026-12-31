@@ -88,6 +88,7 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
             _dogTx = object.targetX; _dogTy = object.targetY;
             _dogIntroX = object.offsetX; _dogIntroY = object.offsetY;
             _dogRangeX = object.range; _dogRangeY = object.rangeY;
+            _dogPatrolX = object.patrolX; _dogPatrolY = object.patrolY;
         }
         else if (object.id == "hub_cat")
         {
@@ -259,7 +260,9 @@ void HubScene::update(float dt)
             const auto returnPoint = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
                 [](const LevelObjectData& o) { return o.id == "night_return"; });
             if (returnPoint != _levelData.objects.end()) _py = returnPoint->y;
-            _dogLine = "Di notte non si va da nessuna parte... (continua)";
+            const auto dog = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                [](const LevelObjectData& o) { return o.id == "hub_dog"; });
+            _dogLine = dog != _levelData.objects.end() ? dog->dialogueExitLine : std::string{};
             _talkNpc = 90;
         }
     }
@@ -313,8 +316,8 @@ void HubScene::update(float dt)
         {
             _dogPause = 2.5f;
             _dogWalking = false;
-            _dogTx = 880.0f + float(int(_time * 37) % int(std::max(1.0f, _dogRangeX)));
-            _dogTy = 500.0f + float(int(_time * 53) % int(std::max(1.0f, _dogRangeY)));
+            _dogTx = _dogPatrolX + float(int(_time * 37) % int(std::max(1.0f, _dogRangeX)));
+            _dogTy = _dogPatrolY + float(int(_time * 53) % int(std::max(1.0f, _dogRangeY)));
         }
     }
     const float oldCatX = _catX, oldDuckX = _duckX;
@@ -372,7 +375,7 @@ void HubScene::updateCutscene(float dt)
             [](const LevelObjectData& o) { return o.id == "cutscene_start"; });
         if (start == _levelData.objects.end()) throw std::runtime_error("cutscene_start mancante");
         _px = start->x; _py = start->y;
-        _dogX = 600.0f; _dogY = 480.0f; _dogDir = -1;
+        _dogX = _dogIntroX; _dogY = _dogIntroY; _dogDir = -1;
         _dogBarking = _dogWalking = false;
     }
     else if (_cut == 1 && [&] { const auto point = std::find_if(_levelData.objects.begin(), _levelData.objects.end(), [](const LevelObjectData& o) { return o.id == "delivery_waypoint_2"; }); return point != _levelData.objects.end() && walkTo(point->x, point->y, dt); }())
@@ -454,8 +457,10 @@ void HubScene::event(SDL_Event& evt)
         {
             if (std::hypot(_px - _dogX, feet - _dogY) < 120.0f)
             {
-                _dogLine = _animal ? "Qui resto di guardia. A domattina."
-                                   : "BAU. BAU BAU... BAU.";
+                const auto dog = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                    [](const LevelObjectData& o) { return o.id == "hub_dog"; });
+                if (dog != _levelData.objects.end())
+                    _dogLine = _animal ? dog->dialogueNightAltLine1 : dog->dialogueNightLine1;
                 _talkNpc = 90;
             }
             return;
