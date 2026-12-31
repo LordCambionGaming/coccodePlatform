@@ -123,6 +123,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
     std::unordered_set<std::string> objectIds;
     std::unordered_set<int> matchSlotIndices;
     std::unordered_set<int> matchStartIndices;
+    std::unordered_set<std::string> matchSolutionIndices;
     for (const std::string& entry : objectEntries(json))
     {
         LevelObjectData object;
@@ -265,6 +266,12 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
             (object.stateIndex < 0 || object.stateIndex >= 4 ||
              object.targetX < 0.0f || std::floor(object.targetX) != object.targetX))
             throw std::runtime_error("Level JSON: configurazione match puzzle non valida: " + object.id);
+        if (object.type == "match-solution" &&
+            object.condition != "solution-a" && object.condition != "solution-b")
+            throw std::runtime_error("Level JSON: tipo di soluzione match non valido: " + object.id);
+        if (object.type == "match-solution" &&
+            !matchSolutionIndices.insert(object.condition + ":" + std::to_string(object.stateIndex)).second)
+            throw std::runtime_error("Level JSON: indice soluzione match duplicato: " + object.id);
         if (object.type == "match-start" && !matchStartIndices.insert(object.stateIndex).second)
             throw std::runtime_error("Level JSON: stateIndex duplicato tra match-start");
         if (object.scale <= 0.0f)
