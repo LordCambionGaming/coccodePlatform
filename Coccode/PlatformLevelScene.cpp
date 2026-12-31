@@ -812,6 +812,15 @@ const LevelObjectData* PlatformLevelScene::findPuzzleSlot(int stateIndex) const
     return nullptr;
 }
 
+int PlatformLevelScene::puzzleSlotCount() const
+{
+    int count = 0;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "match-slot")
+            count = std::max(count, object.stateIndex + 1);
+    return count;
+}
+
 const LevelObjectData* PlatformLevelScene::hotspotAt(int index) const
 {
     if (index < 0) return nullptr;
@@ -1062,7 +1071,7 @@ void PlatformLevelScene::puzzleMouseUp(float mx, float my)
     if (!board) throw std::runtime_error("puzzle_board mancante nel JSON");
     int target = -1;
     float best = 70.0f;
-    for (int i = 0; i < match_puzzle::SLOTS; i++)
+    for (int i = 0; i < puzzleSlotCount(); i++)
     {
         const LevelObjectData* slot = findPuzzleSlot(i);
         if (!slot) continue;
