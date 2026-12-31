@@ -89,6 +89,7 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
             _dogIntroX = object.offsetX; _dogIntroY = object.offsetY;
             _dogRangeX = object.range; _dogRangeY = object.rangeY;
             _dogPatrolX = object.patrolX; _dogPatrolY = object.patrolY;
+            _dogPause = object.pauseInitial;
         }
         else if (object.id == "hub_cat")
         {
@@ -281,21 +282,21 @@ void HubScene::update(float dt)
     // da pollo lo ignora e gironzola con delle pause.
     const float toPlayer = std::hypot(_px - _dogX, _py + _playerFeetOffset - _dogY);
     const bool wasBarking = _dogBarking;
-    _dogBarking = !_animal && toPlayer < (wasBarking ? 260.0f : 230.0f);
+    _dogBarking = dogObject != _levelData.objects.end() && !_animal &&
+        toPlayer < (wasBarking ? dogObject->barkReleaseRange : dogObject->barkRange);
     const auto dogObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
         [](const LevelObjectData& o) { return o.id == "hub_dog"; });
     float tx = _dogTx, ty = _dogTy;
-    float speed = dogObject != _levelData.objects.end() && dogObject->speed > 0.0f
-        ? dogObject->speed : 55.0f;
+    float speed = dogObject != _levelData.objects.end() ? dogObject->speed : 0.0f;
     if (_dogBarking)
     {
         tx = _px; ty = _py + _playerFeetOffset;
-        speed = dogObject != _levelData.objects.end() && dogObject->speedY > 0.0f
-            ? dogObject->speedY : 135.0f;
+        speed = dogObject != _levelData.objects.end() ? dogObject->speedY : 0.0f;
         // Due soglie diverse: niente tremolio al limite.
-        if (toPlayer > 130.0f) _dogWalking = true;
-        if (toPlayer < 90.0f) _dogWalking = false;
-        if (!_dogWalking && std::fabs(_px - _dogX) > 12.0f) _dogDir = _px > _dogX ? 1 : -1;
+        if (toPlayer > dogObject->followStartRange) _dogWalking = true;
+        if (toPlayer < dogObject->followStopRange) _dogWalking = false;
+        if (!_dogWalking && std::fabs(_px - _dogX) > dogObject->directionDeadzone)
+            _dogDir = _px > _dogX ? 1 : -1;
     }
     else
     {
@@ -306,15 +307,16 @@ void HubScene::update(float dt)
     {
         const float dx = tx - _dogX, dy = ty - _dogY;
         const float dl = std::hypot(dx, dy);
-        if (dl > 8.0f)
+        if (dl > (dogObject != _levelData.objects.end() ? dogObject->stopDistance : 8.0f))
         {
             _dogX += dx / dl * speed * dt;
             _dogY += dy / dl * speed * dt;
-            if (std::fabs(dx) > 6.0f) _dogDir = dx > 0 ? 1 : -1;
+            if (dogObject != _levelData.objects.end() && std::fabs(dx) > dogObject->directionDeadzone)
+                _dogDir = dx > 0 ? 1 : -1;
         }
         else if (!_dogBarking)
         {
-            _dogPause = 2.5f;
+            _dogPause = dogObject != _levelData.objects.end() ? dogObject->pauseDuration : 0.0f;
             _dogWalking = false;
             _dogTx = _dogPatrolX + float(int(_time * 37) % int(std::max(1.0f, _dogRangeX)));
             _dogTy = _dogPatrolY + float(int(_time * 53) % int(std::max(1.0f, _dogRangeY)));
