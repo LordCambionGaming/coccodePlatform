@@ -13,6 +13,7 @@ struct LevelObjectData
     std::string selectedAsset;
     std::string shadowAsset;
     std::string animation;
+    std::string solvedAnimation;
     std::string interaction;
     std::string behavior;
     std::string condition;
