@@ -7158,7 +7158,10 @@
       "color": "#4696BE",
       "color2": "#246496",
       "color3": "#BEE8F0",
-      "speed": 1
+      "speed": 1,
+      "triggerWidth": 1.5,
+      "triggerOffsetY": 0.35,
+      "exitOffsetY": 0.3
     },
     {
       "id": "grandma_chicken",
@@ -7347,7 +7350,10 @@
       "width": 22,
       "height": 29,
       "condition": "not_collected",
-      "depth": 8
+      "depth": 8,
+      "interactionRange": 0.55,
+      "interactionOffsetY": 0.25,
+      "interactionVerticalRange": 0.85
     },
     {
       "id": "house_interior_background",
@@ -7984,7 +7990,9 @@
       "y": 0,
       "scale": 2,
       "depth": 6,
-      "stateIndex": 0
+      "stateIndex": 0,
+      "interactionRange": 0.35,
+      "interactionVerticalRange": 0.4
     },
     {
       "id": "matchstick_pickup_2",
@@ -7994,7 +8002,9 @@
       "y": 0,
       "scale": 2,
       "depth": 6,
-      "stateIndex": 1
+      "stateIndex": 1,
+      "interactionRange": 0.35,
+      "interactionVerticalRange": 0.4
     },
     {
       "id": "house_floor_anchor",
@@ -9513,6 +9523,22 @@
       "condition": "solution-b",
       "stateIndex": 3,
       "targetX": 10
+    },
+    {
+      "id": "mulino_camera",
+      "type": "camera",
+      "scope": "world_ui",
+      "asset": "",
+      "x": 0,
+      "y": 1.5,
+      "width": 22,
+      "height": 6,
+      "speed": 14,
+      "range": 0.35,
+      "phase": 5,
+      "zoomMin": 0.45,
+      "zoomMax": 2.5,
+      "zoomStep": 1.12
     }
   ],
   "terrainStyle": {
