@@ -579,18 +579,46 @@ void HubScene::render()
     // Si parte dal cielo stellato e si scende sul pollaio.
     const float p = std::clamp(_introT / 4.5f, 0.0f, 1.0f);
     const int down = int(240.0f * (1.0f - p * p * (3.0f - 2.0f * p)));
-    nightSky(r, _time);
+    nightSky(r, _time, _levelData.objects);
     renderWorld(r, down);
-    const char* caption = _introT > 14.0f ? "QUELLA NOTTE, LE UOVA SPARIRONO..."
-                          : _introT > 6.0f && _introT < 9.5f ? "FRUSH... FRUSH..." : "";
-    if (*caption)
+    auto colorFromHex = [](const std::string& value) {
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? value.c_str() + 1 : value.c_str(), nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    const LevelObjectData* caption = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "intro_ui" && object.type == "ui-text")
+        {
+            if (object.id == "intro_caption_final" && _introT > object.phase) caption = &object;
+            else if (object.id == "intro_caption_thief" &&
+                     _introT > object.phase && _introT < object.endTime) caption = &object;
+        }
+    if (caption)
     {
-        draw::rect(r, 0, 640, 1280, 80, Col{ 0, 0, 0, 200 });
-        textCenter(r, 640, 668, caption, Col{ 248, 232, 196, 255 }, 2.6f);
+        const LevelObjectData* band = nullptr;
+        for (const auto& object : _levelData.objects)
+            if (object.id == "intro_caption_band") { band = &object; break; }
+        if (band)
+        {
+            Col color = colorFromHex(band->color);
+            color.a = Uint8(std::clamp(band->opacity, 0.0f, 1.0f) * 255.0f);
+            draw::rect(r, band->x, band->y, band->width, band->height, color);
+        }
+        textCenter(r, caption->x, caption->y, caption->label,
+                   colorFromHex(caption->color), caption->scale);
     }
-    text(r, 1040, 20, "SPAZIO SALTA", GREY, 1.6f);
-    if (_introT > 15.8f)
-        draw::rect(r, 0, 0, 1280, 720, Col{ 0, 0, 0, Uint8(std::min(255.0f, (_introT - 15.8f) * 220.0f)) });
+    for (const auto& object : _levelData.objects)
+        if (object.id == "intro_controls" && object.visible)
+            text(r, object.x, object.y, object.label, colorFromHex(object.color), object.scale);
+    for (const auto& object : _levelData.objects)
+        if (object.id == "intro_fade" && _introT > object.phase)
+        {
+            Col color = colorFromHex(object.color);
+            color.a = Uint8(std::clamp((_introT - object.phase) * object.speed, 0.0f, 255.0f));
+            draw::rect(r, object.x, object.y, object.width, object.height, color);
+        }
     _pause.render(r);
 }
 
