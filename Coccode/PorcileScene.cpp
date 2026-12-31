@@ -600,14 +600,7 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     {
         const auto& a = _levelData.penPosts.at(_fences[j].first);
         const auto& b = _levelData.penPosts.at(_fences[j].second);
-        std::string fenceAsset = "art/porcile/traversa";
-        for (const auto& object : _levelData.objects)
-            if (object.scope == "world" && object.type == "fence")
-            {
-                fenceAsset = object.asset;
-                break;
-            }
-        fence(r, fenceAsset, penOriginX() + a[0], penOriginY() + a[1],
+        fence(r, _levelData.penFenceAsset, penOriginX() + a[0], penOriginY() + a[1],
               penOriginX() + b[0], penOriginY() + b[1]);
     }
 
@@ -635,7 +628,7 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
         if (object.scope == "pen" && object.type == "art" &&
             object.depth >= 2.0f && object.visible)
             art(r, object.asset, penOriginX() + object.x, penOriginY() + object.y,
-                std::max(1, static_cast<int>(std::round(object.scale))));
+                object.scale, object.rotation, object.flipX);
 
     static const char* notes[5][2] = {
         { "3 STACCIONATE DRITTE", "" }, { "UN MAIALE PER ZONA", "" },
