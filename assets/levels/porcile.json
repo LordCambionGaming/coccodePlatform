@@ -1596,7 +1596,8 @@
       "x": 103.33333333333333,
       "y": 0,
       "depth": 3,
-      "scale": 2
+      "scale": 2,
+      "selectedAsset": "porcile/paletto_scelto"
     },
     {
       "id": "pen_post_2",
