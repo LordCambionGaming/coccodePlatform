@@ -455,17 +455,29 @@ void PlatformLevelScene::buildLevel()
         addSolid(wall);
     }
 
-    // Cancello del mulino: misura normale, collider uguale al disegno.
+    // Collider speciali (porte, cancelli, muri interattivi) configurati nel JSON.
+    for (const auto& object : _levelData.objects)
     {
-        Solid gate;
-        gate.vertices = { { 28.5f, 2.5f }, { 28.9f, 2.5f }, { 28.9f, 9.0f }, { 28.5f, 9.0f } };
-        gate.minX = 28.5f; gate.maxX = 28.9f;
-        gate.minY = 2.5f; gate.maxY = 9.0f;
-        gate.surfaceLeftY = 9.0f; gate.surfaceRightY = 9.0f;
-        gate.collision = 99;
-        gate.kind = ObjectKind::Collidable;
-        gate.label = "CANCELLO MULINO";
-        addSolid(gate);
+        if (object.scope != "world" || object.type != "collision-box" ||
+            !object.visible || object.width <= 0.0f || object.height <= 0.0f)
+            continue;
+        Solid solid;
+        solid.vertices = {
+            { object.x, object.y },
+            { object.x + object.width, object.y },
+            { object.x + object.width, object.y + object.height },
+            { object.x, object.y + object.height }
+        };
+        solid.minX = object.x;
+        solid.maxX = object.x + object.width;
+        solid.minY = object.y;
+        solid.maxY = object.y + object.height;
+        solid.surfaceLeftY = solid.maxY;
+        solid.surfaceRightY = solid.maxY;
+        solid.collision = 99;
+        solid.kind = ObjectKind::Collidable;
+        solid.label = object.label.empty() ? object.id : object.label;
+        addSolid(solid);
     }
 
     // Pezzi del grande enigma, sparsi lungo il percorso: prima
