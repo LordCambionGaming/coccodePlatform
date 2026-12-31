@@ -9439,6 +9439,78 @@
       "asset": "",
       "stateIndex": 3,
       "targetX": 10
+    },
+    {
+      "id": "puzzle_solution_a_0",
+      "type": "match-solution",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "condition": "solution-a",
+      "stateIndex": 0,
+      "targetX": 2
+    },
+    {
+      "id": "puzzle_solution_b_0",
+      "type": "match-solution",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "condition": "solution-b",
+      "stateIndex": 0,
+      "targetX": 0
+    },
+    {
+      "id": "puzzle_solution_a_1",
+      "type": "match-solution",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "condition": "solution-a",
+      "stateIndex": 1,
+      "targetX": 6
+    },
+    {
+      "id": "puzzle_solution_b_1",
+      "type": "match-solution",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "condition": "solution-b",
+      "stateIndex": 1,
+      "targetX": 4
+    },
+    {
+      "id": "puzzle_solution_a_2",
+      "type": "match-solution",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "condition": "solution-a",
+      "stateIndex": 2,
+      "targetX": 10
+    },
+    {
+      "id": "puzzle_solution_b_2",
+      "type": "match-solution",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "condition": "solution-b",
+      "stateIndex": 2,
+      "targetX": 8
+    },
+    {
+      "id": "puzzle_solution_a_3",
+      "type": "match-solution",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "condition": "solution-a",
+      "stateIndex": 3,
+      "targetX": 12
+    },
+    {
+      "id": "puzzle_solution_b_3",
+      "type": "match-solution",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "condition": "solution-b",
+      "stateIndex": 3,
+      "targetX": 10
     }
   ],
   "terrainStyle": {
