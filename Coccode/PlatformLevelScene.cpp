@@ -525,7 +525,7 @@ bool PlatformLevelScene::tryTransform()
             const float top = surfaceYAt(p, std::clamp(pos.x, p.minX, p.maxX));
             if (top > feetY + 0.3f)
             {
-                toast("NON C'E' SPAZIO PER COCCODE");
+                toastConfigured("toast_no_space");
                 LOG_WARNING(false, "Trasformazione rimandata, blocco=", p.label);
                 return false;
             }
@@ -544,7 +544,7 @@ bool PlatformLevelScene::tryTransform()
     createPlayerBody(pos.x, feetY, newVel);
     _penetration = 0.0f;
     _particles.burst(pos.x * PPM, -pos.y * PPM, 26, CREAM, 170, 4, 200);
-    toast(_animal ? "FORMA POLLO" : "FORMA COCCODE");
+    toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
     LOG_INFO(false, "Forma ", _animal ? "POLLO" : "COCCODE",
              " halfH=", newForm.halfH, " raggio=", newForm.radius,
              " piedi=(", pos.x, ",", feetY, ")");
@@ -919,7 +919,7 @@ void PlatformLevelScene::examineHotspot(int index)
                     _solids.erase(it);
                     break;
                 }
-            toast("CANCELLO APERTO");
+            toastConfigured("toast_gate_open");
             line1 = hotspot->dialogueFoundLine1;
             line2 = hotspot->dialogueFoundLine2;
         }
@@ -988,7 +988,7 @@ void PlatformLevelScene::checkPuzzleAdvance()
     if (_puzzle.solved())
     {
         _hasKey = true;
-        toast("CHIAVE OTTENUTA");
+        toastConfigured("toast_key_obtained");
         LOG_INFO(false, "Enigma 001 risolto, chiave ottenuta, punti=", _punti);
     }
 }
@@ -1028,7 +1028,7 @@ void PlatformLevelScene::puzzleMouseDown(float mx, float my, int)
         {
             if (i < _hintLevel[0]) return;
             if (_piume > 0) { _piume--; _hintLevel[0]++; }
-            else toast("TI SERVE UNA PIUMA INDIZIO");
+            else toastConfigured("toast_need_feather");
             return;
         }
     float best = 36.0f;
@@ -1167,7 +1167,7 @@ void PlatformLevelScene::updateHouse(float dt)
         std::fabs(_houseX - tableMatch->x) < tableMatch->range)
     {
         _matchFound[3] = true;
-        toast("PRESO COL BECCO");
+        toastConfigured("toast_beak_pickup");
     }
 }
 
@@ -1251,6 +1251,19 @@ static void lighting(SDL_Renderer* r, const std::vector<Light>& lights)
     }
     SDL_SetRenderTarget(r, nullptr);
     SDL_RenderCopy(r, map, nullptr, nullptr);
+}
+
+void PlatformLevelScene::toastConfigured(const std::string& id)
+{
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world_ui" && object.type == "ui-message" &&
+            object.id == id && object.visible)
+        {
+            toast(object.label);
+            return;
+        }
+    _toast.clear();
+    _toastTime = 0.0f;
 }
 
 void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
@@ -1372,21 +1385,6 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
                        y + promptStyle->height * 0.265f, promptStyle->label,
                        colorFromHex(promptStyle->color2), promptStyle->scale);
             break;
-        }
-    if (_toastTime > 0.0f)
-        for (const auto& object : _levelData.objects)
-        {
-            if (object.scope != "house_interior" || !object.visible) continue;
-            if (object.type == "ui-panel" && object.behavior == "toast-panel")
-            {
-                Col color = colorFromHex(object.color);
-                color.a = Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f);
-                roundedRect(r, object.x, object.y, object.width, object.height,
-                            object.range, color);
-            }
-            else if (object.type == "ui-text" && object.behavior == "toast-text")
-                textCenter(r, object.x, object.y, _toast,
-                           colorFromHex(object.color), object.scale);
         }
 }
 
@@ -1883,7 +1881,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
             else if (clicked >= 0 && nearestHotspot() == clicked)
                 examineHotspot(clicked);
             else if (clicked >= 0)
-                toast("AVVICINATI PER ESAMINARE");
+                toastConfigured("toast_approach_to_examine");
             else if (nearHouseDoor())
                 enterHouse();
             else if (nearPuzzleStation())
@@ -1959,22 +1957,21 @@ void PlatformLevelScene::event(SDL_Event& evt)
         if (_insideHouse)
             exitHouse();
         respawn("tasto R");
-        toast("RESPAWN");
+        toastConfigured("toast_respawn");
         break;
 #ifdef DEBUG
     case SDLK_c:
         _collidersVisible = !_collidersVisible;
-        toast(_collidersVisible ? "COLLIDER ON" : "COLLIDER OFF");
+        toastConfigured(_collidersVisible ? "toast_collider_on" : "toast_collider_off");
         LOG_INFO(false, "Collider ", _collidersVisible ? "ON" : "OFF");
         break;
     case SDLK_g:
         _gridVisible = !_gridVisible;
-        toast(_gridVisible ? "GRIGLIA ON" : "GRIGLIA OFF");
+        toastConfigured(_gridVisible ? "toast_grid_on" : "toast_grid_off");
         break;
     case SDLK_m:
         _cameraManual = !_cameraManual;
-        toast(_cameraManual ? "CAMERA MANUALE: FRECCE + ROTELLA"
-                            : "CAMERA SEGUE COCCODE");
+        toastConfigured(_cameraManual ? "toast_camera_manual" : "toast_camera_follow");
         LOG_INFO(false, "Camera manuale ", _cameraManual ? "ON" : "OFF");
         break;
     case SDLK_F1:
@@ -1993,7 +1990,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
                 std::fabs(_houseX - table->x) < table->width * 0.5f &&
                 _houseFeetY > tableTop + 1.0f)
             {
-                toast("SOTTO IL TAVOLO NON C'E' SPAZIO");
+                toastConfigured("toast_no_space_under_table");
                 break;
             }
             _animal = !_animal;
@@ -2203,18 +2200,18 @@ void PlatformLevelScene::update(float dt)
             continue;
         if (!_animal) // l'enigma avanza solo da pollo
         {
-            toast("DA POLLO PUOI PRENDERLO (T)");
+            toastConfigured("toast_pickup_as_chicken");
             continue;
         }
         _matchFound[i] = true;
-        toast("FIAMMIFERO PRESO!");
+        toastConfigured("toast_matchstick_found");
     }
     if (!_checkpointActive && pos.x >= _levelData.checkpointX)
     {
         _checkpointActive = true;
         _respawnX = _levelData.checkpointX;
         _respawnFeetY = _levelData.checkpointFeetY;
-        toast("CHECKPOINT");
+        toastConfigured("toast_checkpoint");
         LOG_INFO(false, "Checkpoint casa attivato x=", pos.x);
     }
     const LevelObjectData* waterChannel = findObject("water_channel");
@@ -2228,7 +2225,7 @@ void PlatformLevelScene::update(float dt)
               waterChannel->y + 0.3f + formSpec(_animal).halfH },
             b2Body_GetRotation(_player));
         b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
-        toast("SPLASH! SALTA PER ATTRAVERSARE");
+        toastConfigured("toast_splash");
         return;
     }
     const LevelObjectData* rewardEgg = findObject("village_egg");
@@ -2238,7 +2235,7 @@ void PlatformLevelScene::update(float dt)
                   (rewardEgg->y - 0.25f)) < 0.85f)
     {
         _eggCollected = true;
-        toast("HAI L'UOVO! TORNA AL POLLAIO");
+        toastConfigured("toast_egg_found");
         _particles.burst(pos.x * PPM, -pos.y * PPM, 34, YELLOW, 190, 4, 220);
         LOG_INFO(false, "Uovo finale recuperato x=", pos.x, " y=", pos.y);
     }
@@ -2552,10 +2549,28 @@ void PlatformLevelScene::render()
     }
 
     if (_toastTime > 0.0f && !_puzzleOpen)
-    {
-        roundedRect(r, 440, 92, 400, 46, 12, { 24, 24, 28, 205 });
-        textCenter(r, 640, 106, _toast, YELLOW, 2.0f);
-    }
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "world_ui" || !object.visible) continue;
+            if (object.type == "ui-panel" && object.behavior == "toast-panel")
+            {
+                const char* hex = object.color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                roundedRect(r, object.x, object.y, object.width, object.height,
+                    object.range, Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                        Uint8(rgb & 255), Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f) });
+            }
+            else if (object.type == "ui-text" && object.behavior == "toast-text")
+            {
+                const char* hex = object.color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                textCenter(r, object.x, object.y, _toast,
+                    Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                         Uint8(rgb & 255), 255 }, object.scale);
+            }
+        }
     renderDialogue(r);
     if (_puzzleOpen)
         renderPuzzle(r);
