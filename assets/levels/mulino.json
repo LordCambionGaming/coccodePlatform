@@ -7760,7 +7760,8 @@
       "range": 80,
       "repeatX": 10,
       "behavior": "camera-base",
-      "depth": -40
+      "depth": -40,
+      "phase": 0.6
     },
     {
       "id": "world_tree_1",
