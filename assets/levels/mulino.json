@@ -9161,6 +9161,29 @@
       "label": "Trascina un fiammifero su una linea tratteggiata",
       "color": "#402D20",
       "scale": 1.5
+    },
+    {
+      "id": "puzzle_board",
+      "type": "anchor",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 854,
+      "y": 385,
+      "width": 160,
+      "height": 160
+    },
+    {
+      "id": "puzzle_egg",
+      "type": "ui-icon",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "x": 0.5,
+      "y": 0.5,
+      "width": 23,
+      "height": 30,
+      "range": 0.12,
+      "color": "#E8B234",
+      "scale": 1
     }
   ],
   "terrainStyle": {
