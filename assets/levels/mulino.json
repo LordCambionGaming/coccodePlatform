@@ -8809,7 +8809,15 @@
       "label": "1",
       "color": "#F5DEAA",
       "color2": "#402D20",
-      "color3": "#EBBE50"
+      "color3": "#EBBE50",
+      "range": 12,
+      "scale": 2,
+      "promptHeight": -8,
+      "offsetX": 3,
+      "offsetY": 4,
+      "thickness": 3,
+      "spacing": 5,
+      "phase": 2
     },
     {
       "id": "puzzle_hint_button_2",
@@ -8825,7 +8833,15 @@
       "label": "2",
       "color": "#F5DEAA",
       "color2": "#402D20",
-      "color3": "#EBBE50"
+      "color3": "#EBBE50",
+      "range": 12,
+      "scale": 2,
+      "promptHeight": -8,
+      "offsetX": 3,
+      "offsetY": 4,
+      "thickness": 3,
+      "spacing": 5,
+      "phase": 2
     },
     {
       "id": "puzzle_hint_button_3",
@@ -8841,7 +8857,15 @@
       "label": "3",
       "color": "#F5DEAA",
       "color2": "#402D20",
-      "color3": "#EBBE50"
+      "color3": "#EBBE50",
+      "range": 12,
+      "scale": 2,
+      "promptHeight": -8,
+      "offsetX": 3,
+      "offsetY": 4,
+      "thickness": 3,
+      "spacing": 5,
+      "phase": 2
     },
     {
       "id": "puzzle_answer_button",
@@ -8855,7 +8879,15 @@
       "height": 52,
       "label": "RISPONDI",
       "color": "#467D3C",
-      "color2": "#FAF0D6"
+      "color2": "#FAF0D6",
+      "range": 12,
+      "scale": 2,
+      "promptHeight": -8,
+      "offsetX": 3,
+      "offsetY": 4,
+      "thickness": 3,
+      "spacing": 5,
+      "phase": 2
     },
     {
       "id": "puzzle_reset_button",
@@ -8869,7 +8901,15 @@
       "height": 52,
       "label": "RESET",
       "color": "#F5DEAA",
-      "color2": "#402D20"
+      "color2": "#402D20",
+      "range": 12,
+      "scale": 2,
+      "promptHeight": -8,
+      "offsetX": 3,
+      "offsetY": 4,
+      "thickness": 3,
+      "spacing": 5,
+      "phase": 2
     },
     {
       "id": "puzzle_exit_button",
@@ -8883,7 +8923,15 @@
       "height": 52,
       "label": "ESCI",
       "color": "#508CB9",
-      "color2": "#FAF0D6"
+      "color2": "#FAF0D6",
+      "range": 12,
+      "scale": 2,
+      "promptHeight": -8,
+      "offsetX": 3,
+      "offsetY": 4,
+      "thickness": 3,
+      "spacing": 5,
+      "phase": 2
     },
     {
       "id": "puzzle_move_count",
