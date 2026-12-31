@@ -25,6 +25,7 @@ struct LevelObjectData
     std::string dialogueNightLine1, dialogueNightAltLine1;
     std::string dialogueHumanLine1, dialogueHumanLine2;
     std::string dialogueExitLine;
+    std::string promptLabel;
     std::string clueLine1, clueLine2;
     std::string parent;
     std::string color;
