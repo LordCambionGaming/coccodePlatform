@@ -13,6 +13,8 @@ struct LevelObjectData
     std::string animation;
     std::string interaction;
     std::string behavior;
+    std::string condition;
+    std::string color;
     float interactionX = 0.0f;
     float interactionY = 0.0f;
     float x = 0.0f;
@@ -24,7 +26,10 @@ struct LevelObjectData
     float depth = 0.0f;
     float range = 0.0f;
     float phase = 0.0f;
+    float speed = 0.0f;
+    float parallax = 1.0f;
     int direction = 1;
+    int repeatX = 1;
     bool visible = true;
     bool flipX = false;
 };
