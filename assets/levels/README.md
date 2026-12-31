@@ -33,7 +33,7 @@ Proprieta' comuni:
 - `width`, `height`, `scale`, `rotation`, `flipX`: dimensioni e trasformazione.
 - `depth`, `visible`: ordinamento e visibilita'.
 - `animation`, `direction`, `behavior`, `range`, `phase`: configurazione delle entita' animate.
-- `interaction`: identificatore del punto d'interazione associato.
+- `interaction`, `interactionX`, `interactionY`: identificatore e coordinate del punto d'interazione; gli hotspot possono essere oggetti `interaction` senza asset.
 
 Tipi attualmente renderizzati:
 - `art`: sprite dal catalogo `assets/art`.
@@ -42,5 +42,6 @@ Tipi attualmente renderizzati:
 - `fence`: segmento di staccionata.
 - `tile-strip`: fascia ripetuta di tile.
 - `platform`: piattaforma visiva e superficie fisica; il loader ricava la geometria di collisione dalla sua posizione e dimensione.
+- `parallax-layer`, `bird`, `rect`: sfondi ripetuti, elementi ambientali animati e rettangoli colorati.
 
-La migrazione non e' ancora completa: cielo, parallasse, nuvole, uccelli, terreno a tile, alcune decorazioni ambientali e gli elementi dell'enigma/UI sono ancora generati da codice. Vanno trasferiti prima di dichiarare il livello interamente configurabile.
+La migrazione del porcile e' ancora in corso: cielo, parallasse, nuvole, uccelli, argine, alberi distanti, decorazioni principali, piattaforme, animali e hotspot sono nel catalogo JSON. Il terreno a tile e gli elementi dell'enigma/UI restano ancora parzialmente generati da codice e devono essere trasferiti prima di dichiarare il livello interamente configurabile.
