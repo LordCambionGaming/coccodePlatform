@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include "LevelObjectData.h"
 
 struct LevelData
 {
@@ -11,6 +12,8 @@ struct LevelData
     float checkpointX = 0.0f, checkpointFeetY = 0.0f;
     float eggX = 0.0f, eggY = 0.0f;
     std::vector<int> background, decor, scene, front, terrain, collision;
+    std::vector<LevelObjectData> objects;
+    LevelTerrainStyle terrainStyle;
 
     static LevelData load(const std::string& path);
 };
