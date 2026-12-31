@@ -1019,12 +1019,21 @@ void PlatformLevelScene::answerPuzzle()
 void PlatformLevelScene::puzzleMouseDown(float mx, float my, int)
 {
     if (_puzzleResult != 0) return;
-    if (inside(mx, my, EXIT_X, ANSWER_Y, EXIT_W, BTN_H)) { closePuzzle(); return; }
+    auto hitButton = [&](const std::string& behavior, int stateIndex = -1) {
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-button" &&
+                object.behavior == behavior &&
+                (stateIndex < 0 || object.stateIndex == stateIndex) &&
+                object.visible && inside(mx, my, object.x, object.y, object.width, object.height))
+                return true;
+        return false;
+    };
+    if (hitButton("puzzle-exit")) { closePuzzle(); return; }
     if (_puzzle.solved()) return;
-    if (inside(mx, my, ANSWER_X, ANSWER_Y, ANSWER_W, BTN_H)) { answerPuzzle(); return; }
-    if (inside(mx, my, RESET_X, ANSWER_Y, RESET_W, BTN_H)) { _puzzle.reset(); _moves = 0; return; }
+    if (hitButton("puzzle-answer")) { answerPuzzle(); return; }
+    if (hitButton("puzzle-reset")) { _puzzle.reset(); _moves = 0; return; }
     for (int i = 0; i < 3; i++)
-        if (inside(mx, my, HINT_X[i], HINT_Y, HINT_W, HINT_H))
+        if (hitButton("puzzle-hint", i))
         {
             if (i < _hintLevel[0]) return;
             if (_piume > 0) { _piume--; _hintLevel[0]++; }
@@ -1768,16 +1777,22 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
         for (int j = 0; j < 2; j++)
             textCenter(r, 236, 380 + i * 64.0f + j * 24.0f, hint[i][j], Col{ 150, 70, 30, 255 }, 1.4f);
     textCenter(r, 236, 570, "SUGGERIMENTI (1 PIUMA)", ink, 1.4f);
-    for (int i = 0; i < 3; i++)
-        puzzleButton(r, HINT_X[i], HINT_Y, HINT_W, HINT_H, std::to_string(i + 1),
-                     i < _hintLevel[0] ? Col{ 235, 190, 80, 255 } : Col{ 245, 222, 170, 255 }, ink);
-    text(r, 486, 70, "MOSSE: " + std::to_string(_moves), ink, 1.8f);
-    if (!_puzzle.solved())
-    {
-        puzzleButton(r, ANSWER_X, ANSWER_Y, ANSWER_W, BTN_H, "RISPONDI", Col{ 70, 125, 60, 255 }, paper);
-        puzzleButton(r, RESET_X, ANSWER_Y, RESET_W, BTN_H, "RESET", Col{ 245, 222, 170, 255 }, ink);
-    }
-    puzzleButton(r, EXIT_X, ANSWER_Y, EXIT_W, BTN_H, "ESCI", Col{ 80, 140, 185, 255 }, paper);
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-button" && object.visible)
+        {
+            if ((object.behavior == "puzzle-answer" || object.behavior == "puzzle-reset") &&
+                _puzzle.solved()) continue;
+            const Col fill = object.behavior == "puzzle-hint" &&
+                object.stateIndex < _hintLevel[0] && !object.color3.empty()
+                    ? colorFromHex(object.color3) : colorFromHex(object.color);
+            puzzleButton(r, object.x, object.y, object.width, object.height,
+                         object.label, fill, colorFromHex(object.color2));
+        }
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
+            object.behavior == "move-count" && object.visible)
+            text(r, object.x, object.y, object.label + std::to_string(_moves),
+                 colorFromHex(object.color), object.scale);
 
     // Tutte le posizioni possibili, tratteggiate.
     for (int i = 0; i < match_puzzle::SLOTS; i++)
