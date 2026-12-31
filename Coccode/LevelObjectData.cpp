@@ -161,6 +161,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.scale = numberField(entry, "scale", 1.0f, false);
         object.opacity = numberField(entry, "opacity", 1.0f, false);
         object.shadowSize = numberField(entry, "shadowSize", 0.0f, false);
+        object.thickness = numberField(entry, "thickness", 0.0f, false);
         object.rotation = numberField(entry, "rotation", 0.0f, false);
         object.depth = numberField(entry, "depth", 0.0f, false);
         object.range = numberField(entry, "range", 0.0f, false);
