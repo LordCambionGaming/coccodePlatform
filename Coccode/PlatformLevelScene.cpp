@@ -1116,17 +1116,25 @@ void PlatformLevelScene::updateHouse(float dt)
 
     if (_moveInput != 0.0f)
         _dir = _moveInput > 0.0f ? 1 : -1;
-    const float top = houseObjectY("house_floor_anchor", 610.0f) - 64.0f, oldX = _houseX;
-    _houseX = std::clamp(_houseX + _moveInput * (_animal ? 150.0f : 230.0f) * dt, 250.0f, 868.0f);
-    const bool over = std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 100.0f;
-    if (!_animal && over && _houseFeetY > top + 1.0f)
+    const float floorY = houseObjectY("house_floor_anchor", 610.0f);
+    const LevelObjectData* table = findObject("house_table");
+    const LevelObjectData* bounds = findObject("house_room_bounds");
+    const float tableX = table ? table->x : 640.0f;
+    const float tableHalfWidth = table ? table->width * 0.5f : 100.0f;
+    const float tableTop = table ? table->y - table->height : floorY - 64.0f;
+    const float oldX = _houseX;
+    _houseX = std::clamp(_houseX + _moveInput * (_animal ? 150.0f : 230.0f) * dt,
+                         bounds ? bounds->x : 250.0f,
+                         bounds ? bounds->x + bounds->width : 868.0f);
+    const bool over = std::fabs(_houseX - tableX) < tableHalfWidth;
+    if (!_animal && over && _houseFeetY > tableTop + 1.0f)
     {
-        _houseX = std::fabs(oldX - houseObjectX("house_table", 640.0f)) >= 100.0f ? oldX
-                : houseObjectX("house_table", 640.0f) + (oldX < houseObjectX("house_table", 640.0f) ? -100.0f : 100.0f);
+        _houseX = std::fabs(oldX - tableX) >= tableHalfWidth ? oldX
+                : tableX + (oldX < tableX ? -tableHalfWidth : tableHalfWidth);
     }
-    const bool onTable = std::fabs(_houseX - houseObjectX("house_table", 640.0f)) < 100.0f &&
-                         _houseFeetY <= top + 1.0f;
-    if (_houseGrounded && _houseFeetY < houseObjectY("house_floor_anchor", 610.0f) && !onTable)
+    const bool onTable = std::fabs(_houseX - tableX) < tableHalfWidth &&
+                         _houseFeetY <= tableTop + 1.0f;
+    if (_houseGrounded && _houseFeetY < floorY && !onTable)
         _houseGrounded = false;
     if (_moveInput != 0.0f && _houseGrounded)
         _walk += dt * 9.0f;
