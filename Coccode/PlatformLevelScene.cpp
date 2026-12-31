@@ -2585,9 +2585,9 @@ void PlatformLevelScene::render()
     {
         const LevelObjectData* carriedEgg = findObject("carried_egg_visual");
         if (carriedEgg)
-            art(r, carriedEgg->asset, carriedEgg->scale, carriedEgg->rotation,
+            art(r, carriedEgg->asset.c_str(), carriedEgg->stateIndex, carriedEgg->frameCount,
                 px + carriedEgg->offsetX * _zoom, feetY + carriedEgg->offsetY * _zoom,
-                carriedEgg->width * _zoom, carriedEgg->height * _zoom);
+                carriedEgg->width * _zoom, carriedEgg->height * _zoom, carriedEgg->rotation);
     }
     {
         const LevelObjectData* gate = nullptr;
