@@ -212,7 +212,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
             object.type == "bridge" || object.type == "bridge-support" || object.type == "gradient" ||
             object.type == "hotspot" || object.type == "pickup" ||
             object.type == "anchor" || object.type == "collision-box" ||
-            object.type == "viewport" || object.type == "light" || object.type == "ui-text" || object.type == "ui-panel" || object.type == "ui-message" || object.type == "dialogue" || object.type == "ui-prompt" || object.type == "path-point" || object.type == "waypoint" || object.type == "camera" || object.type == "fog-gradient";
+            object.type == "viewport" || object.type == "light" || object.type == "ui-text" || object.type == "ui-panel" || object.type == "ui-message" || object.type == "dialogue" || object.type == "ui-prompt" || object.type == "path-point" || object.type == "waypoint" || object.type == "camera" || object.type == "fog-gradient" || object.type == "effect";
         if (object.id.empty() || object.type.empty() ||
             (object.asset.empty() && !assetOptional))
             throw std::runtime_error("Level JSON: ogni oggetto richiede id, type e asset");
