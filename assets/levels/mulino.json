@@ -9407,6 +9407,38 @@
       "color2": "#BE3428",
       "x": 0,
       "y": 0
+    },
+    {
+      "id": "puzzle_start_0",
+      "type": "match-start",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 0,
+      "targetX": 1
+    },
+    {
+      "id": "puzzle_start_1",
+      "type": "match-start",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 1,
+      "targetX": 4
+    },
+    {
+      "id": "puzzle_start_2",
+      "type": "match-start",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 2,
+      "targetX": 6
+    },
+    {
+      "id": "puzzle_start_3",
+      "type": "match-start",
+      "scope": "puzzle_ui",
+      "asset": "",
+      "stateIndex": 3,
+      "targetX": 10
     }
   ],
   "terrainStyle": {
