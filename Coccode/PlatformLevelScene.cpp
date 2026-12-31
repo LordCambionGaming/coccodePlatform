@@ -950,18 +950,23 @@ int PlatformLevelScene::cluesFound() const
 
 void PlatformLevelScene::openPuzzle()
 {
+    const LevelObjectData* station = findObject("puzzle_station");
+    if (!station) throw std::runtime_error("Oggetto puzzle_station mancante nel JSON");
     if (!_animal)
     {
-        openDialogue("SERRATURA DEL MULINO", "Con queste ali non riesci a lavorare ai solchi.",
-                     "Con T diventi pollo.");
+        openDialogue(station->dialogueTitle, station->dialogueLine1,
+                     station->dialogueLine2);
         return;
     }
     int n = 0;
     for (bool f : _matchFound) n += f;
     if (!_puzzle.solved() && n < 4)
     {
-        openDialogue("SERRATURA DEL MULINO", "Un uovo inciso, e quattro solchi vuoti.",
-                     "Fiammiferi trovati: " + std::to_string(n) + " su 4.");
+        std::string progress = station->dialogueAltLine2;
+        const std::string token = "{count}";
+        const auto pos = progress.find(token);
+        if (pos != std::string::npos) progress.replace(pos, token.size(), std::to_string(n));
+        openDialogue(station->dialogueTitle, station->dialogueAltLine1, progress);
         return;
     }
     _puzzleOpen = true;
