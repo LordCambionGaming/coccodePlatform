@@ -477,7 +477,7 @@ void PlatformLevelScene::buildLevel()
     // Pezzi del grande enigma, sparsi lungo il percorso: prima
     // esplori e raccogli, poi ragionamenti al mulino.
 
-    LOG_INFO(false, "Livello clean caricato: solidi=", _solids.size(),
+    LOG_INFO(false, "Livello JSON caricato: solidi=", _solids.size(),
              " tile=", _levelData.width, "x", _levelData.height);
 }
 
