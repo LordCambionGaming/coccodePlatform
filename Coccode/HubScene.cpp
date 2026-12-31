@@ -47,6 +47,7 @@ namespace
         const float top = feetY - height, bottom = feetY;
         for (const auto& b : objects)
             if (b.scope == "world" && b.type == "collision-box" &&
+                b.condition != "gate_closed" &&
                 right > b.x && left < b.x + b.width &&
                 bottom > b.y && top < b.y + b.height)
                 return true;
