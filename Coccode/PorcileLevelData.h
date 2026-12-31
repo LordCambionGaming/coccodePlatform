@@ -14,6 +14,8 @@ struct PorcileLevelData
     std::vector<std::array<float, 2>> ground;
     std::vector<std::array<float, 3>> ledges;
     std::vector<LevelObjectData> objects;
+    std::vector<std::array<float, 2>> penPosts;
+    std::vector<std::array<float, 2>> penAnimals;
     LevelTerrainStyle terrainStyle;
     static PorcileLevelData load(const std::string& path);
 };
