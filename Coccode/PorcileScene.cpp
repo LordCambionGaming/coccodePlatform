@@ -731,21 +731,27 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
         }
     if (notebook)
     {
-        static const char* clueInteractions[5] = {
-            "SIGN", "SETOLA", "LINE", "PUDDLE", "CARROTS"
-        };
         for (int i = 0; i < 5; i++)
         {
             const LevelObjectData* clue = nullptr;
             for (const auto& object : _levelData.objects)
-                if (object.interaction == clueInteractions[i]) { clue = &object; break; }
+                if (object.stateIndex == i && !object.clueLine1.empty())
+                { clue = &object; break; }
             const std::string line1 = clue ? clue->clueLine1 : std::string{};
             const std::string line2 = clue ? clue->clueLine2 : std::string{};
             const float x = notebook->x + notebook->offsetX;
-            const float y = notebook->y + notebook->offsetY + 30.0f + i * notebook->spacing;
-            text(r, x, y, _clue[i] && !line1.empty() ? line1 : "???", DBROWN, 1.8f);
+            const float y = notebook->y + notebook->offsetY +
+                notebook->promptHeight + i * notebook->spacing;
+            text(r, x, y, _clue[i] && !line1.empty() ? line1 : "???",
+                 clue && !clue->color.empty() ? Col{
+                    Uint8((std::strtoul(clue->color.c_str() + (clue->color[0] == '#' ? 1 : 0), nullptr, 16) >> 16) & 255),
+                    Uint8((std::strtoul(clue->color.c_str() + (clue->color[0] == '#' ? 1 : 0), nullptr, 16) >> 8) & 255),
+                    Uint8(std::strtoul(clue->color.c_str() + (clue->color[0] == '#' ? 1 : 0), nullptr, 16) & 255), 255
+                 } : DBROWN,
+                 clue && clue->scale > 0.0f ? clue->scale : 1.8f);
             if (_clue[i] && !line2.empty())
-                text(r, x, y + notebook->range, line2, DBROWN, 1.8f);
+                text(r, x, y + notebook->range, line2, DBROWN,
+                     clue && clue->scale > 0.0f ? clue->scale : 1.8f);
         }
     }
     for (const auto& object : _levelData.objects)
@@ -801,12 +807,31 @@ void PorcileScene::render()
     }
     if (_endT > 0)
     {
-        // Dissolvenza: non e' un oggetto, solo un velo sullo schermo.
-        draw::rect(r, 0, 0, 1280, 720, { 10, 8, 16, Uint8(std::min(255.0f, _endT * 100.0f)) });
+        for (const auto& fade : _levelData.objects)
+            if (fade.scope == "world_ui" && fade.type == "ui-panel" &&
+                fade.behavior == "end-fade" && fade.visible)
+            {
+                const char* hex = fade.color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    fade.color.size() && fade.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                draw::rect(r, fade.x, fade.y, fade.width, fade.height,
+                    { Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                      Uint8(rgb & 255), Uint8(std::min(255.0f,
+                          _endT * (fade.speed > 0.0f ? fade.speed : 100.0f))) });
+            }
         for (const auto& object : _levelData.objects)
             if (object.scope == "world_ui" && object.type == "ui-text" &&
                 object.behavior == "end-message" && object.visible)
-                textCenter(r, object.x, object.y, object.label, CREAM, 2.6f);
+            {
+                const char* hex = object.color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                textCenter(r, object.x, object.y, object.label,
+                    object.color.empty() ? CREAM : Col{
+                        Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                        Uint8(rgb & 255), 255 },
+                    object.scale > 0.0f ? object.scale : 2.6f);
+            }
     }
     _pause.render(r);
 }
