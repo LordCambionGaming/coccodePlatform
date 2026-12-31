@@ -144,6 +144,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.phase = numberField(entry, "phase", 0.0f, false);
         object.speed = numberField(entry, "speed", 0.0f, false);
         object.parallax = numberField(entry, "parallax", 1.0f, false);
+        object.spacing = numberField(entry, "spacing", 0.0f, false);
         object.direction = static_cast<int>(numberField(entry, "direction", 1.0f, false));
         object.repeatX = static_cast<int>(numberField(entry, "repeatX", 1.0f, false));
         object.visible = boolField(entry, "visible", true);
