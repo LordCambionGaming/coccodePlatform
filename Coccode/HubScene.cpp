@@ -577,8 +577,13 @@ void HubScene::render()
         return;
     }
     // Si parte dal cielo stellato e si scende sul pollaio.
-    const float p = std::clamp(_introT / 4.5f, 0.0f, 1.0f);
-    const int down = int(240.0f * (1.0f - p * p * (3.0f - 2.0f * p)));
+    const LevelObjectData* introCamera = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.id == "intro_camera") { introCamera = &object; break; }
+    const float cameraDuration = introCamera && introCamera->speed > 0.0f ? introCamera->speed : 4.5f;
+    const float cameraTravel = introCamera && introCamera->range > 0.0f ? introCamera->range : 240.0f;
+    const float p = std::clamp(_introT / cameraDuration, 0.0f, 1.0f);
+    const int down = int(cameraTravel * (1.0f - p * p * (3.0f - 2.0f * p)));
     nightSky(r, _time, _levelData.objects);
     renderWorld(r, down);
     auto colorFromHex = [](const std::string& value) {
