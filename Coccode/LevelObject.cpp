@@ -29,7 +29,7 @@ LevelObjectKind kindForType(const std::string& type)
         type == "light" || type == "wheel")
         return LevelObjectKind::Environment;
 
-    if (type == "interaction" || type == "hotspot" || type == "pickup")
+    if (type == "interaction" || type == "hotspot" || type == "pickup" || type == "exit")
         return LevelObjectKind::Interaction;
 
     if (type == "collision-box")
