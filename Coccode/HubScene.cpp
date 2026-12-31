@@ -117,6 +117,7 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
             npc.shadowSize = object.shadowSize > 0.0f ? object.shadowSize : 24.0f;
             npc.feetOffset = object.offsetY > 0.0f ? object.offsetY : 44.0f;
             npc.interactionRange = object.interactionRange > 0.0f ? object.interactionRange : 105.0f;
+            npc.promptOffsetY = object.promptOffsetY;
             _npcs.push_back(std::move(npc));
         }
 }
@@ -879,8 +880,10 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     for (const auto& item : order) item.second();
     if (!night)
         for (const auto& n : _npcs)
-            if (std::hypot(_px - n.x, _py - n.y) < 82 && _talkNpc < 0 && !CoccodeGame::game()->progress.delivering && std::hypot(_px - _dogX, _py + 50 - _dogY) > std::hypot(_px - n.x, _py - n.y))
-                textCenter(r, n.x, n.y - 34, "E", YELLOW, 3);
+            if (std::hypot(_px - n.x, _py - n.y) < n.interactionRange && _talkNpc < 0 &&
+                !CoccodeGame::game()->progress.delivering &&
+                std::hypot(_px - _dogX, _py + 50 - _dogY) > std::hypot(_px - n.x, _py - n.y))
+                textCenter(r, n.x, n.y + n.promptOffsetY, "E", YELLOW, 3);
     for (const auto& object : _levelData.objects)
         if (object.scope == "world_front" && object.type == "sprite" && object.visible)
             spr(r, object.asset, object.x, object.y, object.width, object.height, object.flipX);
@@ -901,8 +904,9 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
                              int(gateObject->width), int(gateObject->height) };
         SDL_RenderCopy(r, gate, &leaf, &spot);
     }
-    if (_dogBarking)
-        textCenter(r, _dogX, _dogY - 112, "BAU BAU!", YELLOW, 2.4f);
+    if (_dogBarking && dogData && !dogData->label.empty())
+        textCenter(r, _dogX, _dogY + dogData->promptOffsetY,
+                   dogData->label, YELLOW, 2.4f);
     if (night)
     {
         SDL_SetRenderTarget(r, nullptr);
