@@ -67,9 +67,6 @@ LevelData LevelData::load(const std::string& path)
     const std::string checkpoint = valueAfter(json, "checkpoint");
     data.checkpointX = number(checkpoint, "x");
     data.checkpointFeetY = number(checkpoint, "feetY");
-    const std::string egg = valueAfter(json, "egg");
-    data.eggX = number(egg, "x");
-    data.eggY = number(egg, "y");
     data.background = array(json, "background");
     data.decor = array(json, "decor");
     data.scene = array(json, "scene");
