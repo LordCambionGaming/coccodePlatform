@@ -118,9 +118,7 @@ namespace
     }
 
 
-    // Tasti dell'enigma: conferma, cancella, suggerimento, esci.
-    const SDL_FRect BUTTONS[4] = { { 1000, 560, 240, 60 }, { 1000, 480, 240, 60 },
-                                   { 1000, 80, 240, 60 }, { 1000, 160, 240, 60 } };
+    // Layout e asset dei controlli dell'enigma provengono dal JSON.
 }
 
 PorcileScene::PorcileScene()
@@ -315,16 +313,22 @@ void PorcileScene::examine(int s)
 
 void PorcileScene::puzzleClick(float mx, float my)
 {
-    if (inside(mx, my, BUTTONS[3])) { _puzzleOpen = false; return; }
-    if (inside(mx, my, BUTTONS[1])) { _count = 0; _first = -1; return; }
-    if (inside(mx, my, BUTTONS[2]))
+    auto hitButton = [&](const char* id) {
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-button" && object.id == id)
+                return inside(mx, my, { object.x, object.y, object.width, object.height });
+        return false;
+    };
+    if (hitButton("puzzle_exit")) { _puzzleOpen = false; return; }
+    if (hitButton("puzzle_clear")) { _count = 0; _first = -1; return; }
+    if (hitButton("puzzle_hint"))
     {
         const int found = _feather[0] + _feather[1] + _feather[2];
         if (_hints >= found) message("SERVE UN'ALTRA PIUMA INDIZIO");
         else _hints++;
         return;
     }
-    if (inside(mx, my, BUTTONS[0]))
+    if (hitButton("puzzle_confirm"))
     {
         static const char* text_[] = {
             "", "SERVONO TUTTE E TRE LE STACCIONATE", "DUE MAIALI INSIEME: VOLANO MUSATE!",
@@ -664,12 +668,13 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
         if (_clue[i] && !line2.empty())
             text(r, 36, 152 + i * 68.0f, line2, DBROWN, 1.8f);
     }
-    const char* labels[4] = { "CONFERMA", "CANCELLA", "SUGGERIMENTO", "ESCI" };
-    for (int i = 0; i < 4; i++)
+    for (const auto& object : _levelData.objects)
     {
-        const SDL_FRect& b = BUTTONS[i];
-        panel(r, i == 0 ? "bottone_arancio" : "bottone", b.x, b.y, b.w, b.h);
-        textCenter(r, b.x + b.w / 2, b.y + 22, labels[i], WHITE, 2.4f);
+        if (object.scope != "puzzle_ui" || object.type != "ui-button" || !object.visible)
+            continue;
+        panel(r, object.asset, object.x, object.y, object.width, object.height);
+        textCenter(r, object.x + object.width / 2.0f,
+                   object.y + object.offsetY, object.label, WHITE, 2.4f);
     }
     static const char* hints[3][2] = {
         { "PRIMA I SOLI MAIALI:", "3 TAGLI, 7 ZONE" },
