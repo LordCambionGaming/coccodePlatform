@@ -19,13 +19,13 @@ Le celle dei layer sono memorizzate in ordine riga-per-riga, dall'alto verso il 
 Ogni elemento dell'array `objects` possiede un `id` stabile e un `type`. Le proprieta' comuni comprendono:
 
 - `asset`, `selectedAsset`, `x`, `y`, `offsetX`, `offsetY`, `selectedOffsetY`: risorse, posizione e offset di rendering configurabili.
-- `width`, `height`, `scale`, `rotation`, `flipX`: dimensioni e trasformazioni.
+- `width`, `height`, `scale`, `rotation`, `flipX`, `opacity`, `shadowSize`, `stateIndex`: dimensioni e trasformazioni.
 - `depth`, `visible`, `scope`: ordine di disegno, visibilita' e scena di appartenenza.
 - `animation`, `behavior`, `speed`, `range`, `phase`, `direction`: comportamento e animazione.
 - `interaction`, `interactionX`, `interactionY`, `label`, `dialogueTitle`, `dialogueLine1`, `dialogueLine2`, `dialogueAltLine1`, `dialogueAltLine2`, `dialogueFoundLine1`, `dialogueFoundLine2`, `clueLine1`, `clueLine2`: hotspot, dialoghi e indizi configurabili.
 - `condition`: condizione di visualizzazione, ad esempio un premio non ancora raccolto.
 - Gli elementi UI usano `scope` separati (`world_ui`, `puzzle_ui`); pulsanti, pannelli, testi, messaggi, coordinate e dimensioni sono istanze JSON come gli oggetti del mondo.
-- `repeatX`, `spacing`, `requiredHints`: istanze ripetute e visibilita' progressiva dei suggerimenti.
+- `repeatX`, `spacing`, `requiredHints`, `interactionRange`, `interactionVerticalRange`: istanze ripetute e visibilita' progressiva dei suggerimenti.
 
 I tipi gia' supportati comprendono sprite e immagini (`pix`, `art`, `fx`, `image`), personaggi (`animal`), elementi ambientali (`bird`, `parallax-layer`, `parallax-fx`, `gradient`, `rect`), geometrie (`platform`, `collision-box`, `bridge`, `bridge-support`, `fence`, `tile-strip`, `tile-grid`, `post`, `viewport`), interazioni (`hotspot`, `interaction`, `anchor`, `pickup`) e interfaccia (`ui-button`, `ui-panel`, `ui-text`, `ui-message`) e oggetti interni (`repeat-pix`, `line`).
 
