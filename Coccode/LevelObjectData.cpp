@@ -130,6 +130,7 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.interaction = stringField(entry, "interaction");
         object.behavior = stringField(entry, "behavior");
         object.condition = stringField(entry, "condition");
+        object.label = stringField(entry, "label");
         object.color = stringField(entry, "color");
         object.color2 = stringField(entry, "color2");
         object.x = numberField(entry, "x", 0.0f, true);
@@ -153,7 +154,9 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
 
         const bool assetOptional = object.type == "interaction" ||
             object.type == "rect" || object.type == "water" ||
-            object.type == "bridge" || object.type == "bridge-support" || object.type == "gradient";
+            object.type == "bridge" || object.type == "bridge-support" || object.type == "gradient" ||
+            object.type == "hotspot" || object.type == "pickup" ||
+            object.type == "anchor";
         if (object.id.empty() || object.type.empty() ||
             (object.asset.empty() && !assetOptional))
             throw std::runtime_error("Level JSON: ogni oggetto richiede id, type e asset");
