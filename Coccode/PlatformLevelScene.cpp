@@ -1585,12 +1585,14 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
 
     const int hot = nearestHotspot();
     const LevelObjectData* nearest = hotspotAt(hot);
-    const bool gatePrompt = _hasKey && !_gateUnlocked && hot == 6;
+    const LevelObjectData* gateTarget = findObject("mill_gate");
+    const bool gatePrompt = gateTarget && nearest == gateTarget && _hasKey && !_gateUnlocked;
     for (const auto& prompt : _levelData.objects)
     {
         if (prompt.scope != "world_ui" || prompt.type != "ui-prompt" || !prompt.visible)
             continue;
-        const LevelObjectData* target = prompt.parent.empty() ? nullptr : findObject(prompt.parent);
+        const LevelObjectData* target = prompt.behavior == "hotspot" ? nearest :
+            (prompt.parent.empty() ? nullptr : findObject(prompt.parent));
         if (!target || !target->visible) continue;
         bool show = false;
         if (prompt.behavior == "house-door")
@@ -1598,7 +1600,7 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         else if (prompt.behavior == "puzzle-station")
             show = nearPuzzleStation() && !_puzzleOpen;
         else if (prompt.behavior == "mill-gate")
-            show = gatePrompt;
+            show = gatePrompt && nearest == target;
         else if (prompt.behavior == "hotspot")
             show = nearest == target && !_returning && !_dialogueOpen && !_puzzleOpen &&
                    !nearHouseDoor() && !nearPuzzleStation() && !gatePrompt;
@@ -1606,7 +1608,8 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         const float bob = prompt.behavior == "hotspot"
             ? std::sin(_time * (prompt.speed > 0.0f ? prompt.speed : 4.0f)) * prompt.range : 0.0f;
         const float x = SX(target->x) + prompt.offsetX;
-        const float y = SY(target->y) + prompt.offsetY + bob;
+        const float y = SY(target->y) +
+            (prompt.behavior == "hotspot" ? -target->height + prompt.offsetY : prompt.offsetY) + bob;
         roundedRect(r, x, y, prompt.width, prompt.height, 10,
                     Col{ 24, 24, 28, 215 });
         textCenter(r, x + prompt.width * 0.5f,
