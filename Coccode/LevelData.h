@@ -6,6 +6,7 @@
 
 struct LevelData
 {
+    std::string id;
     int width = 0;
     float length = 0.0f;
     int height = 0;
@@ -26,5 +27,6 @@ struct LevelData
     LevelTerrainStyle terrainStyle;
 
     static LevelData load(const std::string& path);
+    static LevelData loadById(const std::string& id);
     void updateObjects(float deltaSeconds);
 };
