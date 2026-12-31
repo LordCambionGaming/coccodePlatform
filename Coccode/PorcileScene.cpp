@@ -128,7 +128,12 @@ PorcileScene::PorcileScene()
     _x = _levelData.spawnX;
     _y = _levelData.spawnFeetY;
     setBlocking(true);
-    say("COCCODE", "Il porcile di Sora Setola... che parapiglia!", "Sara' meglio guardarsi in giro. E chiedere.");
+    for (const auto& object : _levelData.objects)
+        if (object.id == "scene_intro_dialogue")
+        {
+            say(object.dialogueTitle, object.dialogueLine1, object.dialogueLine2);
+            break;
+        }
 }
 
 void PorcileScene::say(const std::string& name, const std::string& a, const std::string& b)
@@ -348,8 +353,12 @@ void PorcileScene::puzzleClick(float mx, float my)
         {
             _solved = true;
             _puzzleOpen = false;
-            say("SORA SETOLA", "Grunf! Ognuno a casa sua! Guarda cosa covava il coniglio...",
-                "Un UOVO del villaggio! Riportalo al pollaio.");
+            for (const auto& object : _levelData.objects)
+                if (object.id == "puzzle_solved_dialogue")
+                {
+                    say(object.dialogueTitle, object.dialogueLine1, object.dialogueLine2);
+                    break;
+                }
         }
         else showMessage(messageIds[res], "ENIGMA NON RISOLTO");
         return;
@@ -743,17 +752,32 @@ void PorcileScene::render()
     else renderWorld(r);
     if (!_name.empty())
     {
-        panel(r, "pannello", 190, 520, 900, 170);
-        text(r, 230, 542, _name, PETROL, 3);
-        text(r, 230, 592, _line1, DARK, 1.9f);
-        text(r, 230, 626, _line2, DARK, 1.9f);
-        text(r, 930, 660, "E AVANTI", GREY, 2);
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "world_ui" || !object.visible) continue;
+            if (object.type == "ui-panel" && object.behavior == "dialogue-panel")
+                panel(r, object.asset, object.x, object.y, object.width, object.height);
+            else if (object.type == "ui-text")
+            {
+                if (object.behavior == "dialogue-title")
+                    text(r, object.x, object.y, _name, PETROL, 3);
+                else if (object.behavior == "dialogue-line1")
+                    text(r, object.x, object.y, _line1, DARK, 1.9f);
+                else if (object.behavior == "dialogue-line2")
+                    text(r, object.x, object.y, _line2, DARK, 1.9f);
+                else if (object.behavior == "dialogue-advance")
+                    text(r, object.x, object.y, object.label, GREY, 2);
+            }
+        }
     }
     if (_endT > 0)
     {
         // Dissolvenza: non e' un oggetto, solo un velo sullo schermo.
         draw::rect(r, 0, 0, 1280, 720, { 10, 8, 16, Uint8(std::min(255.0f, _endT * 100.0f)) });
-        textCenter(r, 640, 340, "UN ALTRO UOVO! SI TORNA AL POLLAIO...", CREAM, 2.6f);
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "world_ui" && object.type == "ui-text" &&
+                object.behavior == "end-message" && object.visible)
+                textCenter(r, object.x, object.y, object.label, CREAM, 2.6f);
     }
     _pause.render(r);
 }
