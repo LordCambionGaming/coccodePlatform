@@ -8198,7 +8198,7 @@
     {
       "id": "house_toast_panel",
       "type": "ui-panel",
-      "scope": "house_interior",
+      "scope": "world_ui",
       "asset": "",
       "behavior": "toast-panel",
       "x": 390,
@@ -8212,7 +8212,7 @@
     {
       "id": "house_toast_text",
       "type": "ui-text",
-      "scope": "house_interior",
+      "scope": "world_ui",
       "asset": "",
       "behavior": "toast-text",
       "x": 640,
@@ -8622,6 +8622,153 @@
       "label": "E / CLICK: CONTINUA",
       "color": "#888888",
       "scale": 1.4
+    },
+    {
+      "id": "toast_no_space",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "NON C'E' SPAZIO PER COCCODE"
+    },
+    {
+      "id": "toast_form_chicken",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "FORMA POLLO"
+    },
+    {
+      "id": "toast_form_coccode",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "FORMA COCCODE"
+    },
+    {
+      "id": "toast_gate_open",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "CANCELLO APERTO"
+    },
+    {
+      "id": "toast_key_obtained",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "CHIAVE OTTENUTA"
+    },
+    {
+      "id": "toast_need_feather",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "TI SERVE UNA PIUMA INDIZIO"
+    },
+    {
+      "id": "toast_beak_pickup",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "PRESO COL BECCO"
+    },
+    {
+      "id": "toast_approach_to_examine",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "AVVICINATI PER ESAMINARE"
+    },
+    {
+      "id": "toast_respawn",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "RESPAWN"
+    },
+    {
+      "id": "toast_collider_on",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "COLLIDER ON"
+    },
+    {
+      "id": "toast_collider_off",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "COLLIDER OFF"
+    },
+    {
+      "id": "toast_grid_on",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "GRIGLIA ON"
+    },
+    {
+      "id": "toast_grid_off",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "GRIGLIA OFF"
+    },
+    {
+      "id": "toast_camera_manual",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "CAMERA MANUALE: FRECCE + ROTELLA"
+    },
+    {
+      "id": "toast_camera_follow",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "CAMERA SEGUE COCCODE"
+    },
+    {
+      "id": "toast_no_space_under_table",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "SOTTO IL TAVOLO NON C'E' SPAZIO"
+    },
+    {
+      "id": "toast_pickup_as_chicken",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "DA POLLO PUOI PRENDERLO (T)"
+    },
+    {
+      "id": "toast_matchstick_found",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "FIAMMIFERO PRESO!"
+    },
+    {
+      "id": "toast_checkpoint",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "CHECKPOINT"
+    },
+    {
+      "id": "toast_splash",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "SPLASH! SALTA PER ATTRAVERSARE"
+    },
+    {
+      "id": "toast_egg_found",
+      "type": "ui-message",
+      "scope": "world_ui",
+      "asset": "",
+      "label": "HAI L'UOVO! TORNA AL POLLAIO"
     }
   ],
   "terrainStyle": {
