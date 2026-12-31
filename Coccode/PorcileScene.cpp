@@ -417,68 +417,71 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
             image(r, "art/porcile/erba_salita", x, low - 20, T, 64, 0.0, right > left);
         }
     }
-    // Sorprese sottoterra, come al mulino.
-    static const char* finds[6] = { "sasso", "osso", "teschio", "sasso", "tesoro", "osso" };
-    for (int i = 0; i < 6; i++)
-        art(r, finds[i], 260.0f + i * 560 - cam, 650.0f - (i % 3) * 12);
-    // Casa di Sora Setola, pali della tettoia, casse e piattaforme.
-    art(r, "casa", 1376 - cam, 560, 2);
-    for (float x : { 1040.0f, 1200.0f })
-        for (int j = 0; j < 6; j++) art(r, "porcile/palo", x - cam, 496.0f - j * 32);
-    // Impalcatura delle assi: montanti fino a terra e casse accatastate.
-    for (float x : { 776.0f, 856.0f, 904.0f, 1016.0f })
-        for (float y = groundY(x); y > (x < 890.0f ? 432.0f : 368.0f) + 20; y -= 32)
-            art(r, "porcile/palo", x - cam, y);
-    for (float x : { 816.0f, 944.0f, 976.0f })
-        for (int j = 0; j < (x == 976.0f ? 1 : 2); j++)
-            art(r, "cassa", x - cam, groundY(x) - j * 32);
-    // Balle di fieno accatastate sotto quelle su cui si sale.
-    if (SDL_Texture* bale = texture(r, "art/porcile/balla"))
+    // Tutti gli elementi di scena vengono istanziati dai dati JSON.
+    // Il renderer conosce i tipi generici; posizione, asset, scala e profondita'
+    // appartengono esclusivamente al livello.
+    std::vector<const LevelObjectData*> orderedObjects;
+    orderedObjects.reserve(_levelData.objects.size());
+    for (const auto& object : _levelData.objects)
+        if (object.visible) orderedObjects.push_back(&object);
+    std::stable_sort(orderedObjects.begin(), orderedObjects.end(),
+        [](const LevelObjectData* a, const LevelObjectData* b) {
+            return a->depth < b->depth;
+        });
+
+    for (const LevelObjectData* object : orderedObjects)
     {
-        SDL_SetTextureColorMod(bale, 205, 190, 170); // in ombra, dietro
-        for (const auto& l : _levelData.ledges)
-            if (l[0] > 2000)
-                for (float y = l[2] + 32; y < groundY(l[0]); y += 32)
-                    for (int i = 0; i * T < l[1]; i++)
-                        image(r, "art/porcile/balla", l[0] - cam + i * T, y, T, 34);
-        SDL_SetTextureColorMod(bale, 255, 255, 255);
+        const float worldX = object->x;
+        if (object->type == "art")
+        {
+            art(r, object->asset, worldX - cam, object->y,
+                std::max(1, static_cast<int>(std::round(object->scale))));
+        }
+        else if (object->type == "image")
+        {
+            image(r, object->asset, worldX - cam - object->width * 0.5f,
+                  object->y, object->width, object->height,
+                  object->rotation, object->flipX);
+        }
+        else if (object->type == "animal")
+        {
+            float x = worldX;
+            float feet = object->y;
+            int direction = object->direction;
+            if (object->behavior == "patrol" && object->range > 0.0f)
+            {
+                const float phase = _time * 0.5f + object->phase;
+                x += std::sin(phase) * object->range;
+                direction = std::cos(phase) >= 0.0f ? 1 : -1;
+                feet = groundY(x);
+            }
+            std::string animation = object->animation.empty() ? "idle" : object->animation;
+            if (object->asset == "maiale" && worldX >= 1500.0f && worldX < 1900.0f)
+                animation = _solved ? "azione" : "idle";
+            beast(r, object->asset + "_" + animation, x - cam, feet,
+                  object->width > 0.0f ? object->width : 72.0f,
+                  direction, _time);
+        }
+        else if (object->type == "fence")
+        {
+            fence(r, worldX - cam, object->y,
+                  worldX + object->width - cam, object->y + object->height);
+        }
     }
-    for (const auto& l : _levelData.ledges)
-        for (int i = 0; i * T < l[1]; i++)
-            if (l[0] > 2000) image(r, "art/porcile/balla", l[0] - cam + i * T, l[2], T, 34);
-            else image(r, "art/porcile/asse", l[0] - cam + i * T, l[2], T, 20);
-    // Il porcile: fango, ospiti e staccionata bassa davanti.
-    tiles(r, "fango", 1472 - cam, 548, 14, 1);
-    static const char* ids[3] = { "rana", "pecora", "coniglio" };
-    for (int i = 0; i < pp::ANIMALS; i++)
+
+    // Le piattaforme fisiche sono ancora lette da ledges nel JSON;
+    // il prossimo passaggio le converte nel catalogo oggetti universale.
+    for (const auto& ledge : _levelData.ledges)
     {
-        const std::string id = i < pp::PIGS ? "maiale" : ids[i - pp::PIGS];
-        beast(r, id + (_solved ? "_azione" : "_idle"), 1500.0f + i * 43 - cam,
-              i % 2 ? 546.0f : 558.0f, 72, i % 2 ? 1 : -1, _time);
+        for (int i = 0; i * T < ledge[1]; i++)
+        {
+            if (ledge[0] > 2000)
+                image(r, "art/porcile/balla", ledge[0] - cam + i * T, ledge[2], T, 34);
+            else
+                image(r, "art/porcile/asse", ledge[0] - cam + i * T, ledge[2], T, 20);
+        }
     }
-    fence(r, 1472 - cam, 536, 1920 - cam, 536);
-    for (int i = 0; i <= 7; i++) art(r, "porcile/paletto", 1472 + i * 64.0f - cam, 562);
-    // Oggetti da esaminare.
-    art(r, "cartello", 300 - cam, 562);
-    art(r, "porcile/stendino", 420 - cam, 562);
-    art(r, "porcile/pozzanghera", 1216 - cam, groundY(1216) + 16);
-    art(r, "porcile/abbeveratoio", 1960 - cam, 564);
-    art(r, "porcile/carote", 2580 - cam, 468);
-    art(r, "fieno", 2912 - cam, 338);
-    for (float x : { 200.0f, 660.0f, 2080.0f, 2680.0f, 3330.0f })
-        art(r, "cespuglio", x - cam, groundY(x) + 4, 3);
-    for (float x : { 60.0f, 560.0f, 2000.0f, 2460.0f, 3040.0f })
-        art(r, "fiori", x - cam, groundY(x) + 2);
-    // Abitanti.
-    beast(r, "maiale_idle", 1420 - cam, 560, 112, -1, _time);
-    beast(r, "mucca_azione", 2420 - cam, 464, 128, -1, _time);
-    beast(r, "cerbiatto_idle", 3240 - cam, 464, 96, -1, _time);
-    for (int i = 0; i < 3; i++)      // pulcini in passeggiata
-    {
-        const float phase = _time * 0.5f + i * 0.5f;
-        const float x = 2150 + std::sin(phase) * 60;
-        beast(r, "pulcino_walk", x - cam, groundY(x), 48, std::cos(phase) > 0 ? 1 : -1, _time);
-    }
+
     coccode_actor::State actor;
     actor.time = _time; actor.walk = _walk; actor.dir = _dir; actor.animal = _animal;
     actor.run = _grounded && std::fabs(_vx) > 5 ? 0.8f : 0.0f;
