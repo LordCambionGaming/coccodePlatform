@@ -301,7 +301,7 @@ void HubScene::updateCutscene(float dt)
     }
     else if (_cut == 1 && walkTo(386.0f, 374.0f, dt))
     {
-        CoccodeGame::game()->progress.eggs = 2;
+        CoccodeGame::game()->progress.eggs = 1;
         _cut = 2; _dir = -1;
     }
     else if (_cut == 3 && walkTo(528.0f, 428.0f, dt))
@@ -378,7 +378,8 @@ void HubScene::event(SDL_Event& evt)
         {
             if (std::hypot(_px - _dogX, feet - _dogY) < 120.0f)
             {
-                _dogLine = "Qui resto di guardia. A domattina.";
+                _dogLine = _animal ? "Qui resto di guardia. A domattina."
+                                   : "BAU. BAU BAU... BAU.";
                 _talkNpc = 90;
             }
             return;
@@ -396,19 +397,19 @@ void HubScene::event(SDL_Event& evt)
         {
             _dogLine = _animal
                 ? "BAU! (Da pollo ti capisco: l'ombra e' andata verso il mulino.)"
-                : "BAU BAU! (Non sei un pollo normale!)";
+                : "BAU BAU! BAU-BAU BAU!";
             _talkNpc = 90;
         }
         else if (catDist < bestDist && catDist <= duckDist)
         {
             _dogLine = _animal ? "MIAO. (Le impronte girano intorno alla casa.)"
-                               : "MIAO? (Tu non sei un pollo normale.)";
+                               : "MIAO? MRRR... MIAO MIAO.";
             _talkNpc = 91;
         }
         else if (duckDist < bestDist)
         {
             _dogLine = _animal ? "QUA. (Due uova sono rimaste in casa.)"
-                               : "QUA QUA! (Non capisci le anatre.)";
+                               : "QUA QUA! QUA-QUA QUA!";
             _talkNpc = 92;
         }
         else if (bestNpc >= 0)
@@ -682,16 +683,21 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     std::vector<std::pair<float, std::function<void()>>> order;
     // Oggetti di scena: la chiave e' il punto in cui toccano terra.
     auto prop = [&](const std::string& id, float x, float y, float w, float h, float base) {
-        order.push_back({ base, [=] { spr(r, id, x, y, w, h); } });
+        order.push_back({ base, [=] {
+            if (id != "interior_14") shadow(r, x + w / 2, base - 3, w * 0.45f);
+            spr(r, id, x, y, w, h);
+        } });
     };
     auto pic = [&](const char* name, float cx, float bottom) {
         order.push_back({ bottom, [=] { art(r, name, cx, bottom); } });
     };
     pic("hub_pollaio", 228, 408);
     // Il nido parte vuoto: l'uovo compare dopo la consegna.
-    if (CoccodeGame::game()->progress.eggs > 0 || (intro && _introT < 9.9f))
+    // La sera il nido resta vuoto finche' Coccode non posa l'uovo.
+    const bool carrying = CoccodeGame::game()->progress.stage == 2 && _cut < 2;
+    if ((CoccodeGame::game()->progress.eggs > 0 && !carrying) || (intro && _introT < 9.9f))
         prop("interior_14", 306, 356, 40, 40, 409);
-    if ((intro && _introT < 9.0f) || CoccodeGame::game()->progress.eggs > 1)
+    if ((intro && _introT < 9.0f) || (CoccodeGame::game()->progress.eggs > 1 && !carrying))
         prop("interior_14", 330, 360, 40, 40, 409);
     pic("hub_albero", 495, 408);
     pic("hub_albero", 1045, 408);
@@ -853,11 +859,18 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             auto& n = _npcs[_talkNpc];
             text(r, 230, 526, n.name, PETROL, 3);
             float y = 576;
-            for (auto& lineText : n.lines) { text(r, 230, y, lineText, DARK, 2); y += 30; }
+            // Le galline si capiscono solo da pollo (T e' bloccato a dialogo aperto).
+            if (_animal)
+                for (auto& lineText : n.lines) { text(r, 230, y, lineText, DARK, 2); y += 30; }
+            else
+            {
+                text(r, 230, y, "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!", DARK, 2);
+                text(r, 230, y + 30, "Non capisci. Con T diventi pollo.", GREY, 2);
+            }
         }
         text(r, 950, 640, "E CHIUDI", GREY, 2);
     }
-    if (CoccodeGame::game()->progress.delivering)
+    if (CoccodeGame::game()->progress.delivering || (!intro && carrying))
         spr(r, "interior_14", _px - 16, _py - 36, 32, 32);
     if (_doneT > 0.0f)
     {

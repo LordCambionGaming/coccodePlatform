@@ -397,6 +397,8 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     };
     layer("fx/mountains", 0.1f, 72);
     layer("fx/hills", 0.3f, 251);
+    draw::rect(r, 0, 540, 1280, 180, Col{ 88, 142, 90, 255 });  // argine
+    draw::rect(r, 0, 540, 1280, 4, Col{ 128, 182, 112, 255 });
     for (int i = 0; i < 16; i++)
         image(r, "fx/tree_far", i * 190.0f - cam * 0.55f, 480, 48, 64);
     for (float x : { 120.0f, 2130.0f, 3300.0f })
@@ -427,8 +429,24 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     art(r, "casa", 1376 - cam, 560, 2);
     for (float x : { 1040.0f, 1200.0f })
         for (int j = 0; j < 6; j++) art(r, "porcile/palo", x - cam, 496.0f - j * 32);
-    art(r, "cassa", 816 - cam, 496);
-    art(r, "cassa", 944 - cam, 496);
+    // Impalcatura delle assi: montanti fino a terra e casse accatastate.
+    for (float x : { 776.0f, 856.0f, 904.0f, 1016.0f })
+        for (float y = groundY(x); y > (x < 890.0f ? 432.0f : 368.0f) + 20; y -= 32)
+            art(r, "porcile/palo", x - cam, y);
+    for (float x : { 816.0f, 944.0f, 976.0f })
+        for (int j = 0; j < (x == 976.0f ? 1 : 2); j++)
+            art(r, "cassa", x - cam, groundY(x) - j * 32);
+    // Balle di fieno accatastate sotto quelle su cui si sale.
+    if (SDL_Texture* bale = texture(r, "art/porcile/balla"))
+    {
+        SDL_SetTextureColorMod(bale, 205, 190, 170); // in ombra, dietro
+        for (const auto& l : LEDGES)
+            if (l[0] > 2000)
+                for (float y = l[2] + 32; y < groundY(l[0]); y += 32)
+                    for (int i = 0; i * T < l[1]; i++)
+                        image(r, "art/porcile/balla", l[0] - cam + i * T, y, T, 34);
+        SDL_SetTextureColorMod(bale, 255, 255, 255);
+    }
     for (const auto& l : LEDGES)
         for (int i = 0; i * T < l[1]; i++)
             if (l[0] > 2000) image(r, "art/porcile/balla", l[0] - cam + i * T, l[2], T, 34);

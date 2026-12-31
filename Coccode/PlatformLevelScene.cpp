@@ -536,7 +536,14 @@ bool PlatformLevelScene::tryTransform()
 
     b2DestroyBody(_player);
     _animal = targetAnimal;
-    createPlayerBody(pos.x, feetY, vel);
+    b2Vec2 newVel = vel;
+    if (_animal) // il salto in corso si interrompe
+    {
+        newVel.y = std::min(newVel.y, 0.0f);
+        _coyote = 0.0f;
+        _gliding = false;
+    }
+    createPlayerBody(pos.x, feetY, newVel);
     _penetration = 0.0f;
     _particles.burst(pos.x * PPM, -pos.y * PPM, 26, CREAM, 170, 4, 200);
     toast(_animal ? "FORMA POLLO" : "FORMA COCCODE");
@@ -858,7 +865,6 @@ void PlatformLevelScene::examineHotspot(int index)
 {
     if (index < 0 || index > 6)
         return;
-    const bool first = !_examined[index];
     _examined[index] = true;
     std::string name = HOTSPOTS[index].name;
     std::string line1, line2;
@@ -899,7 +905,9 @@ void PlatformLevelScene::examineHotspot(int index)
         line2 = _hasKey ? "Premi E per aprire con la chiave." : "La chiave e' nella serratura del mulino.";
         break;
     }
-    if (index == 6 && _hasKey && !_gateUnlocked)
+    if (index == 6 && _hasKey && !_gateUnlocked && !_animal)
+        line2 = "La chiave si gira solo da pollo. Premi T.";
+    if (index == 6 && _hasKey && !_gateUnlocked && _animal)
     {
         _gateUnlocked = true;
         _hasKey = false;
@@ -914,7 +922,7 @@ void PlatformLevelScene::examineHotspot(int index)
         line1 = "La chiave gira. Il cancello si apre.";
         line2 = "L'uovo e' oltre il cancello.";
     }
-    if (feather >= 0 && first && !_piumaFound[feather])
+    if (feather >= 0 && _animal && !_piumaFound[feather])
     {
         _piumaFound[feather] = true;
         _piume++;
@@ -935,6 +943,12 @@ int PlatformLevelScene::cluesFound() const
 
 void PlatformLevelScene::openPuzzle()
 {
+    if (!_animal)
+    {
+        openDialogue("SERRATURA DEL MULINO", "Con queste ali non riesci a lavorare ai solchi.",
+                     "Con T diventi pollo.");
+        return;
+    }
     int n = 0;
     for (bool f : _matchFound) n += f;
     if (!_puzzle.solved() && n < 4)
@@ -1089,7 +1103,7 @@ void PlatformLevelScene::updateHouse(float dt)
         _houseX = std::fabs(oldX - HOUSE_TABLE_X) >= 100.0f ? oldX
                 : HOUSE_TABLE_X + (oldX < HOUSE_TABLE_X ? -100.0f : 100.0f);
     }
-    const bool onTable = !_animal && std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
+    const bool onTable = std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
                          _houseFeetY <= top + 1.0f;
     if (_houseGrounded && _houseFeetY < HOUSE_FLOOR_Y && !onTable)
         _houseGrounded = false;
@@ -1098,7 +1112,7 @@ void PlatformLevelScene::updateHouse(float dt)
     _runBlend += ((_moveInput != 0.0f && _houseGrounded ? 0.65f : 0.0f) -
                   _runBlend) * std::min(1.0f, dt * 10.0f);
 
-    if (_jumpPressed && _houseGrounded)
+    if (!_animal && _jumpPressed && _houseGrounded)
     {
         _houseVy = -430.0f;
         _houseGrounded = false;
@@ -1108,7 +1122,7 @@ void PlatformLevelScene::updateHouse(float dt)
     {
         _houseVy += 900.0f * dt;
         _houseFeetY += _houseVy * dt;
-        const float ground = !_animal && std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
+        const float ground = std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
                              _houseVy > 0 && _houseFeetY - _houseVy * dt <= top + 1.0f
                              ? top : HOUSE_FLOOR_Y;
         if (_houseFeetY >= ground)
@@ -1363,6 +1377,12 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         const float x = float(i * STEP);
         draw::rect(r, x, top[i] - 1, STEP, bottom[i] - top[i] + 1, Col{ 126, 211, 33, 255 });
         draw::rect(r, x, top[i] - 1, STEP, 6, Col{ 184, 240, 70, 255 });
+    }
+    // Pali piantati sul fondo che reggono il ponte.
+    for (float wx : { 20.5f, 21.5f, 22.5f })
+    {
+        draw::rect(r, SX(wx) - 7, SY(2.5f) + 10, 14, SY(1.0f) - SY(2.5f), ink);
+        draw::rect(r, SX(wx) - 4, SY(2.5f) + 10, 8, SY(1.0f) - SY(2.5f) - 3, Col{ 122, 82, 46, 255 });
     }
     // Ponte di assi sopra l'acqua.
     for (float wx = 20.0f; wx < 22.99f; wx += 0.25f)
@@ -1760,6 +1780,8 @@ void PlatformLevelScene::event(SDL_Event& evt)
         break;
 #endif
     case SDLK_t:
+        if (_puzzleOpen)
+            break; // l'enigma si risolve solo da pollo
         if (_insideHouse)
         {
             if (_animal && std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
@@ -1769,6 +1791,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
                 break;
             }
             _animal = !_animal;
+            if (_animal) _houseVy = std::max(_houseVy, 0.0f);
             toast(_animal ? "FORMA POLLO" : "FORMA COCCODE");
         }
         else
@@ -1899,7 +1922,10 @@ void PlatformLevelScene::update(float dt)
     const float accel = _grounded ? GROUND_ACCEL : AIR_ACCEL;
     vel.x += std::clamp(targetVx - vel.x, -accel * dt, accel * dt);
 
-    if (_jumpPressed && _coyote > 0.0f)
+    // Da pollo non si salta, non si fa wall-jump e non si plana.
+    if (_animal)
+        _coyote = 0.0f;
+    else if (_jumpPressed && _coyote > 0.0f)
     {
         vel.y = JUMP_SPEED;
         _coyote = 0.0f;
@@ -1924,7 +1950,7 @@ void PlatformLevelScene::update(float dt)
         vel.y = JUMP_CUT_SPEED;
 
     // Planata: in aria tieni premuto salto e scendi piano.
-    _gliding = !_grounded && _jumpHeld && vel.y < 1.2f;
+    _gliding = !_animal && !_grounded && _jumpHeld && vel.y < 1.2f;
     if (_gliding)
     {
         vel.y += (GLIDE_SINK_SPEED - vel.y) * std::min(1.0f, dt * 7.0f);
@@ -1971,6 +1997,11 @@ void PlatformLevelScene::update(float dt)
         if (!_matchFound[i] && std::fabs(pos.x - MATCH_X[i]) < 0.35f &&
             std::fabs(pos.y - formSpec(_animal).halfH - groundY(MATCH_X[i])) < 0.4f)
         {
+            if (!_animal) // l'enigma avanza solo da pollo
+            {
+                toast("DA POLLO PUOI PRENDERLO (T)");
+                continue;
+            }
             _matchFound[i] = true;
             toast("FIAMMIFERO PRESO!");
         }
@@ -2093,6 +2124,8 @@ void PlatformLevelScene::render()
     draw::rect(r, 0, base(0.35f) + 80, 1280, 720, Col{ 102, 160, 100, 255 });
     const float shift = _camX * 22.0f;
     const int first = int(std::floor(shift / 190.0f));
+    draw::rect(r, 0, base(0.6f) + 2, 1280, 720, Col{ 88, 142, 90, 255 });
+    draw::rect(r, 0, base(0.6f) + 2, 1280, 4, Col{ 128, 182, 112, 255 });
     for (int i = first - 1; i < first + 9; i++)
     {
         const float x = i * 190.0f - shift + hash01(i + 40) * 80.0f;
@@ -2135,9 +2168,11 @@ void PlatformLevelScene::render()
     renderGround(r, scale);
     renderPuzzleWorld(r, scale);
 
+    const float nestY = SY(groundY(level_clean::EGG_X)) + 2;
+    pix(r, "fieno", SX(level_clean::EGG_X), nestY);
     if (!_eggCollected)
         art(r, "egg", 0, 1, SX(level_clean::EGG_X) - 11 * _zoom,
-            SY(level_clean::EGG_Y) - 16 * _zoom + std::sin(_time * 3) * 4, 22 * _zoom, 29 * _zoom);
+            nestY - 36 * _zoom, 22 * _zoom, 29 * _zoom);
 
     // Coccode sopra il terreno, sotto i collider debug.
     const b2Vec2 pos = b2Body_GetPosition(_player);

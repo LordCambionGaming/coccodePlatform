@@ -38,5 +38,7 @@ namespace save_game
         if (std::sscanf(buf, "%d %d %d %d %d", &v, &stage, &eggs, &done, &intro) != 5 || v != 1)
             return; // file rovinato: si parte da capo
         g.stage = stage; g.eggs = eggs; g.completed[0] = done != 0; g.introSeen = intro != 0;
+        // Salvataggi vecchi: dopo la sera nel nido c'e' un solo uovo.
+        if (g.stage >= 2 && g.eggs > 1) g.eggs = 1;
     }
 }
