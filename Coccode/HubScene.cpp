@@ -135,6 +135,7 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
 }
 void HubScene::update(float dt)
 {
+    _levelData.updateObjects(dt);
     if (_pause.open) return;
     _time += dt;
     updateGate(dt);
