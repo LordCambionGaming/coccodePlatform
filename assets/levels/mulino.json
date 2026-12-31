@@ -7533,7 +7533,8 @@
       "y": 606,
       "depth": 7,
       "scale": 3,
-      "condition": "match_not_found"
+      "condition": "match_not_found",
+      "range": 30
     },
     {
       "id": "house_fireplace",
