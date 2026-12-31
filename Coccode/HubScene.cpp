@@ -1000,9 +1000,9 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     actor.run = _moving ? 0.55f : 0.0f; actor.animal = _animal;
     if (CoccodeGame::game()->progress.delivering) actor.time = _time * 0.5f; // passo lento
     if (!intro)
-        order.push_back({ _py + 52, [&] {
-            shadow(r, _px, _py + 52, 24);
-            coccode_actor::drawCoccode(r, _px, _py + 52, coccode_actor::HUB_COCCODE_H, actor,
+        order.push_back({ _py + _playerFeetOffset, [&] {
+            shadow(r, _px, _py + _playerFeetOffset, 24);
+            coccode_actor::drawCoccode(r, _px, _py + _playerFeetOffset, coccode_actor::HUB_COCCODE_H, actor,
                                        coccode_actor::HUB_POLLO_H);
         } });
     float thiefX = -999.0f;
