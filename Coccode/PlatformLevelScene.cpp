@@ -1342,23 +1342,45 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
     }
     lighting(r, interiorLights);
 
+    const LevelObjectData* promptStyle = nullptr;
     for (const auto& object : _levelData.objects)
-    {
-        if (object.scope != "house_interior" || object.behavior != "prompt" ||
-            !object.visible) continue;
-        const float range = object.interactionRange > 0.0f ? object.interactionRange : 58.0f;
-        if (std::fabs(_houseX - object.x) >= range) continue;
-        const float y = FLOOR_Y - object.promptHeight - 40.0f + object.offsetY;
-        roundedRect(r, object.x - 24 + object.offsetX, y, 48, 34, 10,
-                    Col{ 24, 24, 28, 215 });
-        textCenter(r, object.x + object.offsetX, y + 9, "E", YELLOW, 1.65f);
-        break;
-    }
+        if (object.scope == "house_interior" && object.type == "ui-prompt" &&
+            object.behavior == "house-interaction" && object.visible)
+        { promptStyle = &object; break; }
+    if (promptStyle)
+        for (const auto& target : _levelData.objects)
+        {
+            if (target.scope != "house_interior" || target.behavior != "prompt" ||
+                !target.visible) continue;
+            const float range = target.interactionRange;
+            if (std::fabs(_houseX - target.x) >= range) continue;
+            Col panelColor = colorFromHex(promptStyle->color);
+            panelColor.a = Uint8(std::clamp(promptStyle->opacity, 0.0f, 1.0f) * 255.0f);
+            const float y = FLOOR_Y - target.promptHeight - promptStyle->promptHeight +
+                            promptStyle->offsetY;
+            roundedRect(r, target.x + promptStyle->offsetX, y,
+                        promptStyle->width, promptStyle->height,
+                        promptStyle->thickness, panelColor);
+            textCenter(r, target.x + promptStyle->offsetX + promptStyle->width * 0.5f,
+                       y + promptStyle->height * 0.265f, promptStyle->label,
+                       colorFromHex(promptStyle->color2), promptStyle->scale);
+            break;
+        }
     if (_toastTime > 0.0f)
-    {
-        roundedRect(r, 390, 92, 500, 46, 12, Col{ 24, 24, 28, 205 });
-        textCenter(r, 640, 106, _toast, YELLOW, 2.0f);
-    }
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "house_interior" || !object.visible) continue;
+            if (object.type == "ui-panel" && object.behavior == "toast-panel")
+            {
+                Col color = colorFromHex(object.color);
+                color.a = Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f);
+                roundedRect(r, object.x, object.y, object.width, object.height,
+                            object.range, color);
+            }
+            else if (object.type == "ui-text" && object.behavior == "toast-text")
+                textCenter(r, object.x, object.y, _toast,
+                           colorFromHex(object.color), object.scale);
+        }
 }
 
 float PlatformLevelScene::groundY(float x) const
