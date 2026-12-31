@@ -254,6 +254,30 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
             throw std::runtime_error("Level JSON: larghezza non valida per " + object.id);
         if (object.opacity < 0.0f || object.opacity > 1.0f)
             throw std::runtime_error("Level JSON: opacita' non valida per " + object.id);
+        auto requireSize = [&](const char* type) {
+            if (object.width <= 0.0f || object.height <= 0.0f)
+                throw std::runtime_error(std::string("Level JSON: dimensioni mancanti per ") +
+                                         type + ": " + object.id);
+        };
+        if (object.type == "animal" || object.type == "image" ||
+            object.type == "platform" || object.type == "tile-strip" ||
+            object.type == "parallax-layer" || object.type == "fog-layer")
+            requireSize(object.type.c_str());
+        if (object.type == "bird")
+        {
+            requireSize("bird");
+            if (object.range <= 0.0f || object.frameRate <= 0.0f || object.frameCount <= 0)
+                throw std::runtime_error("Level JSON: animazione bird incompleta: " + object.id);
+        }
+        if (object.type == "starfield" &&
+            (object.width <= 0.0f || object.height <= 0.0f || object.frameCount <= 0 ||
+             object.speed <= 0.0f || object.range <= 0.0f || object.speedY <= 0.0f))
+            throw std::runtime_error("Level JSON: configurazione starfield incompleta: " + object.id);
+        if (object.type == "tile-grid" && object.tileSize <= 0.0f)
+            throw std::runtime_error("Level JSON: tileSize mancante per " + object.id);
+        if (object.type == "fence" &&
+            (object.asset.empty() || object.spacing <= 0.0f || object.thickness <= 0.0f))
+            throw std::runtime_error("Level JSON: configurazione fence incompleta: " + object.id);
         objects.push_back(std::move(object));
     }
     return objects;
