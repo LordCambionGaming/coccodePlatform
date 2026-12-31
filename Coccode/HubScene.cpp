@@ -707,11 +707,22 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     // La viewport serve soltanto durante la discesa della cutscene.
     if (down != 0)
         SDL_RenderSetViewport(r, &ground);
-    // Prato a tinta piatta con il bordo nero, come il livello.
-    draw::rect(r, 0, 336, 1280, 384, Col{ 24, 18, 14, 255 });
-    draw::rect(r, 0, 340, 1280, 380, Col{ 126, 211, 33, 255 });
-    for (int i = 0; i < 22; i++) // erba: fa parte del prato, sotto a tutto
-        art(r, "ciuffo", float((i * 241 + 40) % 1260), 380.0f + float((i * 89) % 330));
+    auto colorFromHex = [](const std::string& value) {
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? value.c_str() + 1 : value.c_str(), nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world_background" && object.visible)
+        {
+            if (object.type == "rect")
+                draw::rect(r, object.x, object.y, object.width, object.height,
+                           colorFromHex(object.color));
+            else if (object.type == "art")
+                art(r, object.asset, object.x, object.y,
+                    std::max(1, int(object.scale)));
+        }
     const float way[10][2] = { { 244, 398 }, { 244, 406 }, { 300, 486 }, { 470, 524 }, { 700, 522 },
                                { 940, 538 }, { 1112, 594 }, { 1130, 656 }, { 1130, 730 }, { 1130, 800 } };
     auto along = [&](int i, float t, int a) { // Catmull-Rom
