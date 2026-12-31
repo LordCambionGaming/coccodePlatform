@@ -258,20 +258,23 @@ void HubScene::update(float dt)
     {
         // La destinazione della scena e' definita dal catalogo JSON.
         const int stage = CoccodeGame::game()->progress.stage;
-        const std::string exitCondition = "stage-" + std::to_string(stage);
-        const auto destination = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
-            [&](const LevelObjectData& object) {
-                return object.type == "exit" && object.condition == exitCondition;
-            });
-        if (destination == _levelData.objects.end())
-            throw std::runtime_error("Destinazione scena mancante nel JSON: " + exitCondition);
-        if (destination->destinationType == "platform")
-            Game::instance()->pushScene(new PlatformLevelScene(stage, destination->destinationId));
-        else if (destination->destinationType == "porcile")
-            Game::instance()->pushScene(new PorcileScene());
+        if (stage < 2)
+        {
+            const std::string exitCondition = "stage-" + std::to_string(stage);
+            const auto destination = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                [&](const LevelObjectData& object) {
+                    return object.type == "exit" && object.condition == exitCondition;
+                });
+            if (destination == _levelData.objects.end())
+                throw std::runtime_error("Destinazione scena mancante nel JSON: " + exitCondition);
+            if (destination->destinationType == "platform")
+                Game::instance()->pushScene(new PlatformLevelScene(stage, destination->destinationId));
+            else if (destination->destinationType == "porcile")
+                Game::instance()->pushScene(new PorcileScene());
+            else
+                throw std::runtime_error("Tipo destinazione non supportato: " + destination->destinationType);
+        }
         else
-            throw std::runtime_error("Tipo destinazione non supportato: " + destination->destinationType);
-        if (stage >= 2)
         {
             const auto returnPoint = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
                 [](const LevelObjectData& o) { return o.id == "night_return"; });
