@@ -28,6 +28,7 @@ struct LevelObjectData
     float phase = 0.0f;
     float speed = 0.0f;
     float parallax = 1.0f;
+    float spacing = 0.0f;
     int direction = 1;
     int repeatX = 1;
     bool visible = true;
