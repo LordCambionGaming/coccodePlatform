@@ -502,11 +502,19 @@ void HubScene::renderThief(SDL_Renderer* r)
 
 // Cielo notturno fermo sullo schermo: luna dipinta, stelle che
 // ogni tanto si accendono, sfumano e ricompaiono altrove.
-static void nightSky(SDL_Renderer* r, float time)
+static void nightSky(SDL_Renderer* r, float time, const std::vector<LevelObjectData>& objects)
 {
-    static SDL_Texture* sky = nullptr;
-    if (!sky) sky = IMG_LoadTexture(r, "assets/art/cielo_notte.png");
-    SDL_RenderCopy(r, sky, nullptr, nullptr);
+    static std::map<std::string, SDL_Texture*> textures;
+    SDL_Texture* sky = nullptr;
+    for (const auto& object : objects)
+        if (object.scope == "sky" && object.id == "night_sky")
+        {
+            auto& cached = textures[object.asset];
+            if (!cached) cached = IMG_LoadTexture(r, ("assets/art/" + object.asset + ".png").c_str());
+            sky = cached;
+            break;
+        }
+    if (sky) SDL_RenderCopy(r, sky, nullptr, nullptr);
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
     for (int i = 0; i < 34; i++)
     {
@@ -561,42 +569,45 @@ void HubScene::render()
 
 // Cielo di giorno: sole dipinto, nuvole che scorrono e uccellini
 // a V come nel livello.
-static void daySky(SDL_Renderer* r, float time)
+static void daySky(SDL_Renderer* r, float time, const std::vector<LevelObjectData>& objects)
 {
-    static SDL_Texture* sky = nullptr;
-    static SDL_Texture* clouds[2] = {};
-    if (!sky)
-    {
-        sky = IMG_LoadTexture(r, "assets/art/cielo_giorno.png");
-        clouds[0] = IMG_LoadTexture(r, "assets/art/nuvola0.png");
-        clouds[1] = IMG_LoadTexture(r, "assets/art/nuvola1.png");
-    }
-    SDL_RenderCopy(r, sky, nullptr, nullptr);
-    // tipo, partenza, quota, pixel al secondo
-    const float drift[5][4] = { { 0, 180, 40, 9 }, { 1, 520, 110, 14 }, { 0, 830, 22, 7 },
-                                { 1, 1150, 165, 11 }, { 1, 1420, 66, 16 } };
-    for (const auto& c : drift)
-    {
-        const int kind = int(c[0]);
-        const int w = kind ? 112 : 160, h = kind ? 56 : 72;
-        const float x = std::fmod(c[1] + time * c[3], 1600.0f) - 180.0f;
-        const SDL_Rect d{ int(x), int(c[2]), w, h };
-        SDL_RenderCopy(r, clouds[kind], nullptr, &d);
-    }
-    for (int i = 0; i < 5; i++)
-    {
-        const bool toLeft = i % 3 == 2;
-        const float speed = 30.0f + float(i * 17 % 26);
-        float x = std::fmod(i * 317.0f + (toLeft ? -time : time) * speed, 1560.0f);
-        if (x < 0.0f) x += 1560.0f;
-        const float y = 70.0f + float(i * 71 % 140) + std::sin(time * 1.4f + i * 2.0f) * 5.0f;
-        const float size = 34.0f + float(i * 7 % 14);
-        const int step = int(time * 7.0f + i * 1.37f) % 4;
-        Sprite* bird = coccode_actor::sprite("bird_" + std::to_string((i % 2) * 3 + (step == 3 ? 1 : step)));
-        if (bird)
-            bird->render(r, RectF(x - 140.0f, y, size, size), [](const Vec2Df& p) { return p; },
-                         Point(1, 1), 0.0f, toLeft ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
-    }
+    static std::map<std::string, SDL_Texture*> textures;
+    for (const auto& object : objects)
+        if (object.scope == "sky" && object.id == "day_sky")
+        {
+            auto& cached = textures[object.asset];
+            if (!cached) cached = IMG_LoadTexture(r, ("assets/art/" + object.asset + ".png").c_str());
+            if (cached) SDL_RenderCopy(r, cached, nullptr, nullptr);
+        }
+    for (const auto& object : objects)
+        if (object.scope == "sky" && object.type == "cloud" && object.visible)
+        {
+            auto& cached = textures[object.asset];
+            if (!cached) cached = IMG_LoadTexture(r, ("assets/art/" + object.asset + ".png").c_str());
+            if (!cached) continue;
+            const float span = object.range > 0.0f ? object.range : 1600.0f;
+            const float x = std::fmod(object.x + time * object.speed, span) + object.offsetX;
+            const SDL_Rect dst{ int(x), int(object.y), int(object.width), int(object.height) };
+            SDL_RenderCopy(r, cached, nullptr, &dst);
+        }
+    for (const auto& object : objects)
+        if (object.scope == "sky" && object.type == "bird" && object.visible)
+        {
+            const int index = object.stateIndex;
+            const bool toLeft = object.direction < 0;
+            const float span = object.range > 0.0f ? object.range : 1560.0f;
+            float x = std::fmod(object.x + (toLeft ? -time : time) * object.speed, span);
+            if (x < 0.0f) x += span;
+            const float y = object.y + std::sin(time * object.speedY + object.phase) * object.rangeY;
+            const int step = int(time * (object.promptHeight > 0.0f ? object.promptHeight : 7.0f) +
+                                 object.phase) % 4;
+            Sprite* bird = coccode_actor::sprite("bird_" +
+                std::to_string((index % 2) * 3 + (step == 3 ? 1 : step)));
+            if (bird)
+                bird->render(r, RectF(x - 140.0f, y, object.width, object.height),
+                    [](const Vec2Df& p) { return p; }, Point(1, 1), 0.0f,
+                    toLeft ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+        }
 }
 
 // Nebbia che scorre piano: la stessa immagine ripetuta senza cuciture.
@@ -676,29 +687,31 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             SDL_SetTextureBlendMode(layer, SDL_BLENDMODE_BLEND);
             SDL_SetTextureColorMod(layer, 118, 128, 185);
         }
-        if (!intro) nightSky(r, _time);
+        if (!intro) nightSky(r, _time, _levelData.objects);
         SDL_SetRenderTarget(r, layer);
         SDL_SetRenderDrawColor(r, 0, 0, 0, 0);
         SDL_RenderClear(r);
     }
     else
     {
-        daySky(r, _time);
+        daySky(r, _time, _levelData.objects);
     }
-    static SDL_Texture* peaks = nullptr;
-    if (!peaks) peaks = IMG_LoadTexture(r, "assets/fx/mountains.png");
-    for (int i = 0; i < 2; i++)
-    {
-        const SDL_Rect d{ i * 1023, 80 + down * 7 / 20, 1024, 400 };
-        SDL_RenderCopy(r, peaks, nullptr, &d);
-    }
-    static SDL_Texture* hills = nullptr;
-    if (!hills) hills = IMG_LoadTexture(r, "assets/fx/hills.png");
-    for (int i = 0; i < 2; i++)
-    {
-        const SDL_Rect d{ i * 1023, 170 + down * 13 / 20, 1024, 400 };
-        SDL_RenderCopy(r, hills, nullptr, &d);
-    }
+    static std::map<std::string, SDL_Texture*> fxTextures;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "sky_background" && object.type == "parallax-image" && object.visible)
+        {
+            auto& cached = fxTextures[object.asset];
+            if (!cached) cached = IMG_LoadTexture(r, ("assets/fx/" + object.asset + ".png").c_str());
+            if (!cached) continue;
+            const int copies = std::max(1, object.repeatX);
+            for (int i = 0; i < copies; i++)
+            {
+                const SDL_Rect dst{ int(object.x + i * object.spacing),
+                    int(object.y + down * object.parallax),
+                    int(object.width), int(object.height) };
+                SDL_RenderCopy(r, cached, nullptr, &dst);
+            }
+        }
     // Da qui in giu' tutto scende con la camera.
     const SDL_Rect ground{ 0, down, 1280, 720 };
     // Nel villaggio normale down e' zero: non impostare una viewport
