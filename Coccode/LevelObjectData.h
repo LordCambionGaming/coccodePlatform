@@ -39,6 +39,7 @@ struct LevelObjectData
     float promptHeight = 0.0f;
     float scale = 1.0f;
     float opacity = 1.0f;
+    float shadowSize = 0.0f;
     float rotation = 0.0f;
     float depth = 0.0f;
     float range = 0.0f;
@@ -48,6 +49,7 @@ struct LevelObjectData
     float spacing = 0.0f;
     int direction = 1;
     int requiredHints = 0;
+    int stateIndex = -1;
     int repeatX = 1;
     bool visible = true;
     bool flipX = false;
