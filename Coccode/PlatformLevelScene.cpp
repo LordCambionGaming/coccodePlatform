@@ -671,10 +671,6 @@ namespace
 {
     // Schermata enigma: testo a sinistra, fiammiferi a destra,
     // bottoni in alto. Stessi rettangoli per disegno e mouse.
-    constexpr float LEFT_X = 36.0f, LEFT_Y = 36.0f;
-    constexpr float LEFT_W = 400.0f, LEFT_H = 648.0f;
-    constexpr float RIGHT_X = 464.0f, RIGHT_Y = 36.0f;
-    constexpr float RIGHT_W = 780.0f, RIGHT_H = 648.0f;
     constexpr float BOARD_L = 160.0f;
     float boardX(float u) { return 854.0f + (u - 0.5f) * BOARD_L; }
     float boardY(float v) { return 385.0f - v * BOARD_L; }
@@ -1759,24 +1755,43 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
         return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
                     Uint8(rgb & 255), 255 };
     };
-    draw::rect(r, 0, 0, 1280, 720, Col{ 38, 52, 46, 255 });
-    roundedRect(r, LEFT_X, LEFT_Y, LEFT_W, LEFT_H, 16, paper);
-    roundedRect(r, RIGHT_X, RIGHT_Y, RIGHT_W, RIGHT_H, 16, paper);
-    textCenter(r, 236, 66, "ENIGMA 001", ink, 3.2f);
-    textCenter(r, 236, 108, "L'UOVO NELLA COPPA", ink, 2.0f);
-    textCenter(r, 236, 150, "PUNTI " + std::to_string(_punti) + "   PIUME " +
-               std::to_string(_piume), ink, 1.8f);
-    const char* ask[] = { "L'uovo e' chiuso nella coppa.", "Liberalo senza toccarlo.",
-                          "Sposta solo 2 fiammiferi:", "la coppa deve restare intera." };
-    for (int i = 0; i < 4; i++) textCenter(r, 236, 210 + i * 34.0f, ask[i], ink, 1.7f);
-    const char* hint[3][2] = {
-        { "La coppa non deve per forza", "restare dritta." },
-        { "Il fiammifero orizzontale puo'", "scorrere di mezza lunghezza." },
-        { "Un lato della coppa diventa", "il nuovo gambo, o viceversa." } };
-    for (int i = 0; i < _hintLevel[0]; i++)
-        for (int j = 0; j < 2; j++)
-            textCenter(r, 236, 380 + i * 64.0f + j * 24.0f, hint[i][j], Col{ 150, 70, 30, 255 }, 1.4f);
-    textCenter(r, 236, 570, "SUGGERIMENTI (1 PIUMA)", ink, 1.4f);
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-panel" && object.visible)
+        {
+            const Col color = colorFromHex(object.color);
+            if (object.behavior == "puzzle-background")
+                draw::rect(r, object.x, object.y, object.width, object.height, color);
+            else if (object.behavior == "puzzle-card")
+                roundedRect(r, object.x, object.y, object.width, object.height,
+                            object.range, color);
+        }
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-text" && object.visible)
+        {
+            if (object.behavior == "puzzle-hint-line" &&
+                _hintLevel[0] >= object.requiredHints)
+                textCenter(r, object.x, object.y, object.label,
+                           colorFromHex(object.color), object.scale);
+            else if (object.behavior == "puzzle-stats")
+                textCenter(r, object.x, object.y,
+                    object.label + std::to_string(_punti) + object.dialogueLine1 +
+                    std::to_string(_piume), colorFromHex(object.color), object.scale);
+            else if (object.behavior == "puzzle-result")
+            {
+                const bool show = object.condition == "solved" ? _puzzle.solved()
+                    : object.condition == "correct" ? (!_puzzle.solved() && _puzzleResult > 0)
+                    : object.condition == "wrong" ? (!_puzzle.solved() && _puzzleResult < 0)
+                    : object.condition == "idle" ? (!_puzzle.solved() && _puzzleResult == 0) : false;
+                if (show) textCenter(r, object.x, object.y, object.label,
+                                     colorFromHex(object.color), object.scale);
+            }
+            else if (object.behavior != "puzzle-hint-line" &&
+                     object.behavior != "puzzle-stats" &&
+                     object.behavior != "puzzle-result" &&
+                     object.behavior != "move-count")
+                textCenter(r, object.x, object.y, object.label,
+                           colorFromHex(object.color), object.scale);
+        }
     for (const auto& object : _levelData.objects)
         if (object.scope == "puzzle_ui" && object.type == "ui-button" && object.visible)
         {
@@ -1827,12 +1842,6 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
         line(r, x1 + ux * 6, y1 + uy * 6, x2 - ux * 6, y2 - uy * 6, Col{ 214, 162, 92, 255 }, 12.0f);
         roundedRect(r, x2 - ux * 12 - 9, y2 - uy * 12 - 9, 18, 18, 9, Col{ 190, 52, 40, 255 });
     }
-    if (_puzzle.solved())
-        textCenter(r, 854, 630, "Corretto! La chiave del cancello e' tua.", ink, 2.0f);
-    else if (_puzzleResult != 0)
-        textCenter(r, 854, 630, _puzzleResult > 0 ? "Corretto!" : "Non e' cosi'...", ink, 3.0f);
-    else
-        textCenter(r, 854, 640, "Trascina un fiammifero su una linea tratteggiata", ink, 1.5f);
 }
 
 void PlatformLevelScene::event(SDL_Event& evt)
