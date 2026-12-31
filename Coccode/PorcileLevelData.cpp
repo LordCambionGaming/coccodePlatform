@@ -29,6 +29,7 @@ namespace
     std::string stringValue(const std::string& json, const std::string& key,
                             const std::string& fallback = {})
     {
+        if (json.find("\"" + key + "\"") == std::string::npos) return fallback;
         const std::string tail = fieldTail(json, key);
         const auto first = tail.find('"');
         if (first == std::string::npos) return fallback;
