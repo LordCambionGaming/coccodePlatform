@@ -2342,13 +2342,13 @@ void PlatformLevelScene::update(float dt)
     }
     const LevelObjectData* waterChannel = findObject("water_channel");
     if (waterChannel &&
-        pos.x > waterChannel->x + waterChannel->width - 1.5f &&
+        pos.x > waterChannel->x + waterChannel->width - waterChannel->triggerWidth &&
         pos.x < waterChannel->x + waterChannel->width &&
-        pos.y - formSpec(_animal).halfH < waterChannel->y - 0.35f)
+        pos.y - formSpec(_animal).halfH < waterChannel->y - waterChannel->triggerOffsetY)
     {
         b2Body_SetTransform(_player,
             { waterChannel->x + waterChannel->width * 0.5f,
-              waterChannel->y + 0.3f + formSpec(_animal).halfH },
+              waterChannel->y + waterChannel->exitOffsetY + formSpec(_animal).halfH },
             b2Body_GetRotation(_player));
         b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
         toastConfigured("toast_splash");
@@ -2356,9 +2356,9 @@ void PlatformLevelScene::update(float dt)
     }
     const LevelObjectData* rewardEgg = findObject("village_egg");
     if (rewardEgg && _gateUnlocked && !_eggCollected &&
-        std::fabs(pos.x - rewardEgg->x) < 0.55f &&
+        std::fabs(pos.x - rewardEgg->x) < rewardEgg->interactionRange &&
         std::fabs((pos.y - formSpec(_animal).halfH) -
-                  (rewardEgg->y - 0.25f)) < 0.85f)
+                  (rewardEgg->y - rewardEgg->interactionOffsetY)) < rewardEgg->interactionVerticalRange)
     {
         _eggCollected = true;
         toastConfigured("toast_egg_found");
