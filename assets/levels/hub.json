@@ -851,7 +851,8 @@
       "shadowSize": 24,
       "offsetY": 44,
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
-      "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere."
+      "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
+      "interactionRange": 105
     },
     {
       "id": "npc_pina",
@@ -873,7 +874,8 @@
       "shadowSize": 24,
       "offsetY": 44,
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
-      "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere."
+      "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
+      "interactionRange": 105
     },
     {
       "id": "npc_rooster",
@@ -895,7 +897,8 @@
       "shadowSize": 24,
       "offsetY": 44,
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
-      "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere."
+      "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
+      "interactionRange": 105
     },
     {
       "id": "hub_bounds",
@@ -923,7 +926,14 @@
       "rangeY": 110,
       "height": 96,
       "shadowSize": 30,
-      "opacity": 0.84
+      "opacity": 0.84,
+      "frameSize": 32,
+      "feetOffset": 15,
+      "interactionRange": 120,
+      "dialogueLine1": "BAU BAU! BAU-BAU BAU!",
+      "dialogueAltLine1": "BAU! Da pollo ti capisco: l'ombra e' andata verso il mulino.",
+      "dialogueNightLine1": "BAU. BAU BAU... BAU.",
+      "dialogueNightAltLine1": "Qui resto di guardia. A domattina."
     },
     {
       "id": "hub_cat",
@@ -938,7 +948,10 @@
       "speedY": 0.28,
       "height": 84,
       "shadowSize": 26,
-      "opacity": 0.84
+      "opacity": 0.84,
+      "interactionRange": 82,
+      "dialogueLine1": "MIAO? MRRR... MIAO MIAO.",
+      "dialogueAltLine1": "MIAO. Le impronte girano intorno alla casa."
     },
     {
       "id": "hub_duck",
@@ -955,7 +968,10 @@
       "direction": -1,
       "height": 62,
       "shadowSize": 20,
-      "opacity": 0.875
+      "opacity": 0.875,
+      "interactionRange": 82,
+      "dialogueLine1": "QUA QUA! QUA-QUA QUA!",
+      "dialogueAltLine1": "QUA. Due uova sono rimaste in casa."
     }
   ]
 }
