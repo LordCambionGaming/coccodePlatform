@@ -506,7 +506,9 @@
       "dialogueLine1": "Acqua pulita. Strano, per un porcile.",
       "dialogueLine2": "",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "dialogueFoundLine1": "Tra le assi spunta qualcosa di leggero...",
+      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!"
     },
     {
       "id": "carrots",
@@ -542,7 +544,9 @@
       "dialogueAltLine1": "Solo fieno. E uno starnuto.",
       "dialogueAltLine2": "",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "dialogueFoundLine1": "Tra le assi spunta qualcosa di leggero...",
+      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!"
     },
     {
       "id": "bush_1",
@@ -988,7 +992,9 @@
       "dialogueLine1": "C'e' scritto GHIANDE SCELTE. Dentro: bucce.",
       "dialogueLine2": "",
       "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionVerticalRange": 40,
+      "dialogueFoundLine1": "Tra le assi spunta qualcosa di leggero...",
+      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!"
     },
     {
       "id": "pigpen_gate_interaction",
