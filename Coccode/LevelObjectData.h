@@ -11,6 +11,7 @@ struct LevelObjectData
     std::string scope = "world";
     std::string asset;
     std::string selectedAsset;
+    std::string shadowAsset;
     std::string animation;
     std::string interaction;
     std::string behavior;
@@ -34,6 +35,7 @@ struct LevelObjectData
     float height = 0.0f;
     float promptHeight = 0.0f;
     float scale = 1.0f;
+    float opacity = 1.0f;
     float rotation = 0.0f;
     float depth = 0.0f;
     float range = 0.0f;
