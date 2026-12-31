@@ -182,6 +182,20 @@ PorcileLevelData PorcileLevelData::load(const std::string& path)
     data.ground = tuples<2>(json, "ground");
     data.spots = tuples<2>(json, "spots");
     data.objects = loadObjects(json);
+    if (json.find("\"terrainStyle\"") != std::string::npos)
+    {
+        const std::string style = fieldTail(json, "terrainStyle");
+        data.terrainStyle.soil = stringValue(style, "soil", data.terrainStyle.soil);
+        data.terrainStyle.deepSoil = stringValue(style, "deepSoil", data.terrainStyle.deepSoil);
+        data.terrainStyle.base = stringValue(style, "base", data.terrainStyle.base);
+        data.terrainStyle.flatSurfaceA = stringValue(style, "flatSurfaceA", data.terrainStyle.flatSurfaceA);
+        data.terrainStyle.flatSurfaceB = stringValue(style, "flatSurfaceB", data.terrainStyle.flatSurfaceB);
+        data.terrainStyle.slopeSurface = stringValue(style, "slopeSurface", data.terrainStyle.slopeSurface);
+        data.terrainStyle.deepSoilY = optionalNumber(style, "deepSoilY", data.terrainStyle.deepSoilY);
+        data.terrainStyle.soilOffset = optionalNumber(style, "soilOffset", data.terrainStyle.soilOffset);
+        data.terrainStyle.baseY = optionalNumber(style, "baseY", data.terrainStyle.baseY);
+        data.terrainStyle.surfaceOffset = optionalNumber(style, "surfaceOffset", data.terrainStyle.surfaceOffset);
+    }
     for (const auto& object : data.objects)
         if (object.type == "platform")
             data.ledges.push_back({ object.x, object.width, object.y });
