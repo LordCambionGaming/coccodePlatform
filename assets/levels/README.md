@@ -18,3 +18,7 @@ I layer sono `background`, `decor`, `scene`, `front`, `terrain` e `collision`. L
 Il JSON contiene geometria e dati posizionali. La logica di movimento, Box2D, interazioni, enigmi e animazioni resta in C++. In questo modo la conversione dei dati non cambia le regole del gameplay.
 
 Il loader attuale valida dimensioni e lunghezza dei layer. Non e' ancora una migrazione completa di tutte le scene: il porcile e le sue interazioni specifiche verranno portati nella stessa architettura in uno step successivo.
+
+## Porcile
+
+Il livello porcile usa `porcile.json` per lunghezza, punto di ingresso, profilo del terreno, piattaforme e punti di interazione. Movimento, animazioni, personaggi, dialoghi e regole dell'enigma del recinto restano nella scena C++.
