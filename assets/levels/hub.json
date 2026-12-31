@@ -1464,13 +1464,21 @@
       "id": "day_sky",
       "type": "sky",
       "scope": "sky",
-      "asset": "cielo_giorno"
+      "asset": "cielo_giorno",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
     },
     {
       "id": "night_sky",
       "type": "sky",
       "scope": "sky",
-      "asset": "cielo_notte"
+      "asset": "cielo_notte",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
     },
     {
       "id": "mountains_layer",
@@ -1579,7 +1587,9 @@
       "phase": 0,
       "direction": 1,
       "stateIndex": 0,
-      "frameRate": 7
+      "frameRate": 7,
+      "offsetX": -140,
+      "frameCount": 4
     },
     {
       "id": "sky_bird_2",
@@ -1597,7 +1607,9 @@
       "phase": 2,
       "direction": 1,
       "stateIndex": 1,
-      "frameRate": 7
+      "frameRate": 7,
+      "offsetX": -140,
+      "frameCount": 4
     },
     {
       "id": "sky_bird_3",
@@ -1615,7 +1627,9 @@
       "phase": 4,
       "direction": -1,
       "stateIndex": 2,
-      "frameRate": 7
+      "frameRate": 7,
+      "offsetX": -140,
+      "frameCount": 4
     },
     {
       "id": "sky_bird_4",
@@ -1633,7 +1647,9 @@
       "phase": 6,
       "direction": 1,
       "stateIndex": 3,
-      "frameRate": 7
+      "frameRate": 7,
+      "offsetX": -140,
+      "frameCount": 4
     },
     {
       "id": "sky_bird_5",
@@ -1651,7 +1667,9 @@
       "phase": 8,
       "direction": 1,
       "stateIndex": 4,
-      "frameRate": 7
+      "frameRate": 7,
+      "offsetX": -140,
+      "frameCount": 4
     },
     {
       "id": "hub_egg_icon",
