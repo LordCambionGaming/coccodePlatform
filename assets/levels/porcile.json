@@ -298,7 +298,8 @@
       "shadowWidth": 0.56,
       "shadowHeight": 0.14,
       "shadowOffsetX": -0.28,
-      "shadowOffsetY": -0.07
+      "shadowOffsetY": -0.07,
+      "solvedAnimation": "azione"
     },
     {
       "id": "pig_2",
@@ -315,7 +316,8 @@
       "shadowWidth": 0.56,
       "shadowHeight": 0.14,
       "shadowOffsetX": -0.28,
-      "shadowOffsetY": -0.07
+      "shadowOffsetY": -0.07,
+      "solvedAnimation": "azione"
     },
     {
       "id": "pig_3",
@@ -332,7 +334,8 @@
       "shadowWidth": 0.56,
       "shadowHeight": 0.14,
       "shadowOffsetX": -0.28,
-      "shadowOffsetY": -0.07
+      "shadowOffsetY": -0.07,
+      "solvedAnimation": "azione"
     },
     {
       "id": "pig_4",
@@ -349,7 +352,8 @@
       "shadowWidth": 0.56,
       "shadowHeight": 0.14,
       "shadowOffsetX": -0.28,
-      "shadowOffsetY": -0.07
+      "shadowOffsetY": -0.07,
+      "solvedAnimation": "azione"
     },
     {
       "id": "pig_5",
@@ -366,7 +370,8 @@
       "shadowWidth": 0.56,
       "shadowHeight": 0.14,
       "shadowOffsetX": -0.28,
-      "shadowOffsetY": -0.07
+      "shadowOffsetY": -0.07,
+      "solvedAnimation": "azione"
     },
     {
       "id": "pig_6",
@@ -383,7 +388,8 @@
       "shadowWidth": 0.56,
       "shadowHeight": 0.14,
       "shadowOffsetX": -0.28,
-      "shadowOffsetY": -0.07
+      "shadowOffsetY": -0.07,
+      "solvedAnimation": "azione"
     },
     {
       "id": "frog_guest",
@@ -1091,7 +1097,9 @@
       "behavior": "drift",
       "speed": 8,
       "parallax": 0.05,
-      "depth": -95
+      "depth": -95,
+      "range": 1600,
+      "offsetX": 160
     },
     {
       "id": "cloud_2",
@@ -1103,7 +1111,9 @@
       "behavior": "drift",
       "speed": 11,
       "parallax": 0.05,
-      "depth": -95
+      "depth": -95,
+      "range": 1600,
+      "offsetX": 160
     },
     {
       "id": "cloud_3",
@@ -1115,7 +1125,9 @@
       "behavior": "drift",
       "speed": 14,
       "parallax": 0.05,
-      "depth": -95
+      "depth": -95,
+      "range": 1600,
+      "offsetX": 160
     },
     {
       "id": "cloud_4",
@@ -1127,7 +1139,9 @@
       "behavior": "drift",
       "speed": 17,
       "parallax": 0.05,
-      "depth": -95
+      "depth": -95,
+      "range": 1600,
+      "offsetX": 160
     },
     {
       "id": "bird_1",
@@ -1140,7 +1154,12 @@
       "speed": 18,
       "parallax": 0.08,
       "phase": 0,
-      "depth": -94
+      "depth": -94,
+      "speedY": 1.4,
+      "rangeY": 5,
+      "frameCount": 3,
+      "stateIndex": 2,
+      "frameRate": 7
     },
     {
       "id": "bird_2",
@@ -1153,7 +1172,12 @@
       "speed": 21,
       "parallax": 0.08,
       "phase": 1,
-      "depth": -94
+      "depth": -94,
+      "speedY": 1.4,
+      "rangeY": 5,
+      "frameCount": 3,
+      "stateIndex": 2,
+      "frameRate": 7
     },
     {
       "id": "bird_3",
@@ -1166,7 +1190,12 @@
       "speed": 24,
       "parallax": 0.08,
       "phase": 2,
-      "depth": -94
+      "depth": -94,
+      "speedY": 1.4,
+      "rangeY": 5,
+      "frameCount": 3,
+      "stateIndex": 2,
+      "frameRate": 7
     },
     {
       "id": "bird_4",
@@ -1179,7 +1208,12 @@
       "speed": 27,
       "parallax": 0.08,
       "phase": 3,
-      "depth": -94
+      "depth": -94,
+      "speedY": 1.4,
+      "rangeY": 5,
+      "frameCount": 3,
+      "stateIndex": 2,
+      "frameRate": 7
     },
     {
       "id": "bird_5",
@@ -1192,7 +1226,12 @@
       "speed": 30,
       "parallax": 0.08,
       "phase": 4,
-      "depth": -94
+      "depth": -94,
+      "speedY": 1.4,
+      "rangeY": 5,
+      "frameCount": 3,
+      "stateIndex": 2,
+      "frameRate": 7
     },
     {
       "id": "mountains_parallax",
