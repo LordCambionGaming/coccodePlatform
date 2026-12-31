@@ -22,3 +22,25 @@ Il loader attuale valida dimensioni e lunghezza dei layer. Non e' ancora una mig
 ## Porcile
 
 Il livello porcile usa `porcile.json` per lunghezza, punto di ingresso, profilo del terreno, piattaforme e punti di interazione. Movimento, animazioni, personaggi, dialoghi e regole dell'enigma del recinto restano nella scena C++.
+
+## Oggetti di scena JSON (porcile, prima migrazione)
+
+Il porcile introduce l'array `objects`: ogni istanza ha un `id` stabile, un `type`, un `asset`, coordinate mondo `x/y`, profondita' `depth` e proprieta' opzionali. Il loader crea `LevelObjectData`; il renderer usa il tipo per disegnare l'istanza. Per spostare o rimuovere un elemento si modifica il JSON.
+
+Proprieta' comuni:
+- `id`, `type`, `asset`: identificazione, renderer e risorsa.
+- `x`, `y`: posizione nel mondo; per gli oggetti `art`, `y` e' il punto d'appoggio.
+- `width`, `height`, `scale`, `rotation`, `flipX`: dimensioni e trasformazione.
+- `depth`, `visible`: ordinamento e visibilita'.
+- `animation`, `direction`, `behavior`, `range`, `phase`: configurazione delle entita' animate.
+- `interaction`: identificatore del punto d'interazione associato.
+
+Tipi attualmente renderizzati:
+- `art`: sprite dal catalogo `assets/art`.
+- `image`: immagine con dimensioni esplicite.
+- `animal`: entita' animata tramite il sistema degli attori.
+- `fence`: segmento di staccionata.
+- `tile-strip`: fascia ripetuta di tile.
+- `platform`: piattaforma visiva e superficie fisica; il loader ricava la geometria di collisione dalla sua posizione e dimensione.
+
+La migrazione non e' ancora completa: cielo, parallasse, nuvole, uccelli, terreno a tile, alcune decorazioni ambientali e gli elementi dell'enigma/UI sono ancora generati da codice. Vanno trasferiti prima di dichiarare il livello interamente configurabile.
