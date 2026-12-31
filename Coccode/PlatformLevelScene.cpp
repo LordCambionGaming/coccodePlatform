@@ -1692,21 +1692,43 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
 // Riquadro dialogo in basso: nome, testo, continua con E.
 void PlatformLevelScene::renderDialogue(SDL_Renderer* r)
 {
-    if (!_dialogueOpen)
-        return;
-    roundedRect(r, 140, 516, 1000, 150, 16, Col{ 248, 232, 196, 248 });
-    rectOutline(r, 140, 516, 1000, 150, DBROWN, 4);
-    rectOutline(r, 150, 526, 980, 130, BRASS, 2);
-    roundedRect(r, 168, 492, 330, 44, 10, PETROL);
-    rectOutline(r, 168, 492, 330, 44, DBROWN, 3);
-    textCenter(r, 333, 504, _dialogueName,
-               Col{ 255, 240, 205, 255 }, 1.9f);
-    text(r, 196, 556, _dialogueLine1, DBROWN, 2.0f);
-    text(r, 196, 592, _dialogueLine2, DBROWN, 2.0f);
-    const float bob = std::sin(_time * 5.0f) * 3.0f;
-    triangle(r, 1086, 622 + bob, 1102, 622 + bob, 1094, 638 + bob,
-             Col{ 138, 44, 38, 255 });
-    text(r, 196, 632, "E / CLICK: CONTINUA", GREY, 1.4f);
+    if (!_dialogueOpen) return;
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "world_ui" || !object.visible) continue;
+        const Col color = colorFromHex(object.color);
+        if (object.type == "ui-panel" && object.behavior == "dialogue-panel")
+            roundedRect(r, object.x, object.y, object.width, object.height,
+                        object.range, color);
+        else if (object.type == "ui-panel" && object.behavior == "dialogue-outline")
+            rectOutline(r, object.x, object.y, object.width, object.height,
+                        color, object.thickness);
+        else if (object.type == "ui-text")
+        {
+            if (object.behavior == "dialogue-name")
+                textCenter(r, object.x, object.y, _dialogueName, color, object.scale);
+            else if (object.behavior == "dialogue-line1")
+                text(r, object.x, object.y, _dialogueLine1, color, object.scale);
+            else if (object.behavior == "dialogue-line2")
+                text(r, object.x, object.y, _dialogueLine2, color, object.scale);
+            else if (object.behavior == "dialogue-continue")
+                text(r, object.x, object.y, object.label, color, object.scale);
+        }
+        else if (object.type == "ui-icon" && object.behavior == "dialogue-arrow")
+        {
+            const float bob = std::sin(_time * object.speed) * object.range;
+            triangle(r, object.x - object.width * 0.5f, object.y + bob,
+                     object.x + object.width * 0.5f, object.y + bob,
+                     object.x, object.y + object.height + bob, color);
+        }
+    }
 }
 
 // Schermata enigma: a sinistra il testo con numero, punti e
