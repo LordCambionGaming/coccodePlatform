@@ -300,7 +300,7 @@ void PorcileScene::puzzleClick(float mx, float my)
             "", "SERVONO TUTTE E TRE LE STACCIONATE", "DUE MAIALI INSIEME: VOLANO MUSATE!",
             "LA RANA GRACIDA OFFESA: VUOLE IL SUO VICINO",
             "LA PECORA BELA: NON E' COL SUO AMICO", "IL CONIGLIO PESTA LA ZAMPA: E IL MIO POSTO?" };
-        const pp::Result res = pp::check(_fences, _count);
+        const pp::Result res = pp::check(_fences, _count, _levelData.penAnimals, _levelData.penPosts);
         if (res == pp::OK)
         {
             _solved = true;
@@ -312,15 +312,15 @@ void PorcileScene::puzzleClick(float mx, float my)
         return;
     }
     if (!_hammer) { message("SENZA MAZZUOLO LE STACCIONATE NON SI PIANTANO"); return; }
-    for (int i = 0; i < pp::POSTS; i++)
+    for (int i = 0; i < static_cast<int>(_levelData.penPosts.size()); i++)
     {
-        const auto p = pp::post(i);
+        const auto& p = _levelData.penPosts[i];
         if (std::hypot(mx - PX - p[0], my - PY - p[1]) > 22) continue;
         if (_first < 0 || _first == i) _first = _first == i ? -1 : i;
         else if (_count == 3) { message("HAI GIA' TRE STACCIONATE"); _first = -1; }
         else
         {
-            if (!pp::allowed({ _first, i })) message("DI LI' NON PASSA: STESSO LATO O BESTIA DI MEZZO");
+            if (!pp::allowed({ _first, i }, _levelData.penAnimals, _levelData.penPosts)) message("DI LI' NON PASSA: STESSO LATO O BESTIA DI MEZZO");
             else { _fences[_count++] = { _first, i }; _msgTime = 0; }
             _first = -1;
         }
@@ -328,7 +328,7 @@ void PorcileScene::puzzleClick(float mx, float my)
     }
     // Click su una staccionata gia' piantata: la si toglie.
     for (int j = 0; j < _count; j++)
-        if (std::fabs(pp::side(_fences[j], mx - PX, my - PY)) < 10 &&
+        if (std::fabs(pp::side(_fences[j], mx - PX, my - PY, _levelData.penPosts)) < 10 &&
             inside(mx, my, { PX, PY, pp::SIZE, pp::SIZE }))
         {
             _fences[j] = _fences[--_count];
@@ -575,28 +575,52 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
 
 void PorcileScene::renderPuzzle(SDL_Renderer* r)
 {
-    tiles(r, "parete", 0, 0, 40, 23);
-    tiles(r, "prato", PX - 22, PY - 22, 21, 21);
-    for (int i = 0; i < 18; i++)
-        art(r, "ciuffo", PX + float((i * 241) % 600), PY + 40 + float((i * 139) % 560));
+    // Fondale, vegetazione e animali del recinto sono oggetti JSON
+    // con scope "pen". Le tre staccionate restano stato di gioco:
+    // i loro estremi fanno riferimento agli oggetti post del JSON.
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "tile-grid" && object.visible)
+            tiles(r, object.asset, object.x, object.y,
+                  static_cast<int>(object.width), static_cast<int>(object.height));
+
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "art" &&
+            object.depth < 2.0f && object.visible)
+            art(r, object.asset, PX + object.x, PY + object.y,
+                std::max(1, static_cast<int>(std::round(object.scale))));
+
     for (int j = 0; j < _count; j++)
     {
-        const auto a = pp::post(_fences[j].first), b = pp::post(_fences[j].second);
+        const auto& a = _levelData.penPosts.at(_fences[j].first);
+        const auto& b = _levelData.penPosts.at(_fences[j].second);
         fence(r, PX + a[0], PY + a[1], PX + b[0], PY + b[1]);
     }
-    static const char* ids[3] = { "rana_idle", "pecora_idle", "coniglio_idle" };
-    for (int i = 0; i < pp::ANIMALS; i++)
+
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "animal" && object.visible)
+            beast(r, object.asset + "_" + object.animation,
+                  PX + object.x, PY + object.y + 24.0f,
+                  object.width > 0.0f ? object.width : 96.0f,
+                  object.direction, _time);
+
+    int postIndex = 0;
+    for (const auto& object : _levelData.objects)
     {
-        const float x = PX + pp::POS[i][0], y = PY + pp::POS[i][1] + 24;
-        beast(r, i < pp::PIGS ? "maiale_idle" : ids[i - pp::PIGS], x, y, 96, i % 2 ? 1 : -1, _time);
-        if (i < pp::PIGS) pigMark(r, i, x, y);
+        if (object.scope != "pen" || object.type != "post" || !object.visible)
+            continue;
+        const float x = PX + object.x, y = PY + object.y;
+        if (postIndex == _first) art(r, "porcile/paletto_scelto", x, y + 16.0f);
+        art(r, object.asset, x, y + 12.0f,
+            std::max(1, static_cast<int>(std::round(object.scale))));
+        ++postIndex;
     }
-    for (int i = 0; i < pp::POSTS; i++)
-    {
-        const auto p = pp::post(i);
-        if (i == _first) art(r, "porcile/paletto_scelto", PX + p[0], PY + p[1] + 16);
-        art(r, "porcile/paletto", PX + p[0], PY + p[1] + 12);
-    }
+
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "art" &&
+            object.depth >= 2.0f && object.visible)
+            art(r, object.asset, PX + object.x, PY + object.y,
+                std::max(1, static_cast<int>(std::round(object.scale))));
+
     static const char* notes[5][2] = {
         { "3 STACCIONATE DRITTE", "" }, { "UN MAIALE PER ZONA", "" },
         { "RANA: COL FIOCCO", "ROSSO" }, { "PECORA: COL MAIALE", "INFANGATO" },
