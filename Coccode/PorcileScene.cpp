@@ -122,7 +122,7 @@ namespace
 
 PorcileScene::PorcileScene()
     : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
-      _levelData(PorcileLevelData::load("assets/levels/porcile.json"))
+      _levelData(LevelData::load("assets/levels/porcile.json"))
 {
     _x = _levelData.spawnX;
     _y = _levelData.spawnFeetY;
@@ -214,7 +214,7 @@ void PorcileScene::step(float dt, float move, bool jump)
     _y += _vy * dt;
     _grounded = false;
     float floor = groundY(_x);
-    for (const auto& l : _levelData.ledges)
+    for (const auto& l : _levelData.platforms)
         if (_x > l[0] - 8 && _x < l[0] + l[1] + 8 && prevY <= l[2] + 1.0f && l[2] < floor)
             floor = l[2];
     // In discesa resta attaccato al terreno.
