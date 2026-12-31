@@ -811,11 +811,34 @@ namespace
 
 }
 
+const LevelObjectData* PlatformLevelScene::findObject(const std::string& id) const
+{
+    for (const auto& object : _levelData.objects)
+        if (object.id == id) return &object;
+    return nullptr;
+}
+
+const LevelObjectData* PlatformLevelScene::hotspotAt(int index) const
+{
+    if (index < 0) return nullptr;
+    int current = 0;
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "world" || object.type != "hotspot" || !object.visible)
+            continue;
+        if (current++ == index) return &object;
+    }
+    return nullptr;
+}
+
 bool PlatformLevelScene::nearPuzzleStation() const
 {
+    const LevelObjectData* station = findObject("puzzle_station");
+    if (!station) return false;
     const b2Vec2 pos = b2Body_GetPosition(_player);
-    return std::fabs(pos.x - STATION_X) < 1.15f &&
-           std::fabs((pos.y - formSpec(_animal).halfH) - STATION_FEET_Y) < 1.2f;
+    const float feetY = pos.y - formSpec(_animal).halfH;
+    return std::fabs(pos.x - station->x) < station->width &&
+           std::fabs(feetY - station->y) < station->height;
 }
 
 int PlatformLevelScene::nearestHotspot() const
@@ -823,15 +846,19 @@ int PlatformLevelScene::nearestHotspot() const
     const b2Vec2 pos = b2Body_GetPosition(_player);
     const float feetY = pos.y - formSpec(_animal).halfH;
     int best = -1;
+    int index = 0;
     float bestDist = 1.05f;
-    for (int i = 0; i < 7; i++)
+    for (const auto& object : _levelData.objects)
     {
-        const float d = std::fabs(pos.x - HOTSPOTS[i].x);
-        if (d < bestDist && std::fabs(feetY - HOTSPOTS[i].feetY) < 1.1f)
+        if (object.scope != "world" || object.type != "hotspot" || !object.visible)
+            continue;
+        const float d = std::fabs(pos.x - object.x);
+        if (d < bestDist && std::fabs(feetY - object.y) < 1.1f)
         {
             bestDist = d;
-            best = i;
+            best = index;
         }
+        ++index;
     }
     return best;
 }
@@ -851,10 +878,11 @@ void PlatformLevelScene::openDialogue(const std::string& name,
 // animali (capiti solo in forma pollo) e piume nascoste.
 void PlatformLevelScene::examineHotspot(int index)
 {
-    if (index < 0 || index > 6)
+    const LevelObjectData* hotspot = hotspotAt(index);
+    if (!hotspot || index >= 7)
         return;
     _examined[index] = true;
-    std::string name = HOTSPOTS[index].name;
+    std::string name = hotspot->label;
     std::string line1, line2;
     int feather = -1; // quale piuma nascosta sta qui
     switch (index)
