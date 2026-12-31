@@ -2,6 +2,7 @@
 #include "Scene.h"
 #include "Draw.h"
 #include "PauseMenu.h"
+#include "LevelData.h"
 #include <string>
 #include <vector>
 
@@ -30,6 +31,7 @@ private:
     bool _dogBarking = false;
     bool _dogWalking = false;
     PauseMenu _pause;
+    LevelData _levelData;
     int _deliverStep = 0;          // 0 libero, 1-2 cammina al nido
     float _doneT = 0.0f;
     int _cut = 0;                  // passo della cutscene serale
