@@ -7143,7 +7143,8 @@
       "speed": 30,
       "depth": 3,
       "color": "#52341E",
-      "range": 8
+      "range": 8,
+      "offsetY": 61
     },
     {
       "id": "water_channel",
@@ -7171,7 +7172,9 @@
       "range": 0.3,
       "speed": 0.55,
       "phase": 0,
-      "depth": 6
+      "depth": 6,
+      "shadowSize": 30,
+      "opacity": 0.875
     },
     {
       "id": "pina_duck",
@@ -7185,7 +7188,9 @@
       "range": 0.3,
       "speed": 0.7,
       "phase": 2,
-      "depth": 6
+      "depth": 6,
+      "shadowSize": 30,
+      "opacity": 0.875
     },
     {
       "id": "ground_find_1",
@@ -7919,7 +7924,8 @@
       "x": 2.9,
       "y": 0,
       "scale": 2,
-      "depth": 6
+      "depth": 6,
+      "stateIndex": 0
     },
     {
       "id": "matchstick_pickup_2",
@@ -7928,7 +7934,8 @@
       "x": 21.4,
       "y": 0,
       "scale": 2,
-      "depth": 6
+      "depth": 6,
+      "stateIndex": 1
     },
     {
       "id": "house_floor_anchor",
