@@ -225,7 +225,7 @@ LevelData LevelData::load(const std::string& path)
             throw std::runtime_error("Level JSON: coordinate ground non crescenti");
 
     if (data.length > 0.0f &&
-        (!data.hasPenViewport || data.penFenceAsset.empty() ||
+        (!data.hasPenViewport || (!data.penPosts.empty() && data.penFenceAsset.empty()) ||
          data.penViewport[2] <= 0.0f || data.penViewport[3] <= 0.0f))
         throw std::runtime_error("Level JSON: geometria del porcile/recinto incompleta");
 
