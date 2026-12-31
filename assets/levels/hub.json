@@ -984,7 +984,10 @@
       "promptOffsetY": -112,
       "dialogueTitle": "IL CANE",
       "scale": 2.4,
-      "color": "#F6D365"
+      "color": "#F6D365",
+      "frameCount": 2,
+      "frameRate": 1.2,
+      "frameHeight": 32
     },
     {
       "id": "hub_cat",
