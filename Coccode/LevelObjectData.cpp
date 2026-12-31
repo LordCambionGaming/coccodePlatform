@@ -132,6 +132,13 @@ std::vector<LevelObjectData> loadLevelObjects(const std::string& path)
         object.behavior = stringField(entry, "behavior");
         object.condition = stringField(entry, "condition");
         object.label = stringField(entry, "label");
+        object.dialogueTitle = stringField(entry, "dialogueTitle");
+        object.dialogueLine1 = stringField(entry, "dialogueLine1");
+        object.dialogueLine2 = stringField(entry, "dialogueLine2");
+        object.dialogueAltLine1 = stringField(entry, "dialogueAltLine1");
+        object.dialogueAltLine2 = stringField(entry, "dialogueAltLine2");
+        object.clueLine1 = stringField(entry, "clueLine1");
+        object.clueLine2 = stringField(entry, "clueLine2");
         object.parent = stringField(entry, "parent");
         object.color = stringField(entry, "color");
         object.color2 = stringField(entry, "color2");
