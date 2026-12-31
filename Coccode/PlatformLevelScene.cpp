@@ -181,6 +181,26 @@ PlatformLevelScene::PlatformLevelScene(int levelIndex)
         puzzleStart[i] = static_cast<int>(start->targetX);
     }
     _puzzle.setStartSlots(puzzleStart);
+    std::array<int, 4> solutionA{}, solutionB{};
+    std::array<bool, 4> hasSolutionA{}, hasSolutionB{};
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "match-solution")
+        {
+            if (object.condition == "solution-a")
+            {
+                solutionA[object.stateIndex] = static_cast<int>(object.targetX);
+                hasSolutionA[object.stateIndex] = true;
+            }
+            else if (object.condition == "solution-b")
+            {
+                solutionB[object.stateIndex] = static_cast<int>(object.targetX);
+                hasSolutionB[object.stateIndex] = true;
+            }
+        }
+    if (!std::all_of(hasSolutionA.begin(), hasSolutionA.end(), [](bool v) { return v; }) ||
+        !std::all_of(hasSolutionB.begin(), hasSolutionB.end(), [](bool v) { return v; }))
+        throw std::runtime_error("Soluzioni match puzzle incomplete nel JSON");
+    _puzzle.setSolutionSlots(solutionA, solutionB);
 
     // La camera deve partire centrata sullo spawn reale. Il valore
     // predefinito 10.0 mostrava il personaggio vicino al bordo sinistro
