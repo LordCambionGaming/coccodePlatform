@@ -1478,7 +1478,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": -1
+      "direction": -1,
+      "offsetY": 24
     },
     {
       "id": "pen_animal_2",
@@ -1490,7 +1491,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": 1
+      "direction": 1,
+      "offsetY": 24
     },
     {
       "id": "pen_animal_3",
@@ -1502,7 +1504,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": -1
+      "direction": -1,
+      "offsetY": 24
     },
     {
       "id": "pen_animal_4",
@@ -1514,7 +1517,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": 1
+      "direction": 1,
+      "offsetY": 24
     },
     {
       "id": "pen_animal_5",
@@ -1526,7 +1530,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": -1
+      "direction": -1,
+      "offsetY": 24
     },
     {
       "id": "pen_animal_6",
@@ -1538,7 +1543,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": 1
+      "direction": 1,
+      "offsetY": 24
     },
     {
       "id": "pen_animal_7",
@@ -1550,7 +1556,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": -1
+      "direction": -1,
+      "offsetY": 24
     },
     {
       "id": "pen_animal_8",
@@ -1562,7 +1569,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": 1
+      "direction": 1,
+      "offsetY": 24
     },
     {
       "id": "pen_animal_9",
@@ -1574,7 +1582,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": -1
+      "direction": -1,
+      "offsetY": 24
     },
     {
       "id": "pen_animal_10",
@@ -1586,7 +1595,8 @@
       "depth": 2,
       "animation": "idle",
       "width": 96,
-      "direction": 1
+      "direction": 1,
+      "offsetY": 24
     },
     {
       "id": "pen_post_1",
@@ -1597,7 +1607,9 @@
       "y": 0,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_2",
@@ -1608,7 +1620,9 @@
       "y": 0,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_3",
@@ -1619,7 +1633,9 @@
       "y": 0,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_4",
@@ -1630,7 +1646,9 @@
       "y": 0,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_5",
@@ -1641,7 +1659,9 @@
       "y": 0,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_6",
@@ -1652,7 +1672,9 @@
       "y": 103.33333333333333,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_7",
@@ -1663,7 +1685,9 @@
       "y": 206.66666666666666,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_8",
@@ -1674,7 +1698,9 @@
       "y": 310,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_9",
@@ -1685,7 +1711,9 @@
       "y": 413.3333333333333,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_10",
@@ -1696,7 +1724,9 @@
       "y": 516.6666666666666,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_11",
@@ -1707,7 +1737,9 @@
       "y": 620,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_12",
@@ -1718,7 +1750,9 @@
       "y": 620,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_13",
@@ -1729,7 +1763,9 @@
       "y": 620,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_14",
@@ -1740,7 +1776,9 @@
       "y": 620,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_15",
@@ -1751,7 +1789,9 @@
       "y": 620,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_16",
@@ -1762,7 +1802,9 @@
       "y": 103.33333333333333,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_17",
@@ -1773,7 +1815,9 @@
       "y": 206.66666666666666,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_18",
@@ -1784,7 +1828,9 @@
       "y": 310,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_19",
@@ -1795,7 +1841,9 @@
       "y": 413.3333333333333,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_post_20",
@@ -1806,7 +1854,9 @@
       "y": 516.6666666666666,
       "depth": 3,
       "scale": 2,
-      "selectedAsset": "porcile/paletto_scelto"
+      "selectedAsset": "porcile/paletto_scelto",
+      "offsetY": 12,
+      "selectedOffsetY": 16
     },
     {
       "id": "pen_pig_bow",
