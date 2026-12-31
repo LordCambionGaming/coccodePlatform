@@ -6941,5 +6941,368 @@
       1,
       1
     ]
-  }
+  },
+  "objects": [
+    {
+      "id": "house",
+      "type": "pix",
+      "asset": "casa",
+      "x": 11,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "mill",
+      "type": "pix",
+      "asset": "mulino",
+      "x": 26.75,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "mill_lock",
+      "type": "pix",
+      "asset": "lucchetto",
+      "x": 26.75,
+      "y": 2.85,
+      "behavior": "world",
+      "scale": 2,
+      "depth": 7
+    },
+    {
+      "id": "sign_west",
+      "type": "pix",
+      "asset": "cartello",
+      "x": 2.2,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "sign_east",
+      "type": "pix",
+      "asset": "cartello",
+      "x": 5.9,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "flag",
+      "type": "pix",
+      "asset": "bandiera",
+      "x": 9,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "barrel",
+      "type": "pix",
+      "asset": "barile",
+      "x": 14.75,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "crate",
+      "type": "pix",
+      "asset": "cassa",
+      "x": 15.3,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "well",
+      "type": "pix",
+      "asset": "pozzo",
+      "x": 17.5,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "lamp_post",
+      "type": "pix",
+      "asset": "lampione",
+      "x": 16.2,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "bush_1",
+      "type": "pix",
+      "asset": "cespuglio",
+      "x": 3.6,
+      "y": 2,
+      "behavior": "grounded-rustle",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "bush_2",
+      "type": "pix",
+      "asset": "cespuglio",
+      "x": 7.25,
+      "y": 2,
+      "behavior": "grounded-rustle",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "bush_3",
+      "type": "pix",
+      "asset": "cespuglio",
+      "x": 12.9,
+      "y": 2,
+      "behavior": "grounded-rustle",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "bush_4",
+      "type": "pix",
+      "asset": "cespuglio",
+      "x": 24.9,
+      "y": 2,
+      "behavior": "grounded-rustle",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "bush_5",
+      "type": "pix",
+      "asset": "cespuglio",
+      "x": 29.2,
+      "y": 2,
+      "behavior": "grounded-rustle",
+      "scale": 2,
+      "depth": 5
+    },
+    {
+      "id": "flowers_1",
+      "type": "pix",
+      "asset": "fiori",
+      "x": 1,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 4
+    },
+    {
+      "id": "flowers_2",
+      "type": "pix",
+      "asset": "fiori",
+      "x": 8.6,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 4
+    },
+    {
+      "id": "flowers_3",
+      "type": "pix",
+      "asset": "fiori",
+      "x": 16,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 4
+    },
+    {
+      "id": "flowers_4",
+      "type": "pix",
+      "asset": "fiori",
+      "x": 25,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 4
+    },
+    {
+      "id": "flowers_5",
+      "type": "pix",
+      "asset": "fiori",
+      "x": 29.6,
+      "y": 2,
+      "behavior": "grounded",
+      "scale": 2,
+      "depth": 4
+    },
+    {
+      "id": "water_wheel",
+      "type": "wheel",
+      "asset": "ruota",
+      "x": 23.75,
+      "y": 2.75,
+      "width": 1.95,
+      "height": 0.25,
+      "scale": 2,
+      "speed": 30,
+      "depth": 3
+    },
+    {
+      "id": "water_channel",
+      "type": "water",
+      "asset": "",
+      "x": 20,
+      "y": 2.2,
+      "width": 4.5,
+      "height": 1.2,
+      "depth": 2
+    },
+    {
+      "id": "grandma_chicken",
+      "type": "animal",
+      "asset": "chicken",
+      "animation": "idle",
+      "x": 6.6,
+      "y": 2,
+      "width": 38,
+      "behavior": "walker",
+      "range": 0.3,
+      "speed": 0.55,
+      "phase": 0,
+      "depth": 6
+    },
+    {
+      "id": "pina_duck",
+      "type": "animal",
+      "asset": "duck",
+      "animation": "idle",
+      "x": 18.55,
+      "y": 2,
+      "width": 38,
+      "behavior": "walker",
+      "range": 0.3,
+      "speed": 0.7,
+      "phase": 2,
+      "depth": 6
+    },
+    {
+      "id": "ground_find_1",
+      "type": "ground-find",
+      "asset": "osso",
+      "x": 2.6,
+      "y": -0.63,
+      "rotation": -7,
+      "scale": 2,
+      "depth": 1
+    },
+    {
+      "id": "ground_find_2",
+      "type": "ground-find",
+      "asset": "tesoro",
+      "x": 8.3,
+      "y": -0.45,
+      "rotation": 5,
+      "scale": 2,
+      "depth": 1
+    },
+    {
+      "id": "ground_find_3",
+      "type": "ground-find",
+      "asset": "teschio",
+      "x": 13.1,
+      "y": -0.27,
+      "rotation": -4,
+      "scale": 2,
+      "depth": 1
+    },
+    {
+      "id": "ground_find_4",
+      "type": "ground-find",
+      "asset": "bomba",
+      "x": 17.9,
+      "y": -0.55,
+      "rotation": 8,
+      "scale": 2,
+      "depth": 1
+    },
+    {
+      "id": "ground_find_5",
+      "type": "ground-find",
+      "asset": "sasso",
+      "x": 28.4,
+      "y": -0.33,
+      "rotation": -2,
+      "scale": 2,
+      "depth": 1
+    },
+    {
+      "id": "bridge_support_1",
+      "type": "bridge-support",
+      "asset": "",
+      "x": 20.5,
+      "y": 1,
+      "width": 0.25,
+      "height": 1.5,
+      "depth": 3
+    },
+    {
+      "id": "bridge_support_2",
+      "type": "bridge-support",
+      "asset": "",
+      "x": 21.5,
+      "y": 1,
+      "width": 0.25,
+      "height": 1.5,
+      "depth": 3
+    },
+    {
+      "id": "bridge_support_3",
+      "type": "bridge-support",
+      "asset": "",
+      "x": 22.5,
+      "y": 1,
+      "width": 0.25,
+      "height": 1.5,
+      "depth": 3
+    },
+    {
+      "id": "bridge",
+      "type": "bridge",
+      "asset": "",
+      "x": 20,
+      "y": 2.5,
+      "width": 3,
+      "height": 0.22,
+      "depth": 4
+    },
+    {
+      "id": "mill_gate",
+      "type": "gate",
+      "asset": "cancello",
+      "x": 28.7,
+      "y": 2.5,
+      "width": 0.6,
+      "height": 1,
+      "depth": 7
+    },
+    {
+      "id": "gate_lock",
+      "type": "pix",
+      "asset": "lucchetto",
+      "x": 28.7,
+      "y": 2.1,
+      "behavior": "world",
+      "scale": 2,
+      "condition": "gate_locked",
+      "depth": 8
+    }
+  ]
 }
