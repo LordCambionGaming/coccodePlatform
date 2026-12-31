@@ -1,11 +1,18 @@
 #include "LevelData.h"
+
 #include <cctype>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
 
 namespace
 {
+    bool hasKey(const std::string& json, const std::string& key)
+    {
+        return json.find("\"" + key + "\"") != std::string::npos;
+    }
+
     std::string valueAfter(const std::string& json, const std::string& key)
     {
         const std::string token = "\"" + key + "\"";
@@ -15,23 +22,30 @@ namespace
         const auto colon = json.find(':', keyPos + token.size());
         if (colon == std::string::npos)
             throw std::runtime_error("Level JSON: campo non valido: " + key);
-        auto begin = json.find_first_not_of(" \t\r\n", colon + 1);
+        const auto begin = json.find_first_not_of(" \t\r\n", colon + 1);
         if (begin == std::string::npos)
             throw std::runtime_error("Level JSON: valore mancante: " + key);
         return json.substr(begin);
     }
 
-    float number(const std::string& json, const std::string& key)
+    float number(const std::string& json, const std::string& key, float fallback, bool required)
     {
+        if (!hasKey(json, key))
+        {
+            if (required) throw std::runtime_error("Level JSON: campo mancante: " + key);
+            return fallback;
+        }
         const std::string tail = valueAfter(json, key);
-        std::size_t used = 0;
-        const float result = std::stof(tail, &used);
-        if (used == 0) throw std::runtime_error("Level JSON: numero non valido: " + key);
+        char* end = nullptr;
+        const float result = std::strtof(tail.c_str(), &end);
+        if (end == tail.c_str())
+            throw std::runtime_error("Level JSON: numero non valido: " + key);
         return result;
     }
 
     std::vector<int> array(const std::string& json, const std::string& key)
     {
+        if (!hasKey(json, key)) return {};
         const std::string tail = valueAfter(json, key);
         const auto open = tail.find('[');
         const auto close = tail.find(']', open == std::string::npos ? 0 : open + 1);
@@ -44,11 +58,48 @@ namespace
             while (i < close && (std::isspace(static_cast<unsigned char>(tail[i])) || tail[i] == ',')) ++i;
             if (i >= close) break;
             std::size_t used = 0;
-            const int v = std::stoi(tail.substr(i, close - i), &used);
-            values.push_back(v);
+            const int value = std::stoi(tail.substr(i, close - i), &used);
+            values.push_back(value);
             i += used;
         }
         return values;
+    }
+
+    template<std::size_t N>
+    std::vector<std::array<float, N>> tuples(const std::string& json, const std::string& key)
+    {
+        if (!hasKey(json, key)) return {};
+        const std::string tail = valueAfter(json, key);
+        const auto start = tail.find('[');
+        if (start == std::string::npos)
+            throw std::runtime_error("Level JSON: array mancante: " + key);
+        const char* p = tail.c_str() + start;
+        int depth = 0;
+        std::vector<float> values;
+        for (; *p; ++p)
+        {
+            if (*p == '[') { ++depth; continue; }
+            if (*p == ']') { if (--depth == 0) break; continue; }
+            if (*p == '-' || (*p >= '0' && *p <= '9'))
+            {
+                char* end = nullptr;
+                const float value = std::strtof(p, &end);
+                if (end == p)
+                    throw std::runtime_error("Level JSON: valore non valido: " + key);
+                values.push_back(value);
+                p = end - 1;
+            }
+        }
+        if (depth != 0 || values.empty() || values.size() % N != 0)
+            throw std::runtime_error("Level JSON: dimensioni array non valide: " + key);
+        std::vector<std::array<float, N>> result;
+        for (std::size_t i = 0; i < values.size(); i += N)
+        {
+            std::array<float, N> item{};
+            for (std::size_t j = 0; j < N; ++j) item[j] = values[i + j];
+            result.push_back(item);
+        }
+        return result;
     }
 }
 
@@ -57,41 +108,77 @@ LevelData LevelData::load(const std::string& path)
     std::ifstream file(path);
     if (!file) throw std::runtime_error("Impossibile aprire il livello JSON: " + path);
     const std::string json((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+
     LevelData data;
-    data.width = static_cast<int>(number(json, "width"));
-    data.height = static_cast<int>(number(json, "height"));
-    data.tileMeters = number(json, "tileMeters");
+    data.width = static_cast<int>(number(json, "width", 0.0f, false));
+    data.height = static_cast<int>(number(json, "height", 0.0f, false));
+    data.tileMeters = number(json, "tileMeters", 1.0f, false);
+    data.length = number(json, "length", 0.0f, false);
+
     data.background = array(json, "background");
     data.decor = array(json, "decor");
     data.scene = array(json, "scene");
     data.front = array(json, "front");
     data.terrain = array(json, "terrain");
     data.collision = array(json, "collision");
+    data.ground = tuples<2>(json, "ground");
+
     data.objects = loadLevelObjects(path);
     data.terrainStyle = loadLevelTerrainStyle(path);
-    bool hasSpawn = false, hasCheckpoint = false;
+
+    bool hasSpawn = false;
+    bool hasCheckpoint = false;
     for (const auto& object : data.objects)
     {
-        if (object.id == "player_spawn" && object.type == "anchor")
+        if (object.scope == "world" && object.type == "anchor" && object.id == "player_spawn")
         {
             data.spawnX = object.x;
             data.spawnFeetY = object.y;
             hasSpawn = true;
         }
-        else if (object.id == "checkpoint" && object.type == "anchor")
+        else if (object.scope == "world" && object.type == "anchor" && object.id == "checkpoint")
         {
             data.checkpointX = object.x;
             data.checkpointFeetY = object.y;
             hasCheckpoint = true;
         }
+
+        if (object.scope == "world" && object.type == "platform")
+            data.platforms.push_back({ object.x, object.width, object.y });
+        else if (object.scope == "pen" && object.type == "post")
+            data.penPosts.push_back({ object.x, object.y });
+        else if (object.scope == "pen" && object.type == "animal")
+            data.penAnimals.push_back({ object.x, object.y });
     }
-    if (!hasSpawn || !hasCheckpoint)
-        throw std::runtime_error("Level JSON: player_spawn o checkpoint mancanti nel catalogo objects");
-    const std::size_t expected = static_cast<std::size_t>(data.width) * data.height;
-    if (data.width <= 0 || data.height <= 0 || data.tileMeters <= 0.0f ||
-        data.background.size() != expected || data.decor.size() != expected ||
-        data.scene.size() != expected || data.front.size() != expected ||
-        data.terrain.size() != expected || data.collision.size() != expected)
-        throw std::runtime_error("Level JSON: dimensioni o layer non coerenti: " + path);
+
+    if (!hasSpawn)
+        throw std::runtime_error("Level JSON: player_spawn mancante nel catalogo objects");
+    if (!hasCheckpoint)
+    {
+        data.checkpointX = data.spawnX;
+        data.checkpointFeetY = data.spawnFeetY;
+    }
+
+    const bool hasTileGrid = data.width > 0 && data.height > 0;
+    if (hasTileGrid)
+    {
+        const std::size_t expected = static_cast<std::size_t>(data.width) * data.height;
+        if (data.tileMeters <= 0.0f ||
+            data.background.size() != expected || data.decor.size() != expected ||
+            data.scene.size() != expected || data.front.size() != expected ||
+            data.terrain.size() != expected || data.collision.size() != expected)
+            throw std::runtime_error("Level JSON: dimensioni o layer non coerenti: " + path);
+    }
+    else if (data.length <= 0.0f || data.ground.size() < 2)
+        throw std::runtime_error("Level JSON: manca sia la griglia sia il profilo terreno: " + path);
+
+    for (std::size_t i = 1; i < data.ground.size(); ++i)
+        if (data.ground[i][0] <= data.ground[i - 1][0])
+            throw std::runtime_error("Level JSON: coordinate ground non crescenti");
+
+    if (!data.penPosts.empty() &&
+        (data.penPosts.size() != 20 || data.penAnimals.size() != 10))
+        throw std::runtime_error("Level JSON: geometria del recinto incompleta");
+
     return data;
 }
