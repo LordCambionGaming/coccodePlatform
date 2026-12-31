@@ -878,7 +878,9 @@
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
       "interactionRange": 105,
-      "promptOffsetY": -34
+      "promptOffsetY": -34,
+      "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
+      "dialogueHumanLine2": "Non capisci. Con T diventi pollo."
     },
     {
       "id": "npc_pina",
@@ -902,7 +904,9 @@
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
       "interactionRange": 105,
-      "promptOffsetY": -34
+      "promptOffsetY": -34,
+      "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
+      "dialogueHumanLine2": "Non capisci. Con T diventi pollo."
     },
     {
       "id": "npc_rooster",
@@ -926,7 +930,9 @@
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
       "interactionRange": 105,
-      "promptOffsetY": -34
+      "promptOffsetY": -34,
+      "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
+      "dialogueHumanLine2": "Non capisci. Con T diventi pollo."
     },
     {
       "id": "hub_bounds",
@@ -965,7 +971,8 @@
       "speed": 55,
       "speedY": 135,
       "label": "BAU BAU!",
-      "promptOffsetY": -112
+      "promptOffsetY": -112,
+      "dialogueTitle": "IL CANE"
     },
     {
       "id": "hub_cat",
@@ -983,7 +990,8 @@
       "opacity": 0.84,
       "interactionRange": 82,
       "dialogueLine1": "MIAO? MRRR... MIAO MIAO.",
-      "dialogueAltLine1": "MIAO. Le impronte girano intorno alla casa."
+      "dialogueAltLine1": "MIAO. Le impronte girano intorno alla casa.",
+      "dialogueTitle": "IL GATTO"
     },
     {
       "id": "hub_duck",
@@ -1003,7 +1011,8 @@
       "opacity": 0.875,
       "interactionRange": 82,
       "dialogueLine1": "QUA QUA! QUA-QUA QUA!",
-      "dialogueAltLine1": "QUA. Due uova sono rimaste in casa."
+      "dialogueAltLine1": "QUA. Due uova sono rimaste in casa.",
+      "dialogueTitle": "L'ANATRA"
     },
     {
       "id": "hub_path_style",
@@ -1628,6 +1637,240 @@
       "direction": 1,
       "stateIndex": 4,
       "frameRate": 7
+    },
+    {
+      "id": "hub_egg_icon",
+      "type": "sprite",
+      "scope": "hub_ui",
+      "asset": "interior_14",
+      "x": 22,
+      "y": 18,
+      "width": 42,
+      "height": 42
+    },
+    {
+      "id": "hub_egg_count",
+      "type": "ui-text",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 70,
+      "y": 30,
+      "behavior": "left",
+      "color": "#4A3024",
+      "scale": 3
+    },
+    {
+      "id": "hub_talk_panel",
+      "type": "ui-panel",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 190,
+      "y": 500,
+      "width": 900,
+      "height": 180,
+      "range": 22,
+      "color": "#FFFAF0"
+    },
+    {
+      "id": "hub_talk_name",
+      "type": "ui-text",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 230,
+      "y": 526,
+      "color": "#285A55",
+      "scale": 3
+    },
+    {
+      "id": "hub_talk_line",
+      "type": "ui-text",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 230,
+      "y": 576,
+      "color": "#302820",
+      "scale": 2,
+      "spacing": 30
+    },
+    {
+      "id": "hub_talk_close",
+      "type": "ui-text",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 950,
+      "y": 640,
+      "label": "E CHIUDI",
+      "color": "#888888",
+      "scale": 2
+    },
+    {
+      "id": "hub_cutscene_panel",
+      "type": "ui-panel",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 190,
+      "y": 540,
+      "width": 900,
+      "height": 140,
+      "range": 22,
+      "color": "#FFFAF0"
+    },
+    {
+      "id": "hub_cutscene_name",
+      "type": "ui-text",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 230,
+      "y": 562,
+      "color": "#285A55",
+      "scale": 3
+    },
+    {
+      "id": "hub_cutscene_line",
+      "type": "ui-text",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 230,
+      "y": 610,
+      "color": "#302820",
+      "scale": 2
+    },
+    {
+      "id": "hub_cutscene_continue",
+      "type": "ui-text",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 930,
+      "y": 646,
+      "label": "E AVANTI",
+      "color": "#888888",
+      "scale": 2
+    },
+    {
+      "id": "hub_held_egg",
+      "type": "sprite",
+      "scope": "hub_ui",
+      "asset": "interior_14",
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "offsetX": -16,
+      "offsetY": -36
+    },
+    {
+      "id": "hub_done_panel",
+      "type": "ui-panel",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 340,
+      "y": 90,
+      "width": 600,
+      "height": 60,
+      "range": 14,
+      "color": "#F8E8C4"
+    },
+    {
+      "id": "hub_done_text",
+      "type": "ui-text",
+      "scope": "hub_ui",
+      "asset": "",
+      "x": 640,
+      "y": 110,
+      "label": "UOVO NEL NIDO! SENTI LE GALLINE",
+      "behavior": "center",
+      "color": "#4A3024",
+      "scale": 2.4
+    },
+    {
+      "id": "hub_cutscene_2_0",
+      "type": "dialogue",
+      "scope": "hub_cutscene",
+      "asset": "",
+      "stateIndex": 2,
+      "direction": 0,
+      "dialogueTitle": "COCCODE",
+      "dialogueLine1": "Ecco, l'uovo e' al suo posto."
+    },
+    {
+      "id": "hub_cutscene_2_1",
+      "type": "dialogue",
+      "scope": "hub_cutscene",
+      "asset": "",
+      "stateIndex": 2,
+      "direction": 1,
+      "dialogueTitle": "COCCODE",
+      "dialogueLine1": "Un momento... ne manca un altro! Era qui poco fa."
+    },
+    {
+      "id": "hub_cutscene_4_0",
+      "type": "dialogue",
+      "scope": "hub_cutscene",
+      "asset": "",
+      "stateIndex": 4,
+      "direction": 0,
+      "dialogueTitle": "COCCODE",
+      "dialogueLine1": "Ehi! Svegliati!"
+    },
+    {
+      "id": "hub_cutscene_4_1",
+      "type": "dialogue",
+      "scope": "hub_cutscene",
+      "asset": "",
+      "stateIndex": 4,
+      "direction": 1,
+      "dialogueTitle": "COCCODE",
+      "dialogueLine1": "Svegliati, dai!"
+    },
+    {
+      "id": "hub_cutscene_4_2",
+      "type": "dialogue",
+      "scope": "hub_cutscene",
+      "asset": "",
+      "stateIndex": 4,
+      "direction": 2,
+      "dialogueTitle": "IL CANE",
+      "dialogueLine1": "Zzz... uff... che succede?"
+    },
+    {
+      "id": "hub_cutscene_4_3",
+      "type": "dialogue",
+      "scope": "hub_cutscene",
+      "asset": "",
+      "stateIndex": 4,
+      "direction": 3,
+      "dialogueTitle": "COCCODE",
+      "dialogueLine1": "Guarda che manca un uovo!"
+    },
+    {
+      "id": "hub_cutscene_4_4",
+      "type": "dialogue",
+      "scope": "hub_cutscene",
+      "asset": "",
+      "stateIndex": 4,
+      "direction": 4,
+      "dialogueTitle": "IL CANE",
+      "dialogueLine1": "Cosa?! Mi ero appisolato solo un attimo..."
+    },
+    {
+      "id": "hub_cutscene_4_5",
+      "type": "dialogue",
+      "scope": "hub_cutscene",
+      "asset": "",
+      "stateIndex": 4,
+      "direction": 5,
+      "dialogueTitle": "IL CANE",
+      "dialogueLine1": "Chiunque sia stato, non puo' essere lontano."
+    },
+    {
+      "id": "hub_cutscene_4_6",
+      "type": "dialogue",
+      "scope": "hub_cutscene",
+      "asset": "",
+      "stateIndex": 4,
+      "direction": 6,
+      "dialogueTitle": "COCCODE",
+      "dialogueLine1": "Domattina si riparte."
     }
   ]
 }
