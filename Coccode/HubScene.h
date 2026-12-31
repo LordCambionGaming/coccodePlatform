@@ -59,6 +59,10 @@ private:
     float _catX = 430, _catY = 580, _duckX = 660, _duckY = 430;
     int _catDir = 1, _duckDir = -1;
     std::string _dogLine;
+    float _dogIntroX = 600.0f, _dogIntroY = 480.0f;
+    float _dogRangeX = 240.0f, _dogRangeY = 110.0f;
+    float _catCenterX = 430.0f, _catCenterY = 580.0f, _catRangeX = 55.0f, _catRangeY = 12.0f, _catSpeedX = 0.35f, _catSpeedY = 0.28f;
+    float _duckCenterX = 660.0f, _duckCenterY = 430.0f, _duckRangeX = 45.0f, _duckRangeY = 18.0f, _duckSpeedX = 0.5f, _duckSpeedY = 0.4f;
 
 public:
     HubScene();
