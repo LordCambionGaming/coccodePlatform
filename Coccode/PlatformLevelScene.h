@@ -35,6 +35,7 @@ private:
 
 
     int _levelIndex;
+    bool _fromWorldMap = false;
     LevelData _levelData;
     b2WorldId _world{};
     b2BodyId _player{};
@@ -179,7 +180,8 @@ private:
     void toastConfigured(const std::string& id);
 
 public:
-    explicit PlatformLevelScene(int levelIndex, const std::string& levelId = "mulino");
+    explicit PlatformLevelScene(int levelIndex, const std::string& levelId = "mulino",
+                                bool fromWorldMap = false);
     ~PlatformLevelScene() override;
     void update(float dt) override;
     void render() override;

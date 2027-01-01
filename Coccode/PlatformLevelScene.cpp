@@ -154,9 +154,10 @@ namespace
     }
 }
 
-PlatformLevelScene::PlatformLevelScene(int levelIndex, const std::string& levelId)
+PlatformLevelScene::PlatformLevelScene(int levelIndex, const std::string& levelId,
+                                       bool fromWorldMap)
     : Scene(RectF(0, 0, 1280, 720), Point(1, 1)), _levelIndex(levelIndex),
-      _levelData(LevelData::loadById(levelId))
+      _fromWorldMap(fromWorldMap), _levelData(LevelData::loadById(levelId))
 {
     setBlocking(true);
     std::array<int, 4> puzzleStart{};
@@ -1855,7 +1856,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
     if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
     {
         if (action == PauseMenu::MAIN_MENU) // livello, mappa, hub
-            CoccodeGame::game()->popGameplaySceneLater(1);
+            CoccodeGame::game()->popGameplaySceneLater(_fromWorldMap ? 1 : 2);
         return;
     }
     // Ritorno automatico: passa solo Esc.
