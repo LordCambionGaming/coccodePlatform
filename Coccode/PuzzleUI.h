@@ -14,7 +14,8 @@ public:
     PuzzleUI(const PuzzleUI&) = delete;
     PuzzleUI& operator=(const PuzzleUI&) = delete;
     void renderPanel(SDL_Renderer*, const LevelObjectData&);
-    void renderButton(SDL_Renderer*, const LevelObjectData&, const std::string& label = {});
+    void renderButton(SDL_Renderer*, const LevelObjectData&, const std::string& label = {},
+                      float opacity = 1.0f);
     void renderText(SDL_Renderer*, const LevelObjectData&, const std::string& value = {});
     void renderTextAt(SDL_Renderer*, const LevelObjectData&, const std::string&, float x, float y);
     void renderTextCentered(SDL_Renderer*, const LevelObjectData&, const std::string& value = {});

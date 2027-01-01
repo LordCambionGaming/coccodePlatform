@@ -534,11 +534,18 @@ void PorcileScene::puzzleClick(float mx, float my)
     };
     if (hitButton("puzzle_exit")) { _puzzleOpen = false; return; }
     if (hitButton("puzzle_clear")) { _count = 0; _first = -1; return; }
-    if (hitButton("puzzle_hint"))
+    static const char* hintButtonIds[] = {
+        "puzzle_hint_button_1", "puzzle_hint_button_2", "puzzle_hint_button_3"
+    };
+    for (int i = 0; i < 3; ++i)
     {
-        const int found = _feather[0] + _feather[1] + _feather[2];
+        if (!hitButton(hintButtonIds[i])) continue;
+        // I suggerimenti si sbloccano in ordine e ogni pulsante si usa una sola volta.
+        if (i < _hints) return;
+        if (i > _hints) return;
+        const int found = int(_feather[0]) + int(_feather[1]) + int(_feather[2]);
         if (_hints >= found) showMessage("puzzle_msg_need_hint");
-        else _hints++;
+        else ++_hints;
         return;
     }
     if (hitButton("puzzle_confirm"))
@@ -1030,12 +1037,24 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     {
         if (object.scope != "puzzle_ui" || object.type != "ui-button" || !object.visible)
             continue;
-        _puzzleUI.renderButton(r, object);
+        const bool consumedHint = object.id == "puzzle_hint_button_1" ||
+            object.id == "puzzle_hint_button_2" || object.id == "puzzle_hint_button_3";
+        const float buttonOpacity = consumedHint && object.stateIndex < _hints ? 0.22f : 1.0f;
+        _puzzleUI.renderButton(r, object, {}, buttonOpacity);
     }
     for (const auto& object : _levelData.objects)
-        if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
-            object.visible && _hints >= object.requiredHints)
+    {
+        if (object.scope != "puzzle_ui" || object.type != "ui-text" || !object.visible)
+            continue;
+        if (object.id.rfind("hint_", 0) == 0)
+        {
+            if (object.requiredHints > 0 && object.requiredHints <= _hints)
+                _puzzleUI.renderText(r, object);
+            continue;
+        }
+        if (_hints >= object.requiredHints)
             _puzzleUI.renderText(r, object);
+    }
     if (_msgTime > 0)
     {
         for (const auto& object : _levelData.objects)
