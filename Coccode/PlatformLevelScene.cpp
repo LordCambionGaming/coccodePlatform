@@ -1843,9 +1843,6 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
         {
             if ((object.behavior == "puzzle-answer" || object.behavior == "puzzle-reset") &&
                 _puzzle.solved()) continue;
-            const Col fill = object.behavior == "puzzle-hint" &&
-                object.stateIndex < _hintLevel[0] && !object.color3.empty()
-                    ? colorFromHex(object.color3) : colorFromHex(object.color);
             _puzzleUI.renderButton(r, object);
         }
     for (const auto& object : _levelData.objects)

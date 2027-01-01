@@ -58,8 +58,6 @@ add_executable(Coccode
     Coccode/PorcileScene.cpp
     Coccode/PorcileScene.h
     Coccode/PigPuzzle.h
-    Coccode/PuzzleUI.cpp
-    Coccode/PuzzleUI.h
     Coccode/HubScene.h
     Coccode/WorldMapScene.cpp
     Coccode/WorldMapScene.h

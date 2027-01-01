@@ -865,7 +865,6 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     {
         if (object.scope != "puzzle_ui" || object.type != "ui-button" || !object.visible)
             continue;
-        _puzzleUI.renderPanel(r, object);
         _puzzleUI.renderButton(r, object);
     }
     for (const auto& object : _levelData.objects)
