@@ -428,7 +428,6 @@ void PlatformLevelScene::buildLevel()
                     solid.surfaceLeftY = y + h0 * TILE;
                     solid.surfaceRightY = y + h1 * TILE;
                     solid.collision = collision;
-                    solid.kind = ObjectKind::Collidable;
                     solid.label = "RACCORDO";
                     addSolid(solid);
                 }
@@ -449,7 +448,6 @@ void PlatformLevelScene::buildLevel()
             solid.surfaceLeftY = y + leftH * TILE;
             solid.surfaceRightY = y + rightH * TILE;
             solid.collision = collision;
-            solid.kind = ObjectKind::Collidable;
             const int tileId =
                 _levelData.terrain[row * _levelData.width + col];
             const bool roofTile = tileId == 9 || tileId == 10 ||
@@ -499,7 +497,6 @@ void PlatformLevelScene::buildLevel()
         solid.surfaceLeftY = solid.maxY;
         solid.surfaceRightY = solid.maxY;
         solid.collision = 99;
-        solid.kind = ObjectKind::Collidable;
         solid.label = object.label.empty() ? object.id : object.label;
         addSolid(solid);
     }
