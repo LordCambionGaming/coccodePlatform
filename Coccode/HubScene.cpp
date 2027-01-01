@@ -108,8 +108,11 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
         }
     }
     for (const auto& object : _levelData.objects)
-        if (object.scope == "world" && object.type == "npc")
+        if (object.scope == "world" && object.type == "npc" &&
+            object.id != "hub_cat" && object.id != "hub_duck")
         {
+            // Gatto e anatra hanno un aggiornamento e un rendering dedicati
+            // più sotto: non devono entrare anche nel contenitore NPC generico.
             Npc npc;
             npc.x = npc.homeX = object.x;
             npc.y = npc.homeY = object.y;
