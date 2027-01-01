@@ -54,7 +54,6 @@ void GameHUDScene::render()
     draw::text(renderer, 60, 26, "x " + std::to_string(std::max(0, data.eggs)), INK, 2.4f);
     sprite(renderer, hudSprite(false), 115, 16, 34, 34);
     draw::text(renderer, 154, 26, "x " + std::to_string(std::max(0, data.feathers)), INK, 2.4f);
-    draw::text(renderer, 214, 26, "PUNTI " + std::to_string(std::max(0, data.points)), INK, 2.0f);
 
     if (data.showMatchProgress)
     {
