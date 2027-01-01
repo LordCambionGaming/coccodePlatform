@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <map>
+#include <vector>
 
 using namespace lordcambion;
 using namespace draw;
@@ -26,6 +27,27 @@ namespace
     }
 
     constexpr int T = 32;                // tile 16x16 disegnato x2
+    constexpr float PHYSICS_PPM = PlatformController::PIXELS_PER_METER;
+    constexpr float PHYSICS_STEP = 1.0f / 240.0f;
+    constexpr float WORLD_HEIGHT = 720.0f;
+    constexpr float GROUND_DEPTH = 900.0f;
+
+    struct FormSpec
+    {
+        float halfH;
+        float radius;
+        float centerOffset;
+    };
+    // Stesse capsule del Mulino. Il suo zoom 1.6 con 40 px/m
+    // equivale ai 64 px/m usati dal Porcile.
+    constexpr FormSpec COCCODE_FORM = { 0.36f, 0.17f, 0.19f };
+    constexpr FormSpec POLLO_FORM = { 0.24f, 0.13f, 0.11f };
+
+    FormSpec formSpec(bool animal)
+    {
+        return animal ? POLLO_FORM : COCCODE_FORM;
+    }
+
     // Livello a scorrimento, y verso il basso. Salite di mezzo
     // tile per tile, cosi' i tile combaciano.
     enum Spot { SIGN, SETOLA, BRUNILDE, PIPPO, LINE, PUDDLE, CARROTS, HAY, TROUGH, CRATE, PENGATE, SPOTS };
@@ -141,6 +163,13 @@ PorcileScene::PorcileScene()
 {
     _x = _levelData.spawnX;
     _y = _levelData.spawnFeetY;
+
+    b2WorldDef worldDef = b2DefaultWorldDef();
+    worldDef.gravity = { 0.0f, -PlatformController::GRAVITY };
+    _world = b2CreateWorld(&worldDef);
+    buildPhysics();
+    createPlayerBody(_x, _y, { 0.0f, 0.0f });
+
     setBlocking(true);
     for (const auto& object : _levelData.objects)
         if (object.id == "scene_intro_dialogue")
@@ -148,6 +177,132 @@ PorcileScene::PorcileScene()
             say(object.dialogueTitle, object.dialogueLine1, object.dialogueLine2);
             break;
         }
+}
+
+PorcileScene::~PorcileScene()
+{
+    if (B2_IS_NON_NULL(_world))
+        b2DestroyWorld(_world);
+}
+
+void PorcileScene::addStaticPolygon(const std::vector<b2Vec2>& vertices)
+{
+    if (vertices.size() < 3)
+        return;
+
+    b2BodyDef bodyDef = b2DefaultBodyDef();
+    const b2BodyId body = b2CreateBody(_world, &bodyDef);
+    const b2Hull hull = b2ComputeHull(vertices.data(),
+                                      static_cast<int>(vertices.size()));
+    const b2Polygon polygon = b2MakePolygon(&hull, 0.0f);
+    b2ShapeDef shapeDef = b2DefaultShapeDef();
+    shapeDef.material.friction = 0.6f;
+    shapeDef.material.restitution = 0.0f;
+    b2CreatePolygonShape(body, &shapeDef, &polygon);
+}
+
+void PorcileScene::buildPhysics()
+{
+    // Il terreno segue gli stessi punti di superficie del JSON.
+    // Ogni tratto diventa un solido Box2D sotto la superficie;
+    // un piccolo overlap evita fessure tra segmenti consecutivi.
+    for (std::size_t i = 1; i < _levelData.ground.size(); ++i)
+    {
+        const auto& a = _levelData.ground[i - 1];
+        const auto& b = _levelData.ground[i];
+        const float dx = b[0] - a[0];
+        if (dx <= 0.0f)
+            continue;
+        const float slope = (b[1] - a[1]) / dx;
+        const float x1 = a[0] - 1.0f;
+        const float x2 = b[0] + 1.0f;
+        const float y1 = a[1] + (x1 - a[0]) * slope;
+        const float y2 = a[1] + (x2 - a[0]) * slope;
+        addStaticPolygon({
+            { x1 / PHYSICS_PPM, (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM },
+            { x2 / PHYSICS_PPM, (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM },
+            { x2 / PHYSICS_PPM, (WORLD_HEIGHT - y2) / PHYSICS_PPM },
+            { x1 / PHYSICS_PPM, (WORLD_HEIGHT - y1) / PHYSICS_PPM }
+        });
+    }
+
+    // Le piattaforme del Porcile sono oggetti JSON: il bordo
+    // superiore e' la superficie di appoggio, altezza e larghezza
+    // provengono dall'oggetto grafico.
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "world" || object.type != "platform" ||
+            !object.visible || object.width <= 0.0f)
+            continue;
+        const float bottom = object.y + std::max(12.0f, object.height);
+        addStaticPolygon({
+            { object.x / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
+            { (object.x + object.width) / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
+            { (object.x + object.width) / PHYSICS_PPM, (WORLD_HEIGHT - object.y) / PHYSICS_PPM },
+            { object.x / PHYSICS_PPM, (WORLD_HEIGHT - object.y) / PHYSICS_PPM }
+        });
+    }
+
+    // Limiti laterali fisici del livello.
+    constexpr float WALL_HALF_WIDTH = 8.0f;
+    const float top = -100.0f;
+    const float bottom = GROUND_DEPTH;
+    for (const float x : { 0.0f, _levelData.length })
+    {
+        addStaticPolygon({
+            { (x - WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
+            { (x + WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
+            { (x + WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - top) / PHYSICS_PPM },
+            { (x - WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - top) / PHYSICS_PPM }
+        });
+    }
+}
+
+void PorcileScene::createPlayerBody(float feetX, float feetY, b2Vec2 velocity)
+{
+    const FormSpec form = formSpec(_animal);
+    b2BodyDef bodyDef = b2DefaultBodyDef();
+    bodyDef.type = b2_dynamicBody;
+    bodyDef.position = {
+        feetX / PHYSICS_PPM,
+        (WORLD_HEIGHT - feetY) / PHYSICS_PPM + form.halfH
+    };
+    _player = b2CreateBody(_world, &bodyDef);
+
+    b2Capsule capsule;
+    capsule.center1 = { 0.0f, form.centerOffset };
+    capsule.center2 = { 0.0f, -form.centerOffset };
+    capsule.radius = form.radius;
+    b2ShapeDef shapeDef = b2DefaultShapeDef();
+    shapeDef.density = 1.0f;
+    shapeDef.material.friction = 0.0f;
+    shapeDef.material.restitution = 0.0f;
+    b2CreateCapsuleShape(_player, &shapeDef, &capsule);
+    b2Body_SetLinearVelocity(_player, velocity);
+    b2Body_SetAngularVelocity(_player, 0.0f);
+}
+
+void PorcileScene::transformPlayer()
+{
+    if (!B2_IS_NON_NULL(_player))
+        return;
+
+    const FormSpec oldForm = formSpec(_animal);
+    const b2Vec2 position = b2Body_GetPosition(_player);
+    const b2Vec2 velocity = b2Body_GetLinearVelocity(_player);
+    const float feetX = position.x * PHYSICS_PPM;
+    const float feetY = WORLD_HEIGHT -
+        (position.y - oldForm.halfH) * PHYSICS_PPM;
+
+    b2DestroyBody(_player);
+    _animal = !_animal;
+    if (_animal)
+        _gliding = false;
+    createPlayerBody(feetX, feetY, velocity);
+    _x = feetX;
+    _y = feetY;
+    _vx = velocity.x * PHYSICS_PPM;
+    _vy = -velocity.y * PHYSICS_PPM;
 }
 
 void PorcileScene::say(const std::string& name, const std::string& a, const std::string& b)
@@ -219,39 +374,60 @@ int PorcileScene::nearest() const
     return best;
 }
 
-// Regole di movimento in PlatformController; qui gravita' e terreno.
+// Movimento deciso dal controller condiviso; gravita', contatti e
+// risoluzione delle collisioni sono gestiti interamente da Box2D.
 void PorcileScene::step(float dt, const PlatformInput& input)
 {
-    constexpr float PPM = PlatformController::PIXELS_PER_METER;
-    PlatformMotion motion{ _vx / PPM, -_vy / PPM, _coyote, _dir, _gliding };
-    if (PlatformController::apply(motion, input, _animal, _grounded, 0, dt) ==
-        PlatformJump::GROUND)
+    const FormSpec form = formSpec(_animal);
+    const float previousFeetY = _y;
+    b2Vec2 velocity = b2Body_GetLinearVelocity(_player);
+
+    PlatformMotion motion{
+        velocity.x, velocity.y, _coyote, _dir, _gliding
+    };
+    const PlatformJump jump = PlatformController::apply(
+        motion, input, _animal, _grounded, 0, dt);
+    if (jump == PlatformJump::GROUND)
         _grounded = false;
-    _vx = motion.vx * PPM;
-    _vy = std::min(-motion.vy * PPM + PlatformController::GRAVITY * PPM * dt,
-                   PlatformController::MAX_FALL_SPEED * PPM);
+
+    velocity = { motion.vx, motion.vy };
+    b2Body_SetLinearVelocity(_player, velocity);
+    b2Body_SetAngularVelocity(_player, 0.0f);
     _coyote = motion.coyote;
     _dir = motion.dir;
     _gliding = motion.gliding;
     _jumpWas = input.jumpHeld;
 
-    const float prevY = _y;
-    const bool wasGrounded = _grounded;
-    _x = std::clamp(_x + _vx * dt, 24.0f, _levelData.length - 24.0f);
-    _y += _vy * dt;
-    _grounded = false;
-    float floor = groundY(_x);
-    for (const auto& l : _levelData.platforms)
-        if (_x > l[0] - 8 && _x < l[0] + l[1] + 8 && prevY <= l[2] + 1.0f && l[2] < floor)
-            floor = l[2];
-    // In discesa resta attaccato al terreno.
-    if (_vy >= 0.0f && (_y >= floor || (wasGrounded && floor - _y < 10.0f)))
+    _physicsAccum += std::min(dt, 0.05f);
+    while (_physicsAccum >= PHYSICS_STEP)
     {
-        _y = floor;
-        _vy = 0.0f;
-        _grounded = true;
+        b2World_Step(_world, PHYSICS_STEP, 4);
+        _physicsAccum -= PHYSICS_STEP;
     }
-    if (_grounded && std::fabs(_vx) > 5.0f) _walk += dt * 10.0f;
+
+    const b2Vec2 position = b2Body_GetPosition(_player);
+    velocity = b2Body_GetLinearVelocity(_player);
+    _x = position.x * PHYSICS_PPM;
+    _y = WORLD_HEIGHT -
+        (position.y - form.halfH) * PHYSICS_PPM;
+    _vx = velocity.x * PHYSICS_PPM;
+    _vy = -velocity.y * PHYSICS_PPM;
+
+    // Grounded e coyote time usano la superficie reale configurata
+    // nel JSON, ma la posizione e' risolta dal solver Box2D.
+    float floor = groundY(_x);
+    const float radiusPixels = form.radius * PHYSICS_PPM;
+    for (const auto& platform : _levelData.platforms)
+    {
+        if (_x > platform[0] - radiusPixels &&
+            _x < platform[0] + platform[1] + radiusPixels &&
+            previousFeetY <= platform[2] + 1.0f &&
+            platform[2] < floor)
+            floor = platform[2];
+    }
+    _grounded = std::fabs(_y - floor) <= 3.0f && velocity.y <= 0.6f;
+    if (_grounded && std::fabs(_vx) > 5.0f)
+        _walk += dt * 10.0f;
 }
 
 // Gli animali si capiscono solo in forma di pollo, come all'hub.
@@ -455,7 +631,7 @@ void PorcileScene::event(SDL_Event& evt)
     else if (k == SDLK_c) _collidersVisible = !_collidersVisible;
 #endif
     else if (_solved) return;
-    else if (k == SDLK_t) _animal = !_animal;
+    else if (k == SDLK_t) transformPlayer();
     else if (k == SDLK_e && nearest() >= 0) examine(nearest());
 }
 
@@ -753,8 +929,29 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
                                 _levelData.ground[i][0] - cam,
                                 _levelData.ground[i][1]);
         SDL_SetRenderDrawColor(r, 0, 220, 255, 255);
-        SDL_FRect playerBox{ _x - cam - 12.0f, _y - 42.0f, 24.0f, 42.0f };
-        SDL_RenderDrawRectF(r, &playerBox);
+        const FormSpec form = formSpec(_animal);
+        const float centerX = _x - cam;
+        const float centerY = _y - form.halfH * PHYSICS_PPM;
+        const float radius = form.radius * PHYSICS_PPM;
+        const float offset = form.centerOffset * PHYSICS_PPM;
+        constexpr int SEGMENTS = 24;
+        for (const float capY : { centerY - offset, centerY + offset })
+        {
+            for (int i = 0; i < SEGMENTS; ++i)
+            {
+                const float a1 = float(i) / SEGMENTS * 6.2831853f;
+                const float a2 = float(i + 1) / SEGMENTS * 6.2831853f;
+                SDL_RenderDrawLineF(r,
+                    centerX + std::cos(a1) * radius,
+                    capY + std::sin(a1) * radius,
+                    centerX + std::cos(a2) * radius,
+                    capY + std::sin(a2) * radius);
+            }
+        }
+        SDL_RenderDrawLineF(r, centerX - radius, centerY - offset,
+                            centerX - radius, centerY + offset);
+        SDL_RenderDrawLineF(r, centerX + radius, centerY - offset,
+                            centerX + radius, centerY + offset);
     }
 #endif
 }

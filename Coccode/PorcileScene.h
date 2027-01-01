@@ -6,6 +6,7 @@
 #include "PuzzleUI.h"
 #include "LevelData.h"
 #include "Controllers/PlatformController.h"
+#include <box2d/box2d.h>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,9 @@ private:
     PauseMenu _pause;
     PuzzleUI _puzzleUI;
     LevelData _levelData;
+    b2WorldId _world{};
+    b2BodyId _player{};
+    float _physicsAccum = 0.0f;
     float _x = 90, _y = 560, _vx = 0, _vy = 0, _camX = 0, _coyote = 0;
     float _time = 0, _walk = 0, _msgTime = 0, _endT = 0;
     int _dir = 1;
@@ -32,6 +36,10 @@ private:
     pig_puzzle::Fence _fences[3];
     std::string _msg, _name, _line1, _line2;   // dialogo aperto se _name non vuoto
 
+    void buildPhysics();
+    void addStaticPolygon(const std::vector<b2Vec2>& vertices);
+    void createPlayerBody(float feetX, float feetY, b2Vec2 velocity);
+    void transformPlayer();
     float groundY(float x) const;
     float penOriginX() const;
     float penOriginY() const;
@@ -48,6 +56,7 @@ private:
 
 public:
     PorcileScene();
+    ~PorcileScene() override;
     void update(float dt) override;
     void render() override;
     void event(SDL_Event& evt) override;
