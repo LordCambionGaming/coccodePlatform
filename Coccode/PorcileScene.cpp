@@ -820,6 +820,11 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
             art(r, object.asset, penOriginX() + object.x, penOriginY() + object.y,
                 object.scale, object.rotation, object.flipX);
 
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-panel" &&
+            object.id == "puzzle_controls_panel" && object.visible)
+            _puzzleUI.renderPanel(r, object);
+
     const LevelObjectData* notebook = nullptr;
     for (const auto& object : _levelData.objects)
         if (object.scope == "puzzle_ui" && object.type == "ui-panel" &&
