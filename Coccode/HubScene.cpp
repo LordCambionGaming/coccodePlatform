@@ -38,8 +38,9 @@ namespace
         const float halfW = animal ? 14.0f : 17.0f;
         return px + halfW > gate.x && px - halfW < gate.x + gate.width && feetY > gate.y;
     }
+    template <typename TObject>
     bool hits(float px, float feetY, bool animal,
-              const std::vector<LevelObjectData>& objects)
+              const std::vector<TObject>& objects)
     {
         // Visto dall'alto conta solo l'impronta dei piedi.
         const float halfW = animal ? 14.0f : 17.0f;
@@ -569,7 +570,8 @@ void HubScene::renderThief(SDL_Renderer* r)
 
 // Cielo notturno fermo sullo schermo: luna dipinta, stelle che
 // ogni tanto si accendono, sfumano e ricompaiono altrove.
-static void nightSky(SDL_Renderer* r, float time, const std::vector<LevelObjectData>& objects)
+template <typename TObject>
+static void nightSky(SDL_Renderer* r, float time, const std::vector<TObject>& objects)
 {
     static std::map<std::string, SDL_Texture*> textures;
     SDL_Texture* sky = nullptr;
@@ -699,7 +701,8 @@ void HubScene::render()
 
 // Cielo di giorno: sole dipinto, nuvole che scorrono e uccellini
 // a V come nel livello.
-static void daySky(SDL_Renderer* r, float time, const std::vector<LevelObjectData>& objects)
+template <typename TObject>
+static void daySky(SDL_Renderer* r, float time, const std::vector<TObject>& objects)
 {
     static std::map<std::string, SDL_Texture*> textures;
     for (const auto& object : objects)
@@ -773,8 +776,9 @@ static void fog(SDL_Renderer* r, float time, const LevelObjectData& layer, int d
     SDL_SetTextureAlphaMod(mist, 255);
 }
 
+template <typename TObject>
 static void lowFog(SDL_Renderer* r, float time, int down,
-                  const std::vector<LevelObjectData>& objects)
+                  const std::vector<TObject>& objects)
 {
     const LevelObjectData* gradient = nullptr;
     for (const auto& object : objects)
@@ -783,20 +787,21 @@ static void lowFog(SDL_Renderer* r, float time, int down,
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
     const float peak = gradient->peakY + down;
     const int step = std::max(1, int(gradient->thickness));
+    const unsigned long rgb = std::strtoul(
+        gradient->color.size() && gradient->color[0] == '#'
+            ? gradient->color.c_str() + 1 : gradient->color.c_str(), nullptr, 16);
+    const Uint8 red = Uint8((rgb >> 16) & 255);
+    const Uint8 green = Uint8((rgb >> 8) & 255);
+    const Uint8 blue = Uint8(rgb & 255);
     for (int y = int(gradient->startY + down); y < int(gradient->endY + down) && y < 720; y += step)
     {
         const float sigma = y < peak ? gradient->sigmaTop : gradient->sigmaBottom;
         const float d = (y - peak) / std::max(1.0f, sigma);
         const float breath = 1.0f + gradient->breath * std::sin(time * gradient->speed);
-        const unsigned long rgb = std::strtoul(
-            gradient->color.size() && gradient->color[0] == '#'
-                ? gradient->color.c_str() + 1 : gradient->color.c_str(), nullptr, 16);
-        Col color{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
-                   Uint8(rgb & 255), 255 };
-        color.a = Uint8(std::clamp(gradient->opacity * breath *
+        const Uint8 alpha = Uint8(std::clamp(gradient->opacity * breath *
             std::exp(-d * d), 0.0f, 1.0f) * 255.0f);
         const SDL_Rect row{ 0, y, 1280, step };
-        SDL_SetRenderDrawColor(r, color.r, color.g, color.b, color.a);
+        SDL_SetRenderDrawColor(r, red, green, blue, alpha);
         SDL_RenderFillRect(r, &row);
     }
     for (int y = int(gradient->bankStartY + down); y < 720; y += step)
@@ -806,7 +811,7 @@ static void lowFog(SDL_Renderer* r, float time, int down,
         const Uint8 alpha = Uint8(std::clamp(gradient->bankOpacity *
             std::exp(-d * d), 0.0f, 1.0f) * 255.0f);
         const SDL_Rect row{ 0, y, 1280, step };
-        SDL_SetRenderDrawColor(r, color.r, color.g, color.b, alpha);
+        SDL_SetRenderDrawColor(r, red, green, blue, alpha);
         SDL_RenderFillRect(r, &row);
     }
     for (const auto& layer : objects)
@@ -939,6 +944,30 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     std::vector<std::pair<float, std::function<void()>>> order;
     const bool carrying = CoccodeGame::game()->progress.stage == 2 && _cut < 2;
     const auto& progress = CoccodeGame::game()->progress;
+    // Posizione runtime del ladro durante l'intro: viene usata anche
+    // dagli oggetti ambientali con behavior "rustle".
+    float thiefX = -1000000.0f;
+    if (intro)
+    {
+        for (const auto& thief : _levelData.objects)
+        {
+            if (thief.id != "hub_thief") continue;
+            const float t = _introT;
+            if (t >= thief.phase && t <= thief.endTime)
+            {
+                if (t < thief.targetY)
+                {
+                    const float duration = std::max(0.001f, thief.targetY - thief.phase);
+                    thiefX = thief.targetX - (t - thief.phase) / duration * thief.range;
+                }
+                else if (t < thief.interactionRange)
+                    thiefX = thief.targetX - thief.range;
+                else
+                    thiefX = thief.x + (t - thief.interactionRange) * thief.speed;
+            }
+            break;
+        }
+    }
     for (const auto& object : _levelData.objects)
     {
         if (object.scope != "world" ||
