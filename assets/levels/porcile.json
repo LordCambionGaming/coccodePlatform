@@ -134,7 +134,7 @@
       "id": "canopy_pole_1_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 965,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -143,7 +143,7 @@
       "id": "canopy_pole_1_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 965,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -152,7 +152,7 @@
       "id": "canopy_pole_1_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 965,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -161,7 +161,7 @@
       "id": "canopy_pole_1_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 965,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -170,7 +170,7 @@
       "id": "canopy_pole_1_5",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 965,
       "y": 368,
       "scale": 2,
       "depth": 3
@@ -179,7 +179,7 @@
       "id": "canopy_pole_1_6",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 965,
       "y": 336,
       "scale": 2,
       "depth": 3
@@ -188,7 +188,7 @@
       "id": "canopy_pole_2_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1135,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -197,7 +197,7 @@
       "id": "canopy_pole_2_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1135,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -206,7 +206,7 @@
       "id": "canopy_pole_2_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1135,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -215,7 +215,7 @@
       "id": "canopy_pole_2_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1135,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -224,7 +224,7 @@
       "id": "canopy_pole_2_5",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1135,
       "y": 368,
       "scale": 2,
       "depth": 3
@@ -233,7 +233,7 @@
       "id": "canopy_pole_2_6",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1135,
       "y": 336,
       "scale": 2,
       "depth": 3
@@ -515,8 +515,8 @@
       "id": "puddle",
       "type": "art",
       "asset": "porcile/pozzanghera",
-      "x": 1216,
-      "y": 544,
+      "x": 1056,
+      "y": 514,
       "scale": 1.8,
       "depth": 7
     },
@@ -560,7 +560,7 @@
       "id": "bush_2",
       "type": "art",
       "asset": "cespuglio",
-      "x": 660,
+      "x": 668,
       "y": 500,
       "scale": 3,
       "depth": 5
@@ -569,8 +569,8 @@
       "id": "bush_3",
       "type": "art",
       "asset": "cespuglio",
-      "x": 2080,
-      "y": 548,
+      "x": 2020,
+      "y": 558,
       "scale": 3,
       "depth": 5
     },
@@ -786,7 +786,7 @@
       "id": "scaffold_pole_776_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 776,
+      "x": 686,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -795,7 +795,7 @@
       "id": "scaffold_pole_776_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 776,
+      "x": 686,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -804,7 +804,7 @@
       "id": "scaffold_pole_856_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 856,
+      "x": 766,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -813,7 +813,7 @@
       "id": "scaffold_pole_856_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 856,
+      "x": 766,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -822,7 +822,7 @@
       "id": "scaffold_pole_904_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 904,
+      "x": 804,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -831,7 +831,7 @@
       "id": "scaffold_pole_904_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 904,
+      "x": 804,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -840,7 +840,7 @@
       "id": "scaffold_pole_904_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 904,
+      "x": 804,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -849,7 +849,7 @@
       "id": "scaffold_pole_904_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 904,
+      "x": 804,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -858,7 +858,7 @@
       "id": "scaffold_pole_1016_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1016,
+      "x": 916,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -867,7 +867,7 @@
       "id": "scaffold_pole_1016_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1016,
+      "x": 916,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -876,7 +876,7 @@
       "id": "scaffold_pole_1016_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1016,
+      "x": 916,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -885,7 +885,7 @@
       "id": "scaffold_pole_1016_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1016,
+      "x": 916,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -895,9 +895,9 @@
       "type": "tile-strip",
       "asset": "fango",
       "x": 1472,
-      "y": 548,
+      "y": 533,
       "width": 448,
-      "height": 32,
+      "height": 20,
       "depth": 2
     },
     {
@@ -924,7 +924,7 @@
       "id": "platform_wood_03",
       "type": "platform",
       "asset": "porcile/asse",
-      "x": 924,
+      "x": 954,
       "y": 304,
       "width": 192,
       "height": 20,
@@ -990,8 +990,8 @@
       "id": "trigger_puddle",
       "type": "interaction",
       "scope": "world",
-      "x": 1216,
-      "y": 528,
+      "x": 1056,
+      "y": 514,
       "interaction": "PUDDLE",
       "dialogueTitle": "POZZANGHERA",
       "dialogueLine1": "Fango rimestato e ciuffi di lana impiastricciati.",
