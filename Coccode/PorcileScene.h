@@ -3,6 +3,7 @@
 #include "Draw.h"
 #include "PauseMenu.h"
 #include "PigPuzzle.h"
+#include "PuzzleUI.h"
 #include "LevelData.h"
 #include "Controllers/PlatformController.h"
 #include <string>
@@ -16,6 +17,7 @@ class lordcambion::PorcileScene : public Scene
 {
 private:
     PauseMenu _pause;
+    PuzzleUI _puzzleUI;
     LevelData _levelData;
     float _x = 90, _y = 560, _vx = 0, _vy = 0, _camX = 0, _coyote = 0;
     float _time = 0, _walk = 0, _msgTime = 0, _endT = 0;
