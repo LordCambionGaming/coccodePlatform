@@ -193,8 +193,9 @@ int PorcileScene::nearest() const
     float bestDistance = 1.0e9f;
     for (const auto& object : _levelData.objects)
     {
-        // Le interazioni sono trigger indipendenti dagli oggetti grafici.
-        if (object.type != "interaction" || !object.visible)
+        // I trigger sono logica di gioco: la loro attivazione non dipende
+        // dalla visibilita' del relativo elemento grafico.
+        if (object.type != "interaction")
             continue;
 
         const int index = interactionIndex(object.interaction);
