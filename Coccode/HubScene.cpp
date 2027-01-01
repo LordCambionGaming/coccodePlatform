@@ -466,9 +466,7 @@ void HubScene::event(SDL_Event& evt)
         return;
     }
     if (key == SDLK_ESCAPE) { _pause.open = true; _pause.sel = 0; return; }
-#ifdef DEBUG
     if (key == SDLK_c) _collidersVisible = !_collidersVisible;
-#endif
     if (key == SDLK_e)
     {
         // Parla con l'animale piu' vicino davanti a Coccode:
@@ -1145,6 +1143,8 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
         rectOutline(r, _px - hw, _py + _playerFeetOffset - hh, hw * 2, hh,
                     Col{ 0, 220, 255, 255 }, 5);
     }
+    text(r, 12, 700, _collidersVisible ? "C: COLLISIONI ON" : "C: COLLISIONI",
+         WHITE, 1.0f);
     if (intro) return;
     auto findUI = [&](const char* id) -> const LevelObjectData* {
         for (const auto& object : _levelData.objects)
