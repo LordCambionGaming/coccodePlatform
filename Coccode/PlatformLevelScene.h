@@ -3,6 +3,7 @@
 #include "Draw.h"
 #include "PauseMenu.h"
 #include "MatchPuzzle.h"
+#include "PuzzleUI.h"
 #include "LevelData.h"
 #include <box2d/box2d.h>
 #include <string>
@@ -72,6 +73,7 @@ private:
     bool _hasKey = false;
     bool _gateUnlocked = false;
     PauseMenu _pause;
+    PuzzleUI _puzzleUI;
     bool _returning = false;   // ritorno automatico con l'uovo
     bool _leaving = false;
 

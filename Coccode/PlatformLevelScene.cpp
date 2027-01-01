@@ -1,6 +1,7 @@
 #include <SDL_image.h>
 #include <map>
 #include "PlatformLevelScene.h"
+#include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
@@ -1811,35 +1812,31 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
             if (object.behavior == "puzzle-background")
                 draw::rect(r, object.x, object.y, object.width, object.height, color);
             else if (object.behavior == "puzzle-card")
-                roundedRect(r, object.x, object.y, object.width, object.height,
-                            object.range, color);
+                _puzzleUI.renderPanel(r, object);
         }
     for (const auto& object : _levelData.objects)
         if (object.scope == "puzzle_ui" && object.type == "ui-text" && object.visible)
         {
             if (object.behavior == "puzzle-hint-line" &&
                 _hintLevel[0] >= object.requiredHints)
-                textCenter(r, object.x, object.y, object.label,
-                           colorFromHex(object.color), object.scale);
+                _puzzleUI.renderTextCentered(r, object);
             else if (object.behavior == "puzzle-stats")
-                textCenter(r, object.x, object.y,
+                _puzzleUI.renderTextCentered(r, object,
                     object.label + std::to_string(_punti) + object.dialogueLine1 +
-                    std::to_string(_piume), colorFromHex(object.color), object.scale);
+                    std::to_string(_piume));
             else if (object.behavior == "puzzle-result")
             {
                 const bool show = object.condition == "solved" ? _puzzle.solved()
                     : object.condition == "correct" ? (!_puzzle.solved() && _puzzleResult > 0)
                     : object.condition == "wrong" ? (!_puzzle.solved() && _puzzleResult < 0)
                     : object.condition == "idle" ? (!_puzzle.solved() && _puzzleResult == 0) : false;
-                if (show) textCenter(r, object.x, object.y, object.label,
-                                     colorFromHex(object.color), object.scale);
+                if (show) _puzzleUI.renderTextCentered(r, object);
             }
             else if (object.behavior != "puzzle-hint-line" &&
                      object.behavior != "puzzle-stats" &&
                      object.behavior != "puzzle-result" &&
                      object.behavior != "move-count")
-                textCenter(r, object.x, object.y, object.label,
-                           colorFromHex(object.color), object.scale);
+                _puzzleUI.renderTextCentered(r, object);
         }
     for (const auto& object : _levelData.objects)
         if (object.scope == "puzzle_ui" && object.type == "ui-button" && object.visible)
@@ -1849,19 +1846,12 @@ void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
             const Col fill = object.behavior == "puzzle-hint" &&
                 object.stateIndex < _hintLevel[0] && !object.color3.empty()
                     ? colorFromHex(object.color3) : colorFromHex(object.color);
-            puzzleButton(r, object.x, object.y, object.width, object.height,
-                         object.label, fill, colorFromHex(object.color2),
-                         object.range, object.scale, object.promptHeight,
-                         object.offsetX, object.offsetY, object.thickness,
-                         object.spacing, object.phase, colorFromHex(object.shadowColor),
-                         colorFromHex(object.borderColor), colorFromHex(object.innerColor),
-                         object.shadowOpacity, object.innerOpacity);
+            _puzzleUI.renderButton(r, object);
         }
     for (const auto& object : _levelData.objects)
         if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
             object.behavior == "move-count" && object.visible)
-            text(r, object.x, object.y, object.label + std::to_string(_moves),
-                 colorFromHex(object.color), object.scale);
+            _puzzleUI.renderText(r, object, object.label + std::to_string(_moves));
 
     // Tutte le posizioni possibili, tratteggiate.
     for (int i = 0; i < puzzleSlotCount(); i++)

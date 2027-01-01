@@ -1,4 +1,5 @@
 #include "PorcileScene.h"
+#include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
@@ -825,10 +826,10 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
             object.id == "puzzle_notebook" && object.visible)
         {
             notebook = &object;
-            panel(r, object.asset, object.x, object.y, object.width, object.height);
+            _puzzleUI.renderPanel(r, object);
             if (!object.label.empty())
-                text(r, object.x + object.offsetX, object.y + object.offsetY,
-                     object.label, PETROL, 2.6f);
+                _puzzleUI.renderTextAt(r, object, object.label,
+                                   object.x + object.offsetX, object.y + object.offsetY);
             break;
         }
     if (notebook)
@@ -864,27 +865,23 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     {
         if (object.scope != "puzzle_ui" || object.type != "ui-button" || !object.visible)
             continue;
-        panel(r, object.asset, object.x, object.y, object.width, object.height);
-        textCenter(r, object.x + object.width / 2.0f,
-                   object.y + object.offsetY, object.label,
-                   colorFromHex(object.color2), object.scale);
+        _puzzleUI.renderPanel(r, object);
+        _puzzleUI.renderButton(r, object);
     }
     for (const auto& object : _levelData.objects)
         if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
             object.visible && _hints >= object.requiredHints)
-            text(r, object.x, object.y, object.label,
-                 colorFromHex(object.color), object.scale);
+            _puzzleUI.renderText(r, object);
     if (_msgTime > 0)
     {
         for (const auto& object : _levelData.objects)
             if (object.scope == "puzzle_ui" && object.type == "ui-panel" &&
                 object.id == "puzzle_message_panel" && object.visible)
-                panel(r, object.asset, object.x, object.y, object.width, object.height);
+                _puzzleUI.renderPanel(r, object);
         for (const auto& object : _levelData.objects)
             if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
                 object.behavior == "runtime-message" && object.visible)
-                textCenter(r, object.x, object.y, _msg,
-                           colorFromHex(object.color), object.scale);
+                _puzzleUI.renderTextCentered(r, object, _msg);
     }
 }
 
