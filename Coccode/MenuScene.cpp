@@ -30,7 +30,7 @@ void MenuScene::event(SDL_Event& evt){
   if(_page==0){
    if(in(x,y,470,324,340,64)){ _confirmReset=false; CoccodeGame::game()->pushGameplayScene(new HubScene()); }
    else if(in(x,y,470,400,340,64)){
-    if(_confirmReset){ game->progress=Progress{}; save_game::write(game->progress); _confirmReset=false; Game::instance()->pushScene(new HubScene()); }
+    if(_confirmReset){ game->progress=Progress{}; save_game::write(game->progress); _confirmReset=false; CoccodeGame::game()->pushGameplayScene(new HubScene()); }
     else _confirmReset=true;
    }
    else if(in(x,y,470,476,340,64)){ _confirmReset=false; _page=1; }
@@ -44,7 +44,7 @@ void MenuScene::event(SDL_Event& evt){
  }
  if(evt.type==SDL_KEYDOWN&&!evt.key.repeat){
   if(evt.key.keysym.sym==SDLK_ESCAPE&&_page) _page=0;
-  else if(_page==0&&(evt.key.keysym.sym==SDLK_RETURN||evt.key.keysym.sym==SDLK_e)) Game::instance()->pushScene(new HubScene());
+  else if(_page==0&&(evt.key.keysym.sym==SDLK_RETURN||evt.key.keysym.sym==SDLK_e)) CoccodeGame::game()->pushGameplayScene(new HubScene());
   else if(_page==1&&evt.key.keysym.sym==SDLK_LEFT) game->sfxVolume=std::max(0,game->sfxVolume-5);
   else if(_page==1&&evt.key.keysym.sym==SDLK_RIGHT) game->sfxVolume=std::min(100,game->sfxVolume+5);
   else if(_page==1&&evt.key.keysym.sym==SDLK_m) game->muted=!game->muted;
