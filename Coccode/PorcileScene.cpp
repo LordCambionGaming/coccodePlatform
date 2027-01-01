@@ -859,7 +859,7 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
               (WORLD_HEIGHT - _levelData.spawnFeetY) / PHYSICS_PPM + form.halfH },
             projectWorld, 12.0f, draw::SKY);
     }
-f
+#endif
 }
 
 void PorcileScene::renderPuzzle(SDL_Renderer* r)

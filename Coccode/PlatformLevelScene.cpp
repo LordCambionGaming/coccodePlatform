@@ -2330,7 +2330,7 @@ void PlatformLevelScene::render()
             const PlatformPhysics::Vec2 pos = _housePhysics.playerPosition();
             const PlatformPhysics::Vec2 vel = _housePhysics.playerVelocity();
             const FormSpec form = formSpec(_animal);
-            const auto projectHouse = [](PlatformPhysics::Vec2 p) {
+            const auto projectHouse = [=](PlatformPhysics::Vec2 p) {
                 return SDL_FPoint{ p.x * HOUSE_PPM,
                                    HOUSE_WORLD_HEIGHT - p.y * HOUSE_PPM };
             };
@@ -2602,7 +2602,39 @@ void PlatformLevelScene::render()
             { _levelData.spawnX, _levelData.spawnFeetY + form.halfH });
         text(r, spawn.x + 14.0f, spawn.y - 8.0f, "SPAWN PIEDI", DARK, 1.5f);
     }
-f
+
+    // Il pannello diagnostico originale del Mulino resta disponibile con F1.
+    if (_debugPanel)
+    {
+        roundedRect(r, 18, 18, 430, 380, 14, { 24, 24, 28, 205 });
+        float y = 34.0f;
+        auto row = [&](const std::string& s, Col color = CREAM) {
+            text(r, 38, y, s, color, 2.0f);
+            y += 27.0f;
+        };
+        row("LIVELLO CLEAN", YELLOW);
+        row(std::string("FORMA ") + (_animal ? "POLLO" : "COCCODE") +
+            fmt(" HALF H %.2f R %.2f", form.halfH, form.radius));
+        row(fmt("PENETRAZIONE %.3f M", _penetration),
+            _penetration > 0.05f ? DEBUG_RED : DEBUG_GREEN);
+        row(fmt("POS X %.2f Y %.2f", pos.x, pos.y));
+        row(fmt("VEL X %.2f Y %.2f", vel.x, vel.y));
+        row(std::string("GROUNDED ") + (_grounded ? "1" : "0") +
+            fmt(" COYOTE %.3f", _coyote),
+            _grounded ? DEBUG_GREEN : DEBUG_RED);
+        row(std::string("GLIDING ") + (_gliding ? "1" : "0") +
+            " WALL " + std::to_string(_wallDir));
+        row(fmt("FPS %.0f DT %.4f", _fps, _lastDt));
+        row(fmt("MOVE %.0f JUMP HELD ", _moveInput) +
+            (_jumpHeld ? "1" : "0") + " PRESS " + (_jumpPressed ? "1" : "0"));
+        row(fmt("CAM X %.2f Y %.2f", _camX, _camY));
+        row(fmt("ZOOM %.2f MANUAL ", _zoom) + (_cameraManual ? "1" : "0"));
+        row(std::string("CHECKPOINT ") + (_checkpointActive ? "ON" : "OFF") +
+            " UOVO " + (_eggCollected ? "PRESO" : "NO"));
+        row(std::string("COLLIDER C ") + (_collidersVisible ? "ON" : "OFF") +
+            " GRID G " + (_gridVisible ? "ON" : "OFF"));
+    }
+#endif
 
     if (_toastTime > 0.0f && !_puzzleOpen)
         for (const auto& object : _levelData.objects)
