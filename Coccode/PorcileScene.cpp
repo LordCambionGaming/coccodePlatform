@@ -675,9 +675,10 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     }
     if (_collidersVisible)
     {
-        // Trigger di interazione: rettangoli rossi sempre visibili in debug.
-        // Le dimensioni rappresentano esattamente i raggi usati da nearest().
+        // Debug rosso: trigger di interazione e ingombro visivo degli animali.
         SDL_SetRenderDrawColor(r, 255, 35, 35, 255);
+
+        // Le zone E sono centrate sulle coordinate configurate nel JSON.
         for (const auto& object : _levelData.objects)
         {
             if (interactionIndex(object.interaction) < 0 || !object.visible)
@@ -699,6 +700,33 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
             SDL_RenderDrawLineF(r, object.interactionX - cam,
                 object.interactionY - 5.0f, object.interactionX - cam,
                 object.interactionY + 5.0f);
+        }
+
+        // Gli animali sono sprite senza collider fisico: mostriamo comunque
+        // il loro ingombro debug, così Setola, Brunilde e Pippo sono visibili.
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "world" || object.type != "animal" || !object.visible)
+                continue;
+
+            float animalX = object.x;
+            float feetY = object.y;
+            if (object.behavior == "patrol" && object.range > 0.0f)
+            {
+                const float phase = _time * 0.5f + object.phase;
+                animalX += std::sin(phase) * object.range;
+                feetY = groundY(animalX);
+            }
+
+            const float animalWidth = object.width > 0.0f ? object.width : 72.0f;
+            const float animalHeight = animalWidth * 0.72f;
+            SDL_FRect animalBox{
+                animalX - cam - animalWidth * 0.5f,
+                feetY - animalHeight,
+                animalWidth,
+                animalHeight
+            };
+            SDL_RenderDrawRectF(r, &animalBox);
         }
 
         SDL_SetRenderDrawColor(r, 255, 235, 0, 255);
