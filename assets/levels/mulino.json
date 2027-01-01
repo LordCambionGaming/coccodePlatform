@@ -9572,7 +9572,8 @@
       "phase": 5,
       "zoomMin": 0.45,
       "zoomMax": 2.5,
-      "zoomStep": 1.12
+      "zoomStep": 1.12,
+      "scale": 1.6
     },
     {
       "id": "mulino_world_bounds",
