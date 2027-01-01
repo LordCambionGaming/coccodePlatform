@@ -84,6 +84,7 @@ add_executable(Coccode
     Coccode/Controllers/PlatformController.cpp
     Coccode/Physics/PlatformPhysics.cpp
     Coccode/Physics/PlatformPhysics.h
+    Coccode/Physics/PlatformDebugDraw.h
     Coccode/Controllers/PlatformController.h
     Coccode/Controllers/RoleplayController.cpp
     Coccode/Controllers/RoleplayController.h

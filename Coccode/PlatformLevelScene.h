@@ -38,7 +38,7 @@ private:
     bool _fromWorldMap = false;
     LevelData _levelData;
     PlatformPhysics _physics{};
-    PlatformPhysics _housePhysics{ 900.0f / 64.0f };
+    PlatformPhysics _housePhysics{};
     std::vector<Solid> _solids;            // solo Collidable
 
     float _camX = 10.0f, _camY = 4.5f;

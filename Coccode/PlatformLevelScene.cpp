@@ -1,6 +1,7 @@
 #include <SDL_image.h>
 #include <map>
 #include "PlatformLevelScene.h"
+#include "Physics/PlatformDebugDraw.h"
 #include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
@@ -1085,6 +1086,8 @@ void PlatformLevelScene::enterHouse()
         throw std::runtime_error("Oggetti house_table/house_room_bounds mancanti nel JSON");
 
     _insideHouse = true;
+    _coyote = 0.0f;
+    _gliding = false;
     _houseX = houseObjectX("house_door");
     _houseFeetY = houseObjectY("house_floor_anchor");
     const float floorWorldY = (HOUSE_WORLD_HEIGHT - _houseFeetY) / HOUSE_PPM;
@@ -1127,15 +1130,12 @@ void PlatformLevelScene::updateHouse(float dt)
 {
     constexpr float HOUSE_PPM = 64.0f;
     constexpr float HOUSE_WORLD_HEIGHT = 720.0f;
-    constexpr float HOUSE_MAX_FALL_SPEED = 20.0f;
-    const Uint8* k = SDL_GetKeyboardState(nullptr);
-    _moveInput = 0.0f;
-    if (k[SDL_SCANCODE_A] || k[SDL_SCANCODE_LEFT])  _moveInput -= 1.0f;
-    if (k[SDL_SCANCODE_D] || k[SDL_SCANCODE_RIGHT]) _moveInput += 1.0f;
-    _jumpHeld = k[SDL_SCANCODE_SPACE] || k[SDL_SCANCODE_W] ||
-                k[SDL_SCANCODE_UP];
-    _jumpPressed = _jumpHeld && !_jumpWasHeld;
-    _jumpWasHeld = _jumpHeld;
+    constexpr float HOUSE_MAX_FALL_SPEED = PlatformController::MAX_FALL_SPEED;
+    const PlatformInput controls = PlatformController::read(false, _jumpWasHeld);
+    _moveInput = controls.move;
+    _jumpHeld = controls.jumpHeld;
+    _jumpPressed = controls.jumpPressed;
+    _jumpWasHeld = controls.jumpHeld;
 
     if (_moveInput != 0.0f)
         _dir = _moveInput > 0.0f ? 1 : -1;
@@ -1153,13 +1153,16 @@ void PlatformLevelScene::updateHouse(float dt)
     PlatformPhysics::Vec2 velocity = _housePhysics.playerVelocity();
     const bool wasGrounded = _houseGrounded;
 
-    velocity.x = _moveInput * (_animal ? 150.0f : 230.0f) / HOUSE_PPM;
-    if (_jumpPressed && _houseGrounded)
-    {
-        velocity.y = 430.0f / HOUSE_PPM;
-        _houseGrounded = false;
+    PlatformMotion motion{ velocity.x, velocity.y, _coyote, _dir, _gliding };
+    const PlatformJump jump = PlatformController::apply(
+        motion, controls, _animal, _houseGrounded, 0, dt);
+    velocity = { motion.vx, motion.vy };
+    _coyote = motion.coyote;
+    _dir = motion.dir;
+    _gliding = motion.gliding;
+    if (jump == PlatformJump::GROUND)
         _squash = -0.55f;
-    }
+
     _housePhysics.setPlayerVelocity(velocity);
     _housePhysics.advance(dt, HOUSE_MAX_FALL_SPEED);
 
@@ -1197,8 +1200,7 @@ void PlatformLevelScene::updateHouse(float dt)
 
     _airBlend += ((_houseGrounded ? 0.0f : 1.0f) - _airBlend) *
                  std::min(1.0f, dt * 13.0f);
-    _glideBlend = 0.0f;
-    _gliding = false;
+    _glideBlend = (_gliding ? 1.0f : 0.0f);
     _grounded = _houseGrounded;
 
     const LevelObjectData* tableMatch = findObject("house_matchstick");
@@ -2318,6 +2320,40 @@ void PlatformLevelScene::render()
     if (_insideHouse)
     {
         renderHouseInterior(r);
+#ifdef DEBUG
+        if (_collidersVisible)
+        {
+            constexpr float HOUSE_PPM = 64.0f;
+            constexpr float HOUSE_WORLD_HEIGHT = 720.0f;
+            const LevelObjectData* table = findObject("house_table");
+            const LevelObjectData* bounds = findObject("house_room_bounds");
+            const PlatformPhysics::Vec2 pos = _housePhysics.playerPosition();
+            const PlatformPhysics::Vec2 vel = _housePhysics.playerVelocity();
+            const FormSpec form = formSpec(_animal);
+            const auto projectHouse = [](PlatformPhysics::Vec2 p) {
+                return SDL_FPoint{ p.x * HOUSE_PPM,
+                                   HOUSE_WORLD_HEIGHT - p.y * HOUSE_PPM };
+            };
+            const float floorWorldY =
+                (HOUSE_WORLD_HEIGHT - houseObjectY("house_floor_anchor")) / HOUSE_PPM;
+            if (bounds)
+                platform_debug_draw::segment(r,
+                    { bounds->x / HOUSE_PPM, floorWorldY },
+                    { (bounds->x + bounds->width) / HOUSE_PPM, floorWorldY },
+                    projectHouse, draw::GREEN, 4.0f);
+            if (table)
+            {
+                const float tableTop = table->y - table->height;
+                const float tableWorldY = (HOUSE_WORLD_HEIGHT - tableTop) / HOUSE_PPM;
+                platform_debug_draw::segment(r,
+                    { (table->x - table->width * 0.5f) / HOUSE_PPM, tableWorldY },
+                    { (table->x + table->width * 0.5f) / HOUSE_PPM, tableWorldY },
+                    projectHouse, draw::GREEN, 4.0f);
+            }
+            platform_debug_draw::capsule(r, pos, form.halfH, form.radius,
+                form.centerOffset, projectHouse, _dir, vel);
+        }
+#endif
         if (_paperOpen)
             for (const auto& object : _levelData.objects)
             {
@@ -2543,83 +2579,30 @@ void PlatformLevelScene::render()
     _particles.render(r, _camX * PPM - 640.0f, -_camY * PPM - 360.0f);
 
 #ifdef DEBUG
-    // Collider veri, gialli spessi come il suo DrawOBB.
     if (_collidersVisible)
     {
-        for (const Solid& p : _solids)
-        {
-            if (p.maxX < _camX - 12.0f || p.minX > _camX + 12.0f)
-                continue;
-            const int count = int(p.vertices.size());
-            for (int i = 0; i < count; i++)
-            {
-                const PlatformPhysics::Vec2 a = p.vertices[i];
-                const PlatformPhysics::Vec2 b = p.vertices[(i + 1) % count];
-                line(r, SX(a.x), SY(a.y), SX(b.x), SY(b.y),
-                     DEBUG_YELLOW, 3.0f);
-            }
-            // Superficie camminabile verde, anche obliqua: i piedi
-            // devono appoggiarsi su questa linea consecutiva.
-            line(r, SX(p.minX), SY(p.surfaceLeftY),
-                 SX(p.maxX), SY(p.surfaceRightY), DEBUG_GREEN, 4.0f);
-        }
-
-        // Capsula vera della forma corrente: due cerchi e lati.
-        const float cx = SX(pos.x);
-        const float cyTop = SY(pos.y + form.centerOffset);
-        const float cyBottom = SY(pos.y - form.centerOffset);
-        const float rad = form.radius * scale;
-        circleOutline(r, cx, cyTop, rad, DEBUG_YELLOW);
-        circleOutline(r, cx, cyBottom, rad, DEBUG_YELLOW);
-        line(r, cx - rad, cyTop, cx - rad, cyBottom, DEBUG_YELLOW, 4.0f);
-        line(r, cx + rad, cyTop, cx + rad, cyBottom, DEBUG_YELLOW, 4.0f);
-
-        cross(r, cx, SY(pos.y), 9.0f, DEBUG_RED);          // centro
-        cross(r, cx, feetY, 8.0f, DEBUG_GREEN);            // piedi
-        cross(r, SX(_levelData.spawnX), SY(_levelData.spawnFeetY), 12.0f, DEBUG_CYAN);
-        text(r, SX(_levelData.spawnX) + 14.0f, SY(_levelData.spawnFeetY) - 8.0f,
-             "SPAWN PIEDI", DARK, 1.5f);
-
-        // Direzione guardata e velocita' vera.
-        line(r, cx, SY(pos.y), cx + float(_dir) * 46.0f, SY(pos.y),
-             ORANGE, 4.0f);
-        line(r, cx, SY(pos.y),
-             SX(pos.x + vel.x * 0.25f), SY(pos.y + vel.y * 0.25f),
-             DEBUG_CYAN, 4.0f);
-    }
-
-    // Pannello debug: i numeri da guardare quando salta male.
-    if (_debugPanel)
-    {
-        roundedRect(r, 18, 18, 430, 380, 14, { 24, 24, 28, 205 });
-        float y = 34.0f;
-        auto row = [&](const std::string& s, Col c = CREAM) {
-            text(r, 38, y, s, c, 2.0f);
-            y += 27.0f;
+        const auto projectWorld = [&](PlatformPhysics::Vec2 p) {
+            return SDL_FPoint{ SX(p.x), SY(p.y) };
         };
-        row("LIVELLO CLEAN", YELLOW);
-        row(std::string("FORMA ") + (_animal ? "POLLO" : "COCCODE") +
-            fmt(" HALF H %.2f R %.2f", form.halfH, form.radius));
-        row(fmt("PENETRAZIONE %.3f M", _penetration),
-            _penetration > 0.05f ? DEBUG_RED : DEBUG_GREEN);
-        row(fmt("POS X %.2f Y %.2f", pos.x, pos.y));
-        row(fmt("VEL X %.2f Y %.2f", vel.x, vel.y));
-        row(std::string("GROUNDED ") + (_grounded ? "1" : "0") +
-            fmt(" COYOTE %.3f", _coyote),
-            _grounded ? DEBUG_GREEN : DEBUG_RED);
-        row(std::string("GLIDING ") + (_gliding ? "1" : "0") +
-            " WALL " + std::to_string(_wallDir));
-        row(fmt("FPS %.0f DT %.4f", _fps, _lastDt));
-        row(fmt("MOVE %.0f JUMP HELD ", _moveInput) +
-            (_jumpHeld ? "1" : "0") + " PRESS " + (_jumpPressed ? "1" : "0"));
-        row(fmt("CAM X %.2f Y %.2f", _camX, _camY));
-        row(fmt("ZOOM %.2f MANUAL ", _zoom) + (_cameraManual ? "1" : "0"));
-        row(std::string("CHECKPOINT ") + (_checkpointActive ? "ON" : "OFF") +
-            " UOVO " + (_eggCollected ? "PRESO" : "NO"));
-        row(std::string("COLLIDER C ") + (_collidersVisible ? "ON" : "OFF") +
-            " GRID G " + (_gridVisible ? "ON" : "OFF"));
+        for (const Solid& solid : _solids)
+        {
+            if (solid.maxX < _camX - 12.0f || solid.minX > _camX + 12.0f)
+                continue;
+            platform_debug_draw::polygon(r, solid.vertices, projectWorld);
+            platform_debug_draw::segment(r,
+                { solid.minX, solid.surfaceLeftY },
+                { solid.maxX, solid.surfaceRightY },
+                projectWorld, draw::GREEN, 4.0f);
+        }
+        platform_debug_draw::capsule(r, pos, form.halfH, form.radius,
+            form.centerOffset, projectWorld, _dir, vel);
+        platform_debug_draw::cross(r, { _levelData.spawnX,
+            _levelData.spawnFeetY + form.halfH }, projectWorld, 12.0f, draw::SKY);
+        const SDL_FPoint spawn = projectWorld(
+            { _levelData.spawnX, _levelData.spawnFeetY + form.halfH });
+        text(r, spawn.x + 14.0f, spawn.y - 8.0f, "SPAWN PIEDI", DARK, 1.5f);
     }
-#endif
+f
 
     if (_toastTime > 0.0f && !_puzzleOpen)
         for (const auto& object : _levelData.objects)

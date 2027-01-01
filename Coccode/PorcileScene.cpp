@@ -1,4 +1,5 @@
 #include "PorcileScene.h"
+#include "Physics/PlatformDebugDraw.h"
 #include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
@@ -181,7 +182,8 @@ void PorcileScene::buildPhysics()
 {
     // Il terreno segue gli stessi punti di superficie del JSON.
     // Ogni tratto diventa un solido Box2D sotto la superficie;
-    // un piccolo overlap evita fessure tra segmenti consecutivi.
+    // i segmenti condividono esattamente i vertici: nessuna sovrapposizione
+    // che possa creare piccoli gradini/pareti invisibili ai cambi di pendenza.
     for (std::size_t i = 1; i < _levelData.ground.size(); ++i)
     {
         const auto& a = _levelData.ground[i - 1];
@@ -190,8 +192,8 @@ void PorcileScene::buildPhysics()
         if (dx <= 0.0f)
             continue;
         const float slope = (b[1] - a[1]) / dx;
-        const float x1 = a[0] - 1.0f;
-        const float x2 = b[0] + 1.0f;
+        const float x1 = a[0];
+        const float x2 = b[0];
         const float y1 = a[1] + (x1 - a[0]) * slope;
         const float y2 = a[1] + (x2 - a[0]) * slope;
         _physics.addStaticPolygon({
@@ -815,96 +817,49 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
 #ifdef DEBUG
     if (_collidersVisible)
     {
-        // Debug rosso: trigger di interazione e ingombro visivo degli animali.
-        SDL_SetRenderDrawColor(r, 255, 35, 35, 255);
+        const auto projectWorld = [cam](PlatformPhysics::Vec2 p) {
+            return SDL_FPoint{ p.x * PHYSICS_PPM - cam,
+                               WORLD_HEIGHT - p.y * PHYSICS_PPM };
+        };
 
-        // Le zone E sono centrate sulle coordinate configurate nel JSON.
-        for (const auto& object : _levelData.objects)
-        {
-            // In debug mostriamo ogni oggetto interaction del JSON,
-            // anche se il suo identificatore non e' ancora associato a un
-            // caso di gameplay: la geometria del trigger deve restare visibile.
-            if (object.scope != "world" || object.type != "interaction")
-                continue;
-            const float range = object.interactionRange > 0.0f
-                ? object.interactionRange : 70.0f;
-            const float verticalRange = object.interactionVerticalRange > 0.0f
-                ? object.interactionVerticalRange : 40.0f;
-            SDL_FRect trigger{
-                object.x - cam - range,
-                object.y - verticalRange,
-                range * 2.0f,
-                verticalRange * 2.0f
-            };
-            SDL_RenderDrawRectF(r, &trigger);
-            SDL_RenderDrawLineF(r, object.x - cam - 5.0f,
-                object.y, object.x - cam + 5.0f, object.y);
-            SDL_RenderDrawLineF(r, object.x - cam,
-                object.y - 5.0f, object.x - cam, object.y + 5.0f);
-        }
-
-        // Gli animali sono sprite senza collider fisico: mostriamo comunque
-        // il loro ingombro debug, così Setola, Brunilde e Pippo sono visibili.
-        for (const auto& object : _levelData.objects)
-        {
-            if (object.scope != "world" || object.type != "animal" || !object.visible)
-                continue;
-
-            float animalX = object.x;
-            float feetY = object.y;
-            if (object.behavior == "patrol" && object.range > 0.0f)
-            {
-                const float phase = _time * 0.5f + object.phase;
-                animalX += std::sin(phase) * object.range;
-                feetY = groundY(animalX);
-            }
-
-            const float animalWidth = object.width > 0.0f ? object.width : 72.0f;
-            const float animalHeight = animalWidth * 0.72f;
-            SDL_FRect animalBox{
-                animalX - cam - animalWidth * 0.5f,
-                feetY - animalHeight,
-                animalWidth,
-                animalHeight
-            };
-            SDL_RenderDrawRectF(r, &animalBox);
-        }
-
-        SDL_SetRenderDrawColor(r, 255, 235, 0, 255);
-        for (const auto& platform : _levelData.platforms)
-            SDL_RenderDrawLineF(r, platform[0] - cam, platform[2],
-                                platform[0] + platform[1] - cam, platform[2]);
+        // Stesso stile del Mulino: contorno giallo, superfici verdi,
+        // capsula gialla con centro rosso, piedi verdi e vettori.
         for (std::size_t i = 1; i < _levelData.ground.size(); ++i)
-            SDL_RenderDrawLineF(r, _levelData.ground[i - 1][0] - cam,
-                                _levelData.ground[i - 1][1],
-                                _levelData.ground[i][0] - cam,
-                                _levelData.ground[i][1]);
-        SDL_SetRenderDrawColor(r, 0, 220, 255, 255);
-        const FormSpec form = formSpec(_animal);
-        const float centerX = _x - cam;
-        const float centerY = _y - form.halfH * PHYSICS_PPM;
-        const float radius = form.radius * PHYSICS_PPM;
-        const float offset = form.centerOffset * PHYSICS_PPM;
-        constexpr int SEGMENTS = 24;
-        for (const float capY : { centerY - offset, centerY + offset })
         {
-            for (int i = 0; i < SEGMENTS; ++i)
-            {
-                const float a1 = float(i) / SEGMENTS * 6.2831853f;
-                const float a2 = float(i + 1) / SEGMENTS * 6.2831853f;
-                SDL_RenderDrawLineF(r,
-                    centerX + std::cos(a1) * radius,
-                    capY + std::sin(a1) * radius,
-                    centerX + std::cos(a2) * radius,
-                    capY + std::sin(a2) * radius);
-            }
+            const auto& a = _levelData.ground[i - 1];
+            const auto& b = _levelData.ground[i];
+            const PlatformPhysics::Vec2 pa{
+                a[0] / PHYSICS_PPM, (WORLD_HEIGHT - a[1]) / PHYSICS_PPM };
+            const PlatformPhysics::Vec2 pb{
+                b[0] / PHYSICS_PPM, (WORLD_HEIGHT - b[1]) / PHYSICS_PPM };
+            platform_debug_draw::segment(r, pa, pb, projectWorld,
+                                         draw::YELLOW, 3.0f);
+            platform_debug_draw::segment(r, pa, pb, projectWorld,
+                                         draw::GREEN, 4.0f);
         }
-        SDL_RenderDrawLineF(r, centerX - radius, centerY - offset,
-                            centerX - radius, centerY + offset);
-        SDL_RenderDrawLineF(r, centerX + radius, centerY - offset,
-                            centerX + radius, centerY + offset);
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "world" || object.type != "platform" ||
+                !object.visible || object.width <= 0.0f)
+                continue;
+            const float surfaceY = (WORLD_HEIGHT - object.y) / PHYSICS_PPM;
+            platform_debug_draw::segment(r,
+                { object.x / PHYSICS_PPM, surfaceY },
+                { (object.x + object.width) / PHYSICS_PPM, surfaceY },
+                projectWorld, draw::GREEN, 4.0f);
+        }
+
+        const PlatformPhysics::Vec2 pos = _physics.playerPosition();
+        const PlatformPhysics::Vec2 vel = _physics.playerVelocity();
+        const FormSpec form = formSpec(_animal);
+        platform_debug_draw::capsule(r, pos, form.halfH, form.radius,
+            form.centerOffset, projectWorld, _dir, vel);
+        platform_debug_draw::cross(r,
+            { _levelData.spawnX / PHYSICS_PPM,
+              (WORLD_HEIGHT - _levelData.spawnFeetY) / PHYSICS_PPM + form.halfH },
+            projectWorld, 12.0f, draw::SKY);
     }
-#endif
+f
 }
 
 void PorcileScene::renderPuzzle(SDL_Renderer* r)

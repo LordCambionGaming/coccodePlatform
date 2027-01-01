@@ -27,7 +27,7 @@ private:
     bool _animal = false, _grounded = true, _jumpWas = false, _gliding = false, _leaving = false, _solved = false;
     bool _puzzleOpen = false, _hammer = false;
 #ifdef DEBUG
-    bool _collidersVisible = true;
+    bool _collidersVisible = false;
 #endif
     bool _clue[5] = {}, _feather[3] = {};
     int _hints = 0, _first = -1, _count = 0;
