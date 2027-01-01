@@ -1045,7 +1045,7 @@
       "dialogueHumanLine1": "GRUNF! GRU-GRUNF!",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
       "label": "???",
-      "interactionX": 1360,
+      "interactionX": 1500,
       "interactionY": 560
     },
     {
@@ -1063,7 +1063,7 @@
       "interactionVerticalRange": 40,
       "dialogueHumanLine1": "MUUUU. MU.",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
-      "interactionX": 2360,
+      "interactionX": 2420,
       "interactionY": 464
     },
     {
@@ -1081,7 +1081,7 @@
       "interactionVerticalRange": 40,
       "dialogueHumanLine1": "...SNIF.",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
-      "interactionX": 3180,
+      "interactionX": 3240,
       "interactionY": 464
     },
     {
