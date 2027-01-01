@@ -191,11 +191,10 @@ void PorcileScene::buildPhysics()
         const float dx = b[0] - a[0];
         if (dx <= 0.0f)
             continue;
-        const float slope = (b[1] - a[1]) / dx;
         const float x1 = a[0];
         const float x2 = b[0];
-        const float y1 = a[1] + (x1 - a[0]) * slope;
-        const float y2 = a[1] + (x2 - a[0]) * slope;
+        const float y1 = a[1];
+        const float y2 = b[1];
         _physics.addStaticPolygon({
             { x1 / PHYSICS_PPM, (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM },
             { x2 / PHYSICS_PPM, (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM },
@@ -824,6 +823,7 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
 
         // Stesso stile del Mulino: contorno giallo, superfici verdi,
         // capsula gialla con centro rosso, piedi verdi e vettori.
+        const float terrainBottom = (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM;
         for (std::size_t i = 1; i < _levelData.ground.size(); ++i)
         {
             const auto& a = _levelData.ground[i - 1];
@@ -832,10 +832,28 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
                 a[0] / PHYSICS_PPM, (WORLD_HEIGHT - a[1]) / PHYSICS_PPM };
             const PlatformPhysics::Vec2 pb{
                 b[0] / PHYSICS_PPM, (WORLD_HEIGHT - b[1]) / PHYSICS_PPM };
-            platform_debug_draw::segment(r, pa, pb, projectWorld,
-                                         draw::YELLOW, 3.0f);
+            const std::vector<PlatformPhysics::Vec2> groundPolygon{
+                { a[0] / PHYSICS_PPM, terrainBottom },
+                { b[0] / PHYSICS_PPM, terrainBottom },
+                pb, pa
+            };
+            platform_debug_draw::polygon(r, groundPolygon, projectWorld);
             platform_debug_draw::segment(r, pa, pb, projectWorld,
                                          draw::GREEN, 4.0f);
+        }
+
+        // Anche i due muri di contenimento sono collider solidi Box2D.
+        const float wallTop = (WORLD_HEIGHT + 100.0f) / PHYSICS_PPM;
+        constexpr float wallHalfWidth = 8.0f / PHYSICS_PPM;
+        for (const float wallX : { 0.0f, _levelData.length / PHYSICS_PPM })
+        {
+            const std::vector<PlatformPhysics::Vec2> wall{
+                { wallX - wallHalfWidth, terrainBottom },
+                { wallX + wallHalfWidth, terrainBottom },
+                { wallX + wallHalfWidth, wallTop },
+                { wallX - wallHalfWidth, wallTop }
+            };
+            platform_debug_draw::polygon(r, wall, projectWorld);
         }
         for (const auto& object : _levelData.objects)
         {
