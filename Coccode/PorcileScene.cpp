@@ -190,27 +190,25 @@ float PorcileScene::penHeight() const
 int PorcileScene::nearest() const
 {
     int best = -1;
-    float bestDistance = 240.0f;
+    float bestDistance = 1.0e9f;
     for (const auto& object : _levelData.objects)
     {
         const int index = interactionIndex(object.interaction);
         if (index < 0 || !object.visible) continue;
 
-        // Le coordinate di interazione sono coordinate mondo (come _x/_y).
-        // Usiamo una distanza 2D, cosi' le piattaforme a quote diverse non
-        // rendono irraggiungibili dialoghi e ingresso dell'enigma.
+        // Le coordinate e i raggi arrivano dal JSON. I valori predefiniti
+        // riproducono esattamente i punti d'interazione del vecchio main.
         const float dx = std::fabs(_x - object.interactionX);
         const float dy = std::fabs(_y - object.interactionY);
         const float range = object.interactionRange > 0.0f
-            ? object.interactionRange : 240.0f;
+            ? object.interactionRange : 70.0f;
         const float verticalRange = object.interactionVerticalRange > 0.0f
-            ? object.interactionVerticalRange : 240.0f;
-        if (dx > range || dy > verticalRange) continue;
+            ? object.interactionVerticalRange : 40.0f;
+        if (dx >= range || dy >= verticalRange) continue;
 
-        const float distance = std::hypot(dx, dy * 0.65f);
-        if (distance < bestDistance)
+        if (dx < bestDistance)
         {
-            bestDistance = distance;
+            bestDistance = dx;
             best = index;
         }
     }
