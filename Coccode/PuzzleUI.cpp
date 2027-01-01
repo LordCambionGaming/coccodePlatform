@@ -60,11 +60,51 @@ void PuzzleUI::renderPanel(SDL_Renderer* renderer, const LevelObjectData& object
 }
 
 void PuzzleUI::renderButton(SDL_Renderer* renderer, const LevelObjectData& object,
-                            const std::string& value)
+                            const std::string&)
 {
-    renderPanel(renderer, object);
-    renderTextCenteredAt(renderer, object, value.empty() ? object.label : value,
-                         object.x + object.width * 0.5f, object.y + object.offsetY);
+    // Le etichette e lo stile dei comandi sono un contratto condiviso:
+    // le scene forniscono solo azione, posizione e stato (es. indice indizio).
+    enum class Role { Exit, Reset, Hint, Confirm, Unknown };
+    Role role = Role::Unknown;
+    const std::string& action = object.behavior;
+    if (action == "exit" || action == "puzzle-exit") role = Role::Exit;
+    else if (action == "clear" || action == "puzzle-reset") role = Role::Reset;
+    else if (action == "hint" || action == "puzzle-hint") role = Role::Hint;
+    else if (action == "confirm" || action == "puzzle-answer") role = Role::Confirm;
+
+    if (role == Role::Unknown) return;
+
+    std::string label;
+    switch (role)
+    {
+    case Role::Exit:    label = "ESCI"; break;
+    case Role::Reset:   label = "RESET"; break;
+    case Role::Hint:
+        label = "SUGGERIMENTO";
+        if (object.stateIndex >= 0)
+            label += " " + std::to_string(object.stateIndex + 1);
+        break;
+    case Role::Confirm: label = "CONFERMA"; break;
+    default: return;
+    }
+
+    // Geometria uniforme: il JSON conserva soltanto la posizione.
+    constexpr float buttonWidth = 220.0f;
+    constexpr float buttonHeight = 52.0f;
+    LevelObjectData style = object;
+    style.width = buttonWidth;
+    style.height = buttonHeight;
+    style.asset = role == Role::Confirm ? "bottone_arancio" : "bottone";
+    style.color = "#F5DEAA";
+    style.color2 = "#402D20";
+    style.range = 12.0f;
+    style.scale = 1.6f;
+    style.offsetY = buttonHeight * 0.5f;
+
+    renderPanel(renderer, style);
+    renderTextCenteredAt(renderer, style, label,
+                         style.x + buttonWidth * 0.5f,
+                         style.y + style.offsetY);
 }
 
 void PuzzleUI::renderText(SDL_Renderer* renderer, const LevelObjectData& object,
