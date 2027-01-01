@@ -431,6 +431,7 @@ void PorcileScene::event(SDL_Event& evt)
         return;
     }
     if (k == SDLK_ESCAPE) { _pause.open = true; _pause.sel = 0; }
+    else if (k == SDLK_c) _collidersVisible = !_collidersVisible;
     else if (_solved) return;
     else if (k == SDLK_t) _animal = !_animal;
     else if (k == SDLK_e && nearest() >= 0) examine(nearest());
@@ -660,6 +661,23 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
                  object.visible && object.behavior == "center-label")
             textCenter(r, object.x, object.y, object.label, WHITE, 1.6f);
     }
+    if (_collidersVisible)
+    {
+        SDL_SetRenderDrawColor(r, 255, 235, 0, 255);
+        for (const auto& platform : _levelData.platforms)
+            SDL_RenderDrawLineF(r, platform[0] - cam, platform[2],
+                                platform[0] + platform[1] - cam, platform[2]);
+        for (std::size_t i = 1; i < _levelData.ground.size(); ++i)
+            SDL_RenderDrawLineF(r, _levelData.ground[i - 1][0] - cam,
+                                _levelData.ground[i - 1][1],
+                                _levelData.ground[i][0] - cam,
+                                _levelData.ground[i][1]);
+        SDL_SetRenderDrawColor(r, 0, 220, 255, 255);
+        SDL_FRect playerBox{ _x - cam - 12.0f, _y - 42.0f, 24.0f, 42.0f };
+        SDL_RenderDrawRectF(r, &playerBox);
+    }
+    text(r, 12, 700, _collidersVisible ? "C: COLLISIONI ON" : "C: COLLISIONI",
+         WHITE, 1.0f);
 }
 
 void PorcileScene::renderPuzzle(SDL_Renderer* r)
