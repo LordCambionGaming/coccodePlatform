@@ -1111,8 +1111,6 @@ void PlatformLevelScene::enterHouse()
 
 void PlatformLevelScene::exitHouse()
 {
-    constexpr float HOUSE_PPM = 64.0f;
-    (void)HOUSE_PPM;
     _housePhysics.destroyPlayer();
     _housePhysics.removeCollider(_houseFloorCollider);
     _housePhysics.removeCollider(_houseTableCollider);
@@ -2029,6 +2027,8 @@ void PlatformLevelScene::event(SDL_Event& evt)
             break; // l'enigma si risolve solo da pollo
         if (_insideHouse)
         {
+            constexpr float HOUSE_PPM = 64.0f;
+            constexpr float HOUSE_WORLD_HEIGHT = 720.0f;
             const LevelObjectData* table = findObject("house_table");
             const float tableTop = table ? table->y - table->height
                                          : houseObjectY("house_floor_anchor") - 64.0f;
@@ -2039,7 +2039,17 @@ void PlatformLevelScene::event(SDL_Event& evt)
                 toastConfigured("toast_no_space_under_table");
                 break;
             }
+            const PlatformPhysics::Vec2 oldPosition = _housePhysics.playerPosition();
+            const PlatformPhysics::Vec2 oldVelocity = _housePhysics.playerVelocity();
+            const FormSpec oldForm = formSpec(_animal);
+            const float feetY = HOUSE_WORLD_HEIGHT -
+                (oldPosition.y - oldForm.halfH) * HOUSE_PPM;
             _animal = !_animal;
+            const FormSpec newForm = formSpec(_animal);
+            _housePhysics.createPlayer(
+                { oldPosition.x, (HOUSE_WORLD_HEIGHT - feetY) / HOUSE_PPM },
+                { newForm.halfH, newForm.radius, newForm.centerOffset },
+                oldVelocity);
             toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
         }
         else

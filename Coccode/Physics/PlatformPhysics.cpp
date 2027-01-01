@@ -2,6 +2,7 @@
 
 #include <box2d/box2d.h>
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <utility>
 
