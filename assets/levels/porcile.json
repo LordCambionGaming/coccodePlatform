@@ -1058,7 +1058,7 @@
       "id": "setola_interaction",
       "type": "interaction",
       "asset": "",
-      "x": 1420,
+      "x": 1360,
       "y": 560,
       "interaction": "SETOLA",
       "depth": 9,
