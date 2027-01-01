@@ -693,7 +693,7 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         for (const auto& object : _levelData.objects)
         {
             if (object.type != "interaction" ||
-                interactionIndex(object.interaction) < 0 || !object.visible)
+                interactionIndex(object.interaction) < 0)
                 continue;
             const float range = object.interactionRange > 0.0f
                 ? object.interactionRange : 70.0f;
