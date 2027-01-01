@@ -190,7 +190,7 @@ float PorcileScene::penHeight() const
 int PorcileScene::nearest() const
 {
     int best = -1;
-    float dist = 70.0f;
+    float dist = 110.0f;
     for (const auto& object : _levelData.objects)
     {
         const int index = interactionIndex(object.interaction);
