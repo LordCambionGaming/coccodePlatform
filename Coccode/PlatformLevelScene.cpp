@@ -46,20 +46,10 @@ namespace
     // Ora corsa circa meta', salto alto circa 1,38 m: sale le
     // colline a piedi e arriva alla gronda del tetto (1 m
     // sopra il grass), poi cammina sulla falda.
-    constexpr float RUN_SPEED = 4.2f;
-    constexpr float POLLO_SPEED = 2.6f;   // il pollo zampetta piu' piano
     constexpr float RETURN_TRIGGER_X = 4.0f;
     constexpr float RETURN_END_X = 0.5f;
-    constexpr float GROUND_ACCEL = 18.0f;
-    constexpr float AIR_ACCEL = 10.0f;
-    constexpr float JUMP_SPEED = 8.8f;
-    constexpr float WALL_JUMP_SPEED = 8.2f;
-    constexpr float WALL_JUMP_PUSH = 3.8f;
-    constexpr float JUMP_CUT_SPEED = 3.2f;
-    constexpr float GLIDE_SPEED = 4.6f;
-    constexpr float GLIDE_BRAKE_SPEED = 1.8f;
-    constexpr float GLIDE_SINK_SPEED = -1.4f;
-    constexpr float MAX_FALL_SPEED = 10.0f;
+    constexpr float RUN_SPEED = 4.2f;   // solo per l'animazione di corsa
+    constexpr float MAX_FALL_SPEED = PlatformController::MAX_FALL_SPEED;
     constexpr float PHYSICS_STEP = 1.0f / 240.0f;
 
     FormSpec formSpec(bool animal)
@@ -212,7 +202,7 @@ PlatformLevelScene::PlatformLevelScene(int levelIndex, const std::string& levelI
     _zoom = initialCamera->scale;
 
     b2WorldDef worldDef = b2DefaultWorldDef();
-    worldDef.gravity = { 0.0f, -28.0f };
+    worldDef.gravity = { 0.0f, -PlatformController::GRAVITY };
     _world = b2CreateWorld(&worldDef);
 
     buildLevel();
@@ -568,14 +558,9 @@ bool PlatformLevelScene::tryTransform()
 
     b2DestroyBody(_player);
     _animal = targetAnimal;
-    b2Vec2 newVel = vel;
-    if (_animal) // il salto in corso si interrompe
-    {
-        newVel.y = std::min(newVel.y, 0.0f);
-        _coyote = 0.0f;
+    if (_animal)
         _gliding = false;
-    }
-    createPlayerBody(pos.x, feetY, newVel);
+    createPlayerBody(pos.x, feetY, vel);
     _penetration = 0.0f;
     _particles.burst(pos.x * PPM, -pos.y * PPM, 26, CREAM, 170, 4, 200);
     toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
@@ -1188,7 +1173,7 @@ void PlatformLevelScene::updateHouse(float dt)
     _runBlend += ((_moveInput != 0.0f && _houseGrounded ? 0.65f : 0.0f) -
                   _runBlend) * std::min(1.0f, dt * 10.0f);
 
-    if (!_animal && _jumpPressed && _houseGrounded)
+    if (_jumpPressed && _houseGrounded)
     {
         _houseVy = -430.0f;
         _houseGrounded = false;
@@ -2121,7 +2106,6 @@ void PlatformLevelScene::event(SDL_Event& evt)
                 break;
             }
             _animal = !_animal;
-            if (_animal) _houseVy = std::max(_houseVy, 0.0f);
             toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
         }
         else
@@ -2227,41 +2211,30 @@ void PlatformLevelScene::update(float dt)
 
     if (_grounded)
     {
-        _coyote = 0.12f;
-        _gliding = false;
         if (_wasAirborne && _prevVelY < -3.5f)
         {
             _squash = std::min(1.15f, -_prevVelY / 13.0f);
             _particles.burst(pos.x * PPM, -pos.y * PPM + 18, 12, CREAM, 120, 4, 260);
         }
     }
-    else
-    {
-        _coyote -= dt;
-    }
     _wasAirborne = !_grounded;
 
-    if (_moveInput != 0.0f)
-        _dir = _moveInput > 0.0f ? 1 : -1;
-    const float targetVx = _moveInput * (_animal ? POLLO_SPEED : RUN_SPEED);
-    const float accel = _grounded ? GROUND_ACCEL : AIR_ACCEL;
-    vel.x += std::clamp(targetVx - vel.x, -accel * dt, accel * dt);
+    // Regole di movimento condivise con gli altri livelli.
+    PlatformMotion motion{ vel.x, vel.y, _coyote, _dir, _gliding };
+    const PlatformJump jump = PlatformController::apply(
+        motion, controls, _animal, _grounded, _wallDir, dt);
+    vel = { motion.vx, motion.vy };
+    _coyote = motion.coyote;
+    _dir = motion.dir;
+    _gliding = motion.gliding;
 
-    // Da pollo non si salta, non si fa wall-jump e non si plana.
-    if (_animal)
-        _coyote = 0.0f;
-    else if (_jumpPressed && _coyote > 0.0f)
+    if (jump == PlatformJump::GROUND)
     {
-        vel.y = JUMP_SPEED;
-        _coyote = 0.0f;
         _squash = -0.7f;
         LOG_INFO(false, "Salto da terra pos=(", pos.x, ",", pos.y, ")");
     }
-    else if (_jumpPressed && _wallDir != 0 && !_grounded)
+    else if (jump == PlatformJump::WALL)
     {
-        vel.y = WALL_JUMP_SPEED;
-        vel.x = -float(_wallDir) * WALL_JUMP_PUSH;
-        _dir = -_wallDir;
         LOG_INFO(false, "Wall-jump dir=", _wallDir,
                  " pos=(", pos.x, ",", pos.y, ")");
     }
@@ -2271,21 +2244,7 @@ void PlatformLevelScene::update(float dt)
                     _grounded ? 1 : 0, " coyote=", _coyote,
                     " wallDir=", _wallDir, " velY=", vel.y);
     }
-    if (!_jumpHeld && vel.y > JUMP_CUT_SPEED)
-        vel.y = JUMP_CUT_SPEED;
 
-    // Planata: in aria tieni premuto salto e scendi piano.
-    _gliding = !_animal && !_grounded && _jumpHeld && vel.y < 1.2f;
-    if (_gliding)
-    {
-        vel.y += (GLIDE_SINK_SPEED - vel.y) * std::min(1.0f, dt * 7.0f);
-        float glideVx = float(_dir) * GLIDE_SPEED;
-        if (_moveInput == -float(_dir))
-            glideVx = float(_dir) * GLIDE_BRAKE_SPEED;
-        vel.x += (glideVx - vel.x) * std::min(1.0f, dt * 2.6f);
-    }
-
-    vel.y = std::max(vel.y, -MAX_FALL_SPEED);
     b2Body_SetLinearVelocity(_player, vel);
     b2Body_SetAngularVelocity(_player, 0.0f);
 

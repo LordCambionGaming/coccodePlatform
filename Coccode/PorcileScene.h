@@ -4,6 +4,7 @@
 #include "PauseMenu.h"
 #include "PigPuzzle.h"
 #include "LevelData.h"
+#include "Controllers/PlatformController.h"
 #include <string>
 #include <vector>
 
@@ -33,7 +34,7 @@ private:
     float penWidth() const;
     float penHeight() const;
     int nearest() const;
-    void step(float dt, float move, bool jump);
+    void step(float dt, const PlatformInput& input);
     void examine(int spot);
     void say(const std::string& name, const std::string& a, const std::string& b);
     void message(const std::string& t) { _msg = t; _msgTime = 3.5f; }

@@ -218,19 +218,21 @@ int PorcileScene::nearest() const
     return best;
 }
 
-// Corsa, salto e planata con gli stessi valori del mulino.
-void PorcileScene::step(float dt, float move, bool jump)
+// Regole di movimento in PlatformController; qui gravita' e terreno.
+void PorcileScene::step(float dt, const PlatformInput& input)
 {
-    const float target = move * (_animal ? 166.0f : 269.0f);
-    const float accel = (_grounded ? 1150.0f : 640.0f) * dt;
-    _vx += std::clamp(target - _vx, -accel, accel);
-    if (move != 0) _dir = move > 0 ? 1 : -1;
-    _coyote = _grounded ? 0.12f : _coyote - dt;
-    if (jump && !_jumpWas && _coyote > 0.0f) { _vy = -563.0f; _coyote = 0.0f; _grounded = false; }
-    if (!jump && _vy < -205.0f) _vy = -205.0f;              // salto corto
-    _jumpWas = jump;
-    _gliding = !_animal && jump && !_grounded && _vy > 0.0f;
-    _vy = std::min(_vy + 1792.0f * dt, _gliding ? 90.0f : 640.0f);
+    constexpr float PPM = PlatformController::PIXELS_PER_METER;
+    PlatformMotion motion{ _vx / PPM, -_vy / PPM, _coyote, _dir, _gliding };
+    if (PlatformController::apply(motion, input, _animal, _grounded, 0, dt) ==
+        PlatformJump::GROUND)
+        _grounded = false;
+    _vx = motion.vx * PPM;
+    _vy = std::min(-motion.vy * PPM + PlatformController::GRAVITY * PPM * dt,
+                   PlatformController::MAX_FALL_SPEED * PPM);
+    _coyote = motion.coyote;
+    _dir = motion.dir;
+    _gliding = motion.gliding;
+    _jumpWas = input.jumpHeld;
 
     const float prevY = _y;
     const bool wasGrounded = _grounded;
@@ -478,8 +480,7 @@ void PorcileScene::update(float dt)
     }
     if (_puzzleOpen || !_name.empty()) return;
     const PlatformInput controls = PlatformController::read(false, _jumpWas);
-    // step() aggiorna _jumpWas dopo aver verificato il fronte di salita.
-    step(dt, controls.move, controls.jumpHeld);
+    step(dt, controls);
     _camX += (std::clamp(_x - 640.0f + _dir * 80.0f, 0.0f, _levelData.length - 1280.0f) - _camX) *
              std::min(1.0f, dt * 5.0f);
 }

@@ -11,10 +11,23 @@
 
 namespace
 {
-    bool hasKey(const std::string& json, const std::string& key)
+    // Posizione dei due punti dopo la CHIAVE. Una stringa uguale usata
+    // come valore (es. "type": "interaction") non e' una chiave.
+    std::size_t keyColon(const std::string& json, const std::string& key)
     {
         const std::string token = "\"" + key + "\"";
-        return json.find(token) != std::string::npos;
+        for (auto pos = json.find(token); pos != std::string::npos;
+             pos = json.find(token, pos + 1))
+        {
+            const auto next = json.find_first_not_of(" \t\r\n", pos + token.size());
+            if (next != std::string::npos && json[next] == ':') return next;
+        }
+        return std::string::npos;
+    }
+
+    bool hasKey(const std::string& json, const std::string& key)
+    {
+        return keyColon(json, key) != std::string::npos;
     }
 
     std::string readJson(const std::string& path)
@@ -27,16 +40,12 @@ namespace
 
     std::string fieldTail(const std::string& json, const std::string& key, bool required)
     {
-        const std::string token = "\"" + key + "\"";
-        const auto pos = json.find(token);
-        if (pos == std::string::npos)
+        const auto colon = keyColon(json, key);
+        if (colon == std::string::npos)
         {
             if (required) throw std::runtime_error("Level JSON: campo mancante: " + key);
             return {};
         }
-        const auto colon = json.find(':', pos + token.size());
-        if (colon == std::string::npos)
-            throw std::runtime_error("Level JSON: campo non valido: " + key);
         return json.substr(colon + 1);
     }
 

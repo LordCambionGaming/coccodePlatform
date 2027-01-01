@@ -10,20 +10,30 @@
 
 namespace
 {
+    // Posizione dei due punti dopo la CHIAVE. Una stringa uguale usata
+    // come valore (es. "type": "interaction") non e' una chiave.
+    std::size_t keyColon(const std::string& json, const std::string& key)
+    {
+        const std::string token = "\"" + key + "\"";
+        for (auto pos = json.find(token); pos != std::string::npos;
+             pos = json.find(token, pos + 1))
+        {
+            const auto next = json.find_first_not_of(" \t\r\n", pos + token.size());
+            if (next != std::string::npos && json[next] == ':') return next;
+        }
+        return std::string::npos;
+    }
+
     bool hasKey(const std::string& json, const std::string& key)
     {
-        return json.find("\"" + key + "\"") != std::string::npos;
+        return keyColon(json, key) != std::string::npos;
     }
 
     std::string valueAfter(const std::string& json, const std::string& key)
     {
-        const std::string token = "\"" + key + "\"";
-        const auto keyPos = json.find(token);
-        if (keyPos == std::string::npos)
-            throw std::runtime_error("Level JSON: campo mancante: " + key);
-        const auto colon = json.find(':', keyPos + token.size());
+        const auto colon = keyColon(json, key);
         if (colon == std::string::npos)
-            throw std::runtime_error("Level JSON: campo non valido: " + key);
+            throw std::runtime_error("Level JSON: campo mancante: " + key);
         const auto begin = json.find_first_not_of(" \t\r\n", colon + 1);
         if (begin == std::string::npos)
             throw std::runtime_error("Level JSON: valore mancante: " + key);
