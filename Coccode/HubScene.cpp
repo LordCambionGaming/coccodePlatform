@@ -646,10 +646,9 @@ void HubScene::render()
     auto& hud = CoccodeGame::game()->hud;
     hud.eggs = CoccodeGame::game()->progress.eggs;
     hud.feathers = 0;
-    hud.points = 0;
     hud.objective = "ESPLORA IL POLLAIO";
     hud.showMatchProgress = false;
-    hud.visible = !intro && !_pause.open;
+    hud.visible = false;
     if (!intro)
     {
         renderWorld(r);
