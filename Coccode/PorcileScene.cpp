@@ -332,6 +332,38 @@ int PorcileScene::nearest() const
     return best;
 }
 
+float PorcileScene::resolveGroundPenetration(float previousX,
+                                                   float previousFeetY,
+                                                   float previousVelocityY)
+{
+    // Correzione di sicurezza condivisa con il Mulino: Box2D risolve
+    // il contatto, questo passaggio elimina soltanto la penetrazione
+    // residua quando il personaggio stava cadendo sopra il terreno.
+    const FormSpec form = formSpec(_animal);
+    PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    PlatformPhysics::Vec2 vel = _physics.playerVelocity();
+    const float feet = pos.y - form.halfH;
+    const float surfaceY = (WORLD_HEIGHT - groundY(pos.x * PHYSICS_PPM)) /
+                           PHYSICS_PPM;
+    const float previousSurfaceY =
+        (WORLD_HEIGHT - groundY(previousX * PHYSICS_PPM)) / PHYSICS_PPM;
+    const bool cameFromAbove = previousFeetY >= previousSurfaceY - 0.04f;
+    const bool fallingOrResting =
+        previousVelocityY <= 0.6f && vel.y <= 0.6f;
+    const float penetration = surfaceY - feet;
+
+    if (!cameFromAbove || !fallingOrResting ||
+        penetration <= 0.001f || penetration > 0.60f)
+        return 0.0f;
+
+    pos.y = surfaceY + form.halfH + 0.002f;
+    if (vel.y < 0.0f)
+        vel.y = 0.0f;
+    _physics.setPlayerPosition(pos);
+    _physics.setPlayerVelocity(vel);
+    return penetration;
+}
+
 // Movimento deciso dal controller condiviso; gravita', contatti e
 // risoluzione delle collisioni sono gestiti interamente da Box2D.
 void PorcileScene::step(float dt, const PlatformInput& input)
@@ -355,7 +387,15 @@ void PorcileScene::step(float dt, const PlatformInput& input)
     _gliding = motion.gliding;
     _jumpWas = input.jumpHeld;
 
-    _physics.advance(dt, PlatformController::MAX_FALL_SPEED);
+    _physics.advance(dt, PlatformController::MAX_FALL_SPEED,
+        [this](PlatformPhysics::Vec2 previousPosition,
+               PlatformPhysics::Vec2 previousVelocity) {
+            const FormSpec currentForm = formSpec(_animal);
+            resolveGroundPenetration(
+                previousPosition.x,
+                previousPosition.y - currentForm.halfH,
+                previousVelocity.y);
+        });
 
     const PlatformPhysics::Vec2 position = _physics.playerPosition();
     velocity = _physics.playerVelocity();

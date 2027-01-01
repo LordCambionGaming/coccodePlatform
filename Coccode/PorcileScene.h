@@ -38,6 +38,8 @@ private:
     void createPlayerBody(float feetX, float feetY, PlatformPhysics::Vec2 velocity);
     void transformPlayer();
     float groundY(float x) const;
+    float resolveGroundPenetration(float previousX, float previousFeetY,
+                                   float previousVelocityY);
     float penOriginX() const;
     float penOriginY() const;
     float penWidth() const;
