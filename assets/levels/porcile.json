@@ -134,7 +134,7 @@
       "id": "canopy_pole_1_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1000,
+      "x": 950,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -143,7 +143,7 @@
       "id": "canopy_pole_1_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1000,
+      "x": 950,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -152,7 +152,7 @@
       "id": "canopy_pole_1_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1000,
+      "x": 950,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -161,7 +161,7 @@
       "id": "canopy_pole_1_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1000,
+      "x": 950,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -170,7 +170,7 @@
       "id": "canopy_pole_1_5",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1000,
+      "x": 950,
       "y": 368,
       "scale": 2,
       "depth": 3
@@ -179,7 +179,7 @@
       "id": "canopy_pole_1_6",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1000,
+      "x": 950,
       "y": 336,
       "scale": 2,
       "depth": 3
@@ -188,7 +188,7 @@
       "id": "canopy_pole_2_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1160,
+      "x": 1110,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -197,7 +197,7 @@
       "id": "canopy_pole_2_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1160,
+      "x": 1110,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -206,7 +206,7 @@
       "id": "canopy_pole_2_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1160,
+      "x": 1110,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -215,7 +215,7 @@
       "id": "canopy_pole_2_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1160,
+      "x": 1110,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -224,7 +224,7 @@
       "id": "canopy_pole_2_5",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1160,
+      "x": 1110,
       "y": 368,
       "scale": 2,
       "depth": 3
@@ -233,7 +233,7 @@
       "id": "canopy_pole_2_6",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1160,
+      "x": 1110,
       "y": 336,
       "scale": 2,
       "depth": 3
@@ -242,7 +242,7 @@
       "id": "scaffold_crate_1_1",
       "type": "art",
       "asset": "cassa",
-      "x": 816,
+      "x": 766,
       "y": 496,
       "scale": 2,
       "depth": 4
@@ -251,7 +251,7 @@
       "id": "scaffold_crate_1_2",
       "type": "art",
       "asset": "cassa",
-      "x": 816,
+      "x": 766,
       "y": 464,
       "scale": 2,
       "depth": 4
@@ -260,7 +260,7 @@
       "id": "scaffold_crate_2_1",
       "type": "art",
       "asset": "cassa",
-      "x": 944,
+      "x": 894,
       "y": 496,
       "scale": 2,
       "depth": 4
@@ -269,7 +269,7 @@
       "id": "scaffold_crate_2_2",
       "type": "art",
       "asset": "cassa",
-      "x": 944,
+      "x": 894,
       "y": 464,
       "scale": 2,
       "depth": 4
@@ -278,7 +278,7 @@
       "id": "scaffold_crate_3_1",
       "type": "art",
       "asset": "cassa",
-      "x": 976,
+      "x": 926,
       "y": 496,
       "scale": 2,
       "depth": 4
@@ -853,7 +853,7 @@
       "id": "scaffold_pole_776_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 776,
+      "x": 726,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -862,7 +862,7 @@
       "id": "scaffold_pole_776_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 776,
+      "x": 726,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -871,7 +871,7 @@
       "id": "scaffold_pole_856_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 856,
+      "x": 806,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -880,7 +880,7 @@
       "id": "scaffold_pole_856_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 856,
+      "x": 806,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -889,7 +889,7 @@
       "id": "scaffold_pole_904_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 904,
+      "x": 854,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -898,7 +898,7 @@
       "id": "scaffold_pole_904_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 904,
+      "x": 854,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -907,7 +907,7 @@
       "id": "scaffold_pole_904_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 904,
+      "x": 854,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -916,7 +916,7 @@
       "id": "scaffold_pole_904_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 904,
+      "x": 854,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -925,7 +925,7 @@
       "id": "scaffold_pole_1016_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1016,
+      "x": 966,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -934,7 +934,7 @@
       "id": "scaffold_pole_1016_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1016,
+      "x": 966,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -943,7 +943,7 @@
       "id": "scaffold_pole_1016_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1016,
+      "x": 966,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -952,7 +952,7 @@
       "id": "scaffold_pole_1016_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1016,
+      "x": 966,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -971,7 +971,7 @@
       "id": "platform_wood_01",
       "type": "platform",
       "asset": "porcile/asse",
-      "x": 768,
+      "x": 718,
       "y": 432,
       "width": 96,
       "height": 20,
@@ -981,7 +981,7 @@
       "id": "platform_wood_02",
       "type": "platform",
       "asset": "porcile/asse",
-      "x": 896,
+      "x": 846,
       "y": 368,
       "width": 128,
       "height": 20,
@@ -991,7 +991,7 @@
       "id": "platform_wood_03",
       "type": "platform",
       "asset": "porcile/asse",
-      "x": 1024,
+      "x": 974,
       "y": 304,
       "width": 192,
       "height": 20,
@@ -1081,7 +1081,7 @@
       "id": "crate_interaction",
       "type": "interaction",
       "asset": "",
-      "x": 944,
+      "x": 894,
       "y": 496,
       "interaction": "CRATE",
       "depth": 9,
