@@ -1,5 +1,4 @@
 #include "HubScene.h"
-#include "GameHUD.h"
 #include "Controllers/RoleplayController.h"
 #include "CoccodeActor.h"
 #include "PorcileScene.h"
@@ -273,9 +272,9 @@ void HubScene::update(float dt)
             if (destination == _levelData.objects.end())
                 throw std::runtime_error("Destinazione scena mancante nel JSON: " + exitCondition);
             if (destination->destinationType == "platform")
-                Game::instance()->pushScene(new PlatformLevelScene(stage, destination->destinationId));
+                CoccodeGame::game()->pushGameplayScene(new PlatformLevelScene(stage, destination->destinationId));
             else if (destination->destinationType == "porcile")
-                Game::instance()->pushScene(new PorcileScene());
+                CoccodeGame::game()->pushGameplayScene(new PorcileScene());
             else
                 throw std::runtime_error("Tipo destinazione non supportato: " + destination->destinationType);
         }
@@ -438,7 +437,7 @@ void HubScene::event(SDL_Event& evt)
     PauseMenu::Action action;
     if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
     {
-        if (action == PauseMenu::MAIN_MENU) Game::instance()->popSceneLater();
+        if (action == PauseMenu::MAIN_MENU) CoccodeGame::game()->popGameplaySceneLater();
         return;
     }
     const bool click = evt.type == SDL_MOUSEBUTTONDOWN && evt.button.button == SDL_BUTTON_LEFT;
@@ -644,10 +643,17 @@ void HubScene::render()
 {
     SDL_Renderer* r = Game::instance()->window()->renderer();
     const bool intro = !CoccodeGame::game()->progress.introSeen;
+    auto& hud = CoccodeGame::game()->hud;
+    hud.eggs = CoccodeGame::game()->progress.eggs;
+    hud.feathers = 0;
+    hud.points = 0;
+    hud.objective = "ESPLORA IL POLLAIO";
+    hud.showMatchProgress = false;
+    hud.visible = !intro && !_pause.open;
     if (!intro)
     {
         renderWorld(r);
-        game_hud::render(r, CoccodeGame::game()->progress.eggs, 0, 0, "ESPLORA IL POLLAIO");
+
         _pause.render(r);
         return;
     }

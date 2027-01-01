@@ -28,7 +28,7 @@ void MenuScene::event(SDL_Event& evt){
  if(evt.type==SDL_MOUSEBUTTONDOWN&&evt.button.button==SDL_BUTTON_LEFT){
   float x,y;draw::mouseLogical(Game::instance()->window()->renderer(),evt.button.x,evt.button.y,&x,&y);_mx=x;_my=y;
   if(_page==0){
-   if(in(x,y,470,324,340,64)){ _confirmReset=false; Game::instance()->pushScene(new HubScene()); }
+   if(in(x,y,470,324,340,64)){ _confirmReset=false; CoccodeGame::game()->pushGameplayScene(new HubScene()); }
    else if(in(x,y,470,400,340,64)){
     if(_confirmReset){ game->progress=Progress{}; save_game::write(game->progress); _confirmReset=false; Game::instance()->pushScene(new HubScene()); }
     else _confirmReset=true;

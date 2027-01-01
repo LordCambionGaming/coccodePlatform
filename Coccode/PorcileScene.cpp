@@ -1,5 +1,4 @@
 #include "PorcileScene.h"
-#include "GameHUD.h"
 #include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
@@ -435,10 +434,7 @@ void PorcileScene::event(SDL_Event& evt)
     if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
     {
         if (action == PauseMenu::MAIN_MENU) // porcile, pollaio
-        {
-            Game::instance()->popSceneLater();
-            Game::instance()->popSceneLater();
-        }
+            CoccodeGame::game()->popGameplaySceneLater(2);
         return;
     }
     const bool click = evt.type == SDL_MOUSEBUTTONDOWN && evt.button.button == SDL_BUTTON_LEFT;
@@ -476,7 +472,7 @@ void PorcileScene::update(float dt)
         {
             _leaving = true;
             CoccodeGame::game()->progress.stage = 2;
-            Game::instance()->popSceneLater();
+            CoccodeGame::game()->popGameplaySceneLater();
         }
         return;
     }
@@ -890,6 +886,15 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
 
 void PorcileScene::render()
 {
+    const int feathers = int(_feather[0]) + int(_feather[1]) + int(_feather[2]);
+    auto& hud = CoccodeGame::game()->hud;
+    hud.eggs = CoccodeGame::game()->progress.eggs;
+    hud.feathers = feathers;
+    hud.points = 0;
+    hud.objective = "RISOLVI L ENIGMA DEL RECINTO";
+    hud.showMatchProgress = false;
+    hud.visible = !_pause.open;
+
     SDL_Renderer* r = Game::instance()->window()->renderer();
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
     if (_puzzleOpen) renderPuzzle(r);
@@ -942,8 +947,5 @@ void PorcileScene::render()
                     object.scale > 0.0f ? object.scale : 2.6f);
             }
     }
-    const int feathers = int(_feather[0]) + int(_feather[1]) + int(_feather[2]);
-    game_hud::render(r, CoccodeGame::game()->progress.eggs, feathers, 0,
-                     "RISOLVI L ENIGMA DEL RECINTO");
     _pause.render(r);
 }

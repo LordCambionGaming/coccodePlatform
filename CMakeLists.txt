@@ -60,8 +60,8 @@ add_executable(Coccode
     Coccode/PigPuzzle.h
     Coccode/PuzzleUI.cpp
     Coccode/PuzzleUI.h
-    Coccode/GameHUD.cpp
-    Coccode/GameHUD.h
+    Coccode/GameHUDScene.cpp
+    Coccode/GameHUDScene.h
     Coccode/HubScene.h
     Coccode/WorldMapScene.cpp
     Coccode/WorldMapScene.h

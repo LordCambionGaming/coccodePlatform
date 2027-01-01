@@ -1,7 +1,6 @@
 #include <SDL_image.h>
 #include <map>
 #include "PlatformLevelScene.h"
-#include "GameHUD.h"
 #include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
@@ -1690,60 +1689,6 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
                    y + prompt.height * 0.265f, prompt.label, YELLOW, 1.8f);
     }
 
-    const std::string objectiveCondition = _returning ? "returning"
-        : _eggCollected ? "egg-collected"
-        : _gateUnlocked ? "gate-unlocked"
-        : _hasKey ? "has-key"
-        : cluesFound() < 3 ? "need-clues" : "ready";
-    const LevelObjectData* objectiveText = nullptr;
-    const LevelObjectData* objectivePanel = nullptr;
-    for (const auto& object : _levelData.objects)
-        if (object.scope == "world_ui" && object.visible)
-        {
-            if (object.type == "ui-text" && object.behavior == "objective" &&
-                object.condition == objectiveCondition) objectiveText = &object;
-            else if (object.type == "ui-panel" && object.behavior == "objective-panel")
-                objectivePanel = &object;
-            else if (object.type == "ui-sprite" && object.behavior == "egg-icon")
-                interiorSprite(r, object.stateIndex, object.x, object.y, object.width, object.height);
-            else if (object.type == "ui-text" && object.behavior == "egg-count")
-                text(r, object.x, object.y, object.label + std::to_string(_eggCollected ? 1 : 0),
-                     colorFromHex(object.color), object.scale);
-            else if (object.type == "ui-icon" && object.behavior == "feather-icon")
-                interiorSprite(r, object.stateIndex, object.x - object.width * 0.5f,
-                               object.y - object.height * 0.5f, object.width, object.height);
-            else if (object.type == "ui-text" && object.behavior == "feather-count")
-                text(r, object.x, object.y, object.label + std::to_string(_piume),
-                     colorFromHex(object.color), object.scale);
-            else if (object.type == "ui-panel" && object.behavior == "match-panel")
-                roundedRect(r, object.x, object.y, object.width, object.height,
-                            object.range, colorFromHex(object.color));
-            else if (object.type == "ui-line" && object.behavior == "match-progress" &&
-                     object.stateIndex >= 0 && object.stateIndex < 4)
-                line(r, object.x, object.y, object.x + object.width, object.y + object.height,
-                     colorFromHex(_matchFound[object.stateIndex] ? object.color2 : object.color),
-                     object.thickness);
-            else if (object.type == "ui-icon" && object.behavior == "match-found" &&
-                     object.stateIndex >= 0 && object.stateIndex < 4 && _matchFound[object.stateIndex])
-                roundedRect(r, object.x, object.y, object.width, object.height,
-                            object.range, colorFromHex(object.color));
-            else if (object.type == "ui-text" && object.behavior == "points")
-                text(r, object.x, object.y, object.label + std::to_string(_punti),
-                     colorFromHex(object.color), object.scale);
-        }
-    if (objectiveText)
-    {
-        if (objectivePanel)
-        {
-            const float width = textWidth(objectiveText->label, objectiveText->scale) +
-                                objectivePanel->width * 2.0f;
-            roundedRect(r, objectivePanel->x - width * 0.5f, objectivePanel->y,
-                        width, objectivePanel->height, objectivePanel->range,
-                        colorFromHex(objectivePanel->color));
-        }
-        textCenter(r, objectiveText->x, objectiveText->y, objectiveText->label,
-                   colorFromHex(objectiveText->color), objectiveText->scale);
-    }
 }
 
 // Riquadro dialogo in basso: nome, testo, continua con E.
@@ -1910,8 +1855,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
     if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
     {
         if (action == PauseMenu::MAIN_MENU) // livello, mappa, hub
-            for (int i = 0; i < 2; i++)
-                Game::instance()->popSceneLater();
+            CoccodeGame::game()->popGameplaySceneLater(1);
         return;
     }
     // Ritorno automatico: passa solo Esc.
@@ -2167,7 +2111,7 @@ void PlatformLevelScene::update(float dt)
             progress.completed[_levelIndex] = true;
             progress.delivering = true;
             _leaving = true;
-            Game::instance()->popSceneLater(); // si torna al pollaio
+            CoccodeGame::game()->popGameplaySceneLater(); // si torna al pollaio
         }
         return;
     }
@@ -2358,6 +2302,20 @@ void PlatformLevelScene::update(float dt)
 
 void PlatformLevelScene::render()
 {
+    auto& hud = CoccodeGame::game()->hud;
+    hud.eggs = CoccodeGame::game()->progress.eggs;
+    hud.feathers = _piume;
+    hud.points = _punti;
+    hud.showMatchProgress = true;
+    hud.visible = !_pause.open;
+    for (int i = 0; i < 4; ++i) hud.matchesFound[i] = _matchFound[i];
+    hud.objective = _returning ? "RITORNO AL POLLAIO..." :
+        _eggCollected ? "TORNA AL POLLAIO CON L'UOVO" :
+        _gateUnlocked ? "PRENDI L'UOVO OLTRE IL CANCELLO" :
+        _hasKey ? "APRI IL CANCELLO CON LA CHIAVE" :
+        cluesFound() < 3 ? "CERCA I FIAMMIFERI NEL VILLAGGIO" :
+        "VAI AL MULINO E RISOLVI L'ENIGMA";
+
     SDL_Renderer* r = Game::instance()->window()->renderer();
     if (_insideHouse)
     {
@@ -2389,8 +2347,6 @@ void PlatformLevelScene::render()
                 }
             }
         renderDialogue(r);
-        game_hud::render(r, CoccodeGame::game()->progress.eggs, _piume, _punti,
-                         "ESPLORA E RISOLVI L ENIGMA");
         _pause.render(r);
         return;
     }
@@ -2689,7 +2645,5 @@ void PlatformLevelScene::render()
     renderDialogue(r);
     if (_puzzleOpen)
         renderPuzzle(r);
-    game_hud::render(r, CoccodeGame::game()->progress.eggs, _piume, _punti,
-                     "ESPLORA E RISOLVI L ENIGMA");
     _pause.render(r);
 }

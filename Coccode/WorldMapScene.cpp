@@ -29,7 +29,7 @@ void WorldMapScene::update(float dt)
 
 static void enterLevel(int idx)
 {
-    Game::instance()->pushScene(new PlatformLevelScene(idx));
+    CoccodeGame::game()->pushGameplayScene(new PlatformLevelScene(idx));
 }
 
 void WorldMapScene::event(SDL_Event& evt)

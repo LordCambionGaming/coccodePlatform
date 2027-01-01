@@ -1,9 +1,21 @@
 #pragma once
 #include "Game.h"
+#include <array>
 #include <string>
 #include <vector>
 
-namespace lordcambion { class CoccodeGame; }
+namespace lordcambion { class CoccodeGame; class Scene; }
+
+struct GameHUDData
+{
+    int eggs = 0;
+    int feathers = 0;
+    int points = 0;
+    std::string objective;
+    std::array<bool, 4> matchesFound{};
+    bool showMatchProgress = false;
+    bool visible = true;
+};
 
 // Un livello sulla mappa mondo. Per ora i livelli sono generati da
 // PlatformLevelScene con parametri diversi; in seguito diventeranno dati.
@@ -37,9 +49,13 @@ public:
     virtual void init() override;
 
     Progress progress;
+    GameHUDData hud;
     int sfxVolume = 70; // solo effetti, nessuna musica
     bool muted = false;
     std::vector<LevelDef> levels;
+
+    void pushGameplayScene(Scene* scene);
+    void popGameplaySceneLater(int additionalScenes = 0);
 
     static CoccodeGame* game() { return static_cast<CoccodeGame*>(Game::instance()); }
 };
