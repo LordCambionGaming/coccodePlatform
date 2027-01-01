@@ -134,7 +134,7 @@
       "id": "canopy_pole_1_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 1000,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -143,7 +143,7 @@
       "id": "canopy_pole_1_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 1000,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -152,7 +152,7 @@
       "id": "canopy_pole_1_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 1000,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -161,7 +161,7 @@
       "id": "canopy_pole_1_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 1000,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -170,7 +170,7 @@
       "id": "canopy_pole_1_5",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 1000,
       "y": 368,
       "scale": 2,
       "depth": 3
@@ -179,7 +179,7 @@
       "id": "canopy_pole_1_6",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1040,
+      "x": 1000,
       "y": 336,
       "scale": 2,
       "depth": 3
@@ -188,7 +188,7 @@
       "id": "canopy_pole_2_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1160,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -197,7 +197,7 @@
       "id": "canopy_pole_2_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1160,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -206,7 +206,7 @@
       "id": "canopy_pole_2_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1160,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -215,7 +215,7 @@
       "id": "canopy_pole_2_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1160,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -224,7 +224,7 @@
       "id": "canopy_pole_2_5",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1160,
       "y": 368,
       "scale": 2,
       "depth": 3
@@ -233,7 +233,7 @@
       "id": "canopy_pole_2_6",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1200,
+      "x": 1160,
       "y": 336,
       "scale": 2,
       "depth": 3
@@ -1030,8 +1030,8 @@
       "dialogueLine2": "E la pecora e' tornata color cioccolato. Si strofina, quella.",
       "clueLine1": "UN MAIALE PER ZONA",
       "clueLine2": "",
-      "interactionRange": 110,
-      "interactionVerticalRange": 90,
+      "interactionRange": 180,
+      "interactionVerticalRange": 160,
       "stateIndex": 1,
       "color": "#493426",
       "scale": 1.8,
@@ -1052,8 +1052,8 @@
       "dialogueTitle": "BRUNILDE",
       "dialogueLine1": "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
       "dialogueLine2": "Sul morbido e sul ROSSO. Muu-to come un pesce, eh.",
-      "interactionRange": 110,
-      "interactionVerticalRange": 90,
+      "interactionRange": 180,
+      "interactionVerticalRange": 160,
       "dialogueHumanLine1": "MUUUU. MU.",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
       "interactionX": 2420,
@@ -1070,8 +1070,8 @@
       "dialogueTitle": "PIPPO",
       "dialogueLine1": "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
       "dialogueLine2": "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici.",
-      "interactionRange": 110,
-      "interactionVerticalRange": 90,
+      "interactionRange": 180,
+      "interactionVerticalRange": 160,
       "dialogueHumanLine1": "...SNIF.",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
       "interactionX": 3240,
@@ -1103,8 +1103,8 @@
       "y": 560,
       "interaction": "PENGATE",
       "depth": 9,
-      "interactionRange": 70,
-      "interactionVerticalRange": 40
+      "interactionRange": 180,
+      "interactionVerticalRange": 160
     },
     {
       "id": "sky_day",
