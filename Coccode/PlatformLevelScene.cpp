@@ -2306,9 +2306,8 @@ void PlatformLevelScene::render()
     auto& hud = CoccodeGame::game()->hud;
     hud.eggs = CoccodeGame::game()->progress.eggs;
     hud.feathers = _piume;
-    hud.points = _punti;
     hud.showMatchProgress = true;
-    hud.visible = !_pause.open;
+    hud.visible = !_pause.open && !_puzzleOpen;
     for (int i = 0; i < 4; ++i) hud.matchesFound[i] = _matchFound[i];
     hud.objective = _returning ? "RITORNO AL POLLAIO..." :
         _eggCollected ? "TORNA AL POLLAIO CON L'UOVO" :
