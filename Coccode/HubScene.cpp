@@ -466,7 +466,9 @@ void HubScene::event(SDL_Event& evt)
         return;
     }
     if (key == SDLK_ESCAPE) { _pause.open = true; _pause.sel = 0; return; }
+#ifdef DEBUG
     if (key == SDLK_c) _collidersVisible = !_collidersVisible;
+#endif
     if (key == SDLK_e)
     {
         // Parla con l'animale piu' vicino davanti a Coccode:
@@ -1134,6 +1136,7 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     // spostava HUD e dialoghi verso il bordo sinistro in fullscreen.
     SDL_RenderSetLogicalSize(r, 1280, 720);
     SDL_RenderSetIntegerScale(r, SDL_FALSE);
+#ifdef DEBUG
     if (_collidersVisible)
     {
         for (const auto& b : _levelData.objects)
@@ -1152,6 +1155,7 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     }
     text(r, 12, 700, _collidersVisible ? "C: COLLISIONI ON" : "C: COLLISIONI",
          WHITE, 1.0f);
+#endif
     if (intro) return;
     auto findUI = [&](const char* id) -> const LevelObjectData* {
         for (const auto& object : _levelData.objects)

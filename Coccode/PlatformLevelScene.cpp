@@ -2430,6 +2430,7 @@ void PlatformLevelScene::render()
 
     // Griglia mondo: una linea ogni metro, assi piu' forti,
     // coordinate ogni 5 metri.
+#ifdef DEBUG
     if (_gridVisible)
     {
         const float left = _camX - 660.0f / scale;
@@ -2459,6 +2460,7 @@ void PlatformLevelScene::render()
                      "Y" + std::to_string(gy), DARK, 1.5f);
         }
     }
+#endif
 
     renderGround(r, scale);
     renderPuzzleWorld(r, scale);
@@ -2542,6 +2544,7 @@ void PlatformLevelScene::render()
     }
     _particles.render(r, _camX * PPM - 640.0f, -_camY * PPM - 360.0f);
 
+#ifdef DEBUG
     // Collider veri, gialli spessi come il suo DrawOBB.
     if (_collidersVisible)
     {
@@ -2618,6 +2621,7 @@ void PlatformLevelScene::render()
         row(std::string("COLLIDER C ") + (_collidersVisible ? "ON" : "OFF") +
             " GRID G " + (_gridVisible ? "ON" : "OFF"));
     }
+#endif
 
     if (_toastTime > 0.0f && !_puzzleOpen)
         for (const auto& object : _levelData.objects)

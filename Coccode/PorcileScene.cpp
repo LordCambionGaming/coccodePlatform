@@ -451,7 +451,9 @@ void PorcileScene::event(SDL_Event& evt)
         return;
     }
     if (k == SDLK_ESCAPE) { _pause.open = true; _pause.sel = 0; }
+#ifdef DEBUG
     else if (k == SDLK_c) _collidersVisible = !_collidersVisible;
+#endif
     else if (_solved) return;
     else if (k == SDLK_t) _animal = !_animal;
     else if (k == SDLK_e && nearest() >= 0) examine(nearest());
@@ -683,6 +685,7 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
                  object.visible && object.behavior == "center-label")
             textCenter(r, object.x, object.y, object.label, WHITE, 1.6f);
     }
+#ifdef DEBUG
     if (_collidersVisible)
     {
         // Debug rosso: trigger di interazione e ingombro visivo degli animali.
@@ -753,6 +756,7 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         SDL_FRect playerBox{ _x - cam - 12.0f, _y - 42.0f, 24.0f, 42.0f };
         SDL_RenderDrawRectF(r, &playerBox);
     }
+#endif
 }
 
 void PorcileScene::renderPuzzle(SDL_Renderer* r)

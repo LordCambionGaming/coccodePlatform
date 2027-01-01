@@ -33,7 +33,9 @@ private:
     int _talkNpc = -1;             // NPC con dialogo aperto, -1 nessuno
     std::vector<Npc> _npcs;
     float _time = 0;
-    bool _collidersVisible = false; // tasto C, come nel livello
+#ifdef DEBUG
+    bool _collidersVisible = false; // tasto C, solo build Debug
+#endif
     // Cane utile: gironzola, abbaia e segue Coccode vero,
     // ignora la forma pollo. Gatto e anatra si muovono piano.
     float _dogX = 0, _dogY = 0, _dogTx = 0, _dogTy = 0;
