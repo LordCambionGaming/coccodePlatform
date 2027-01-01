@@ -507,11 +507,13 @@
       "dialogueLine2": "E MAI SOPRA UNA BESTIA: LA DIREZIONE.",
       "clueLine1": "3 STACCIONATE DRITTE",
       "clueLine2": "",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "stateIndex": 0,
       "color": "#493426",
-      "label": "???"
+      "label": "???",
+      "interactionX": 300,
+      "interactionY": 560
     },
     {
       "id": "clothesline",
@@ -528,11 +530,12 @@
       "dialogueLine2": "Impronte a zoccoletto portano dritte al porcile.",
       "clueLine1": "RANA: COL FIOCCO",
       "clueLine2": "ROSSO",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "stateIndex": 2,
       "color": "#493426",
-      "label": "???"
+      "label": "???",
+      "interactionX": 420
     },
     {
       "id": "puddle",
@@ -549,11 +552,12 @@
       "dialogueLine2": "Qualcuno si e' rotolato qui, e la pecora gli si e' appiccicata.",
       "clueLine1": "PECORA: COL MAIALE",
       "clueLine2": "INFANGATO",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "stateIndex": 3,
       "color": "#493426",
-      "label": "???"
+      "label": "???",
+      "interactionX": 1216
     },
     {
       "id": "water_trough",
@@ -568,10 +572,11 @@
       "dialogueTitle": "ABBEVERATOIO",
       "dialogueLine1": "Acqua pulita. Strano, per un porcile.",
       "dialogueLine2": "",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "dialogueFoundLine1": "Tra le assi spunta qualcosa di leggero...",
-      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!"
+      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!",
+      "interactionX": 1960
     },
     {
       "id": "carrots",
@@ -588,11 +593,12 @@
       "dialogueLine2": "Il chiodo del cappello di Sora Setola, li' accanto, e' vuoto.",
       "clueLine1": "CONIGLIO: ALL'OMBRA",
       "clueLine2": "DEL CAPPELLO",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "stateIndex": 4,
       "color": "#493426",
-      "label": "???"
+      "label": "???",
+      "interactionX": 2580
     },
     {
       "id": "haystack",
@@ -609,10 +615,11 @@
       "dialogueLine2": "Ora si possono piantare le staccionate.",
       "dialogueAltLine1": "Solo fieno. E uno starnuto.",
       "dialogueAltLine2": "",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "dialogueFoundLine1": "Tra le assi spunta qualcosa di leggero...",
-      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!"
+      "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!",
+      "interactionX": 2912
     },
     {
       "id": "bush_1",
@@ -1030,15 +1037,15 @@
       "dialogueLine2": "E la pecora e' tornata color cioccolato. Si strofina, quella.",
       "clueLine1": "UN MAIALE PER ZONA",
       "clueLine2": "",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "stateIndex": 1,
       "color": "#493426",
       "scale": 1.8,
       "dialogueHumanLine1": "GRUNF! GRU-GRUNF!",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
       "label": "???",
-      "interactionX": 1500,
+      "interactionX": 1360,
       "interactionY": 560
     },
     {
@@ -1052,11 +1059,11 @@
       "dialogueTitle": "BRUNILDE",
       "dialogueLine1": "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
       "dialogueLine2": "Sul morbido e sul ROSSO. Muu-to come un pesce, eh.",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "dialogueHumanLine1": "MUUUU. MU.",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
-      "interactionX": 2420,
+      "interactionX": 2360,
       "interactionY": 464
     },
     {
@@ -1070,11 +1077,11 @@
       "dialogueTitle": "PIPPO",
       "dialogueLine1": "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
       "dialogueLine2": "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici.",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "dialogueHumanLine1": "...SNIF.",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
-      "interactionX": 3240,
+      "interactionX": 3180,
       "interactionY": 464
     },
     {
@@ -1088,12 +1095,12 @@
       "dialogueTitle": "CASSE",
       "dialogueLine1": "C'e' scritto GHIANDE SCELTE. Dentro: bucce.",
       "dialogueLine2": "",
-      "interactionRange": 240,
-      "interactionVerticalRange": 240,
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
       "dialogueFoundLine1": "Tra le assi spunta qualcosa di leggero...",
       "dialogueFoundLine2": "Hai trovato una PIUMA INDIZIO!",
-      "interactionX": 944,
-      "interactionY": 496
+      "interactionX": 1130,
+      "interactionY": 304
     },
     {
       "id": "pigpen_gate_interaction",
@@ -1103,8 +1110,10 @@
       "y": 560,
       "interaction": "PENGATE",
       "depth": 9,
-      "interactionRange": 240,
-      "interactionVerticalRange": 240
+      "interactionRange": 70,
+      "interactionVerticalRange": 40,
+      "interactionX": 1660,
+      "interactionY": 560
     },
     {
       "id": "sky_day",
