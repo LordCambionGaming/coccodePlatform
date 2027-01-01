@@ -692,8 +692,10 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         // Le zone E sono centrate sulle coordinate configurate nel JSON.
         for (const auto& object : _levelData.objects)
         {
-            if (object.type != "interaction" ||
-                interactionIndex(object.interaction) < 0)
+            // In debug mostriamo ogni oggetto interaction del JSON,
+            // anche se il suo identificatore non e' ancora associato a un
+            // caso di gameplay: la geometria del trigger deve restare visibile.
+            if (object.scope != "world" || object.type != "interaction")
                 continue;
             const float range = object.interactionRange > 0.0f
                 ? object.interactionRange : 70.0f;
