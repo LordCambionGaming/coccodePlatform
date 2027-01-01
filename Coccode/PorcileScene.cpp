@@ -890,10 +890,9 @@ void PorcileScene::render()
     auto& hud = CoccodeGame::game()->hud;
     hud.eggs = CoccodeGame::game()->progress.eggs;
     hud.feathers = feathers;
-    hud.points = 0;
     hud.objective = "RISOLVI L ENIGMA DEL RECINTO";
     hud.showMatchProgress = false;
-    hud.visible = !_pause.open;
+    hud.visible = !_pause.open && !_puzzleOpen && _name.empty();
 
     SDL_Renderer* r = Game::instance()->window()->renderer();
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
