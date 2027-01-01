@@ -675,6 +675,32 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     }
     if (_collidersVisible)
     {
+        // Trigger di interazione: rettangoli rossi sempre visibili in debug.
+        // Le dimensioni rappresentano esattamente i raggi usati da nearest().
+        SDL_SetRenderDrawColor(r, 255, 35, 35, 255);
+        for (const auto& object : _levelData.objects)
+        {
+            if (interactionIndex(object.interaction) < 0 || !object.visible)
+                continue;
+            const float range = object.interactionRange > 0.0f
+                ? object.interactionRange : 70.0f;
+            const float verticalRange = object.interactionVerticalRange > 0.0f
+                ? object.interactionVerticalRange : 40.0f;
+            SDL_FRect trigger{
+                object.interactionX - cam - range,
+                object.interactionY - verticalRange,
+                range * 2.0f,
+                verticalRange * 2.0f
+            };
+            SDL_RenderDrawRectF(r, &trigger);
+            SDL_RenderDrawLineF(r, object.interactionX - cam - 5.0f,
+                object.interactionY, object.interactionX - cam + 5.0f,
+                object.interactionY);
+            SDL_RenderDrawLineF(r, object.interactionX - cam,
+                object.interactionY - 5.0f, object.interactionX - cam,
+                object.interactionY + 5.0f);
+        }
+
         SDL_SetRenderDrawColor(r, 255, 235, 0, 255);
         for (const auto& platform : _levelData.platforms)
             SDL_RenderDrawLineF(r, platform[0] - cam, platform[2],
