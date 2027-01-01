@@ -134,7 +134,7 @@
       "id": "canopy_pole_1_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 950,
+      "x": 1040,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -143,7 +143,7 @@
       "id": "canopy_pole_1_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 950,
+      "x": 1040,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -152,7 +152,7 @@
       "id": "canopy_pole_1_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 950,
+      "x": 1040,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -161,7 +161,7 @@
       "id": "canopy_pole_1_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 950,
+      "x": 1040,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -170,7 +170,7 @@
       "id": "canopy_pole_1_5",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 950,
+      "x": 1040,
       "y": 368,
       "scale": 2,
       "depth": 3
@@ -179,7 +179,7 @@
       "id": "canopy_pole_1_6",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 950,
+      "x": 1040,
       "y": 336,
       "scale": 2,
       "depth": 3
@@ -188,7 +188,7 @@
       "id": "canopy_pole_2_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1110,
+      "x": 1200,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -197,7 +197,7 @@
       "id": "canopy_pole_2_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1110,
+      "x": 1200,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -206,7 +206,7 @@
       "id": "canopy_pole_2_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1110,
+      "x": 1200,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -215,7 +215,7 @@
       "id": "canopy_pole_2_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1110,
+      "x": 1200,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -224,7 +224,7 @@
       "id": "canopy_pole_2_5",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1110,
+      "x": 1200,
       "y": 368,
       "scale": 2,
       "depth": 3
@@ -233,7 +233,7 @@
       "id": "canopy_pole_2_6",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 1110,
+      "x": 1200,
       "y": 336,
       "scale": 2,
       "depth": 3
@@ -242,7 +242,7 @@
       "id": "scaffold_crate_1_1",
       "type": "art",
       "asset": "cassa",
-      "x": 766,
+      "x": 816,
       "y": 496,
       "scale": 2,
       "depth": 4
@@ -251,7 +251,7 @@
       "id": "scaffold_crate_1_2",
       "type": "art",
       "asset": "cassa",
-      "x": 766,
+      "x": 816,
       "y": 464,
       "scale": 2,
       "depth": 4
@@ -260,7 +260,7 @@
       "id": "scaffold_crate_2_1",
       "type": "art",
       "asset": "cassa",
-      "x": 894,
+      "x": 944,
       "y": 496,
       "scale": 2,
       "depth": 4
@@ -269,7 +269,7 @@
       "id": "scaffold_crate_2_2",
       "type": "art",
       "asset": "cassa",
-      "x": 894,
+      "x": 944,
       "y": 464,
       "scale": 2,
       "depth": 4
@@ -278,7 +278,7 @@
       "id": "scaffold_crate_3_1",
       "type": "art",
       "asset": "cassa",
-      "x": 926,
+      "x": 976,
       "y": 496,
       "scale": 2,
       "depth": 4
@@ -860,7 +860,7 @@
       "id": "scaffold_pole_776_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 726,
+      "x": 776,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -869,7 +869,7 @@
       "id": "scaffold_pole_776_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 726,
+      "x": 776,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -878,7 +878,7 @@
       "id": "scaffold_pole_856_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 806,
+      "x": 856,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -887,7 +887,7 @@
       "id": "scaffold_pole_856_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 806,
+      "x": 856,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -896,7 +896,7 @@
       "id": "scaffold_pole_904_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 854,
+      "x": 904,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -905,7 +905,7 @@
       "id": "scaffold_pole_904_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 854,
+      "x": 904,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -914,7 +914,7 @@
       "id": "scaffold_pole_904_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 854,
+      "x": 904,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -923,7 +923,7 @@
       "id": "scaffold_pole_904_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 854,
+      "x": 904,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -932,7 +932,7 @@
       "id": "scaffold_pole_1016_1",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 966,
+      "x": 1016,
       "y": 496,
       "scale": 2,
       "depth": 3
@@ -941,7 +941,7 @@
       "id": "scaffold_pole_1016_2",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 966,
+      "x": 1016,
       "y": 464,
       "scale": 2,
       "depth": 3
@@ -950,7 +950,7 @@
       "id": "scaffold_pole_1016_3",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 966,
+      "x": 1016,
       "y": 432,
       "scale": 2,
       "depth": 3
@@ -959,7 +959,7 @@
       "id": "scaffold_pole_1016_4",
       "type": "art",
       "asset": "porcile/palo",
-      "x": 966,
+      "x": 1016,
       "y": 400,
       "scale": 2,
       "depth": 3
@@ -1028,7 +1028,7 @@
       "id": "setola_interaction",
       "type": "interaction",
       "asset": "",
-      "x": 1500,
+      "x": 1420,
       "y": 560,
       "interaction": "SETOLA",
       "depth": 9,
@@ -1045,7 +1045,7 @@
       "dialogueHumanLine1": "GRUNF! GRU-GRUNF!",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
       "label": "???",
-      "interactionX": 1360,
+      "interactionX": 1420,
       "interactionY": 560
     },
     {
@@ -1063,7 +1063,7 @@
       "interactionVerticalRange": 40,
       "dialogueHumanLine1": "MUUUU. MU.",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
-      "interactionX": 2360,
+      "interactionX": 2420,
       "interactionY": 464
     },
     {
@@ -1081,15 +1081,15 @@
       "interactionVerticalRange": 40,
       "dialogueHumanLine1": "...SNIF.",
       "dialogueHumanLine2": "Da eroe non ci capisci niente. Con T diventi pollo.",
-      "interactionX": 3180,
+      "interactionX": 3240,
       "interactionY": 464
     },
     {
       "id": "crate_interaction",
       "type": "interaction",
       "asset": "",
-      "x": 894,
-      "y": 496,
+      "x": 1130,
+      "y": 304,
       "interaction": "CRATE",
       "depth": 9,
       "dialogueTitle": "CASSE",
