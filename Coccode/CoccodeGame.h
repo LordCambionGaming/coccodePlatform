@@ -10,7 +10,6 @@ struct GameHUDData
 {
     int eggs = 0;
     int feathers = 0;
-    int points = 0;
     std::string objective;
     std::array<bool, 4> matchesFound{};
     bool showMatchProgress = false;
