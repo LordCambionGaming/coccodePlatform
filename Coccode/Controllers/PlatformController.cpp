@@ -16,7 +16,7 @@ namespace
     constexpr float JUMP_CUT_SPEED = 3.2f;
     constexpr float GLIDE_SPEED = 4.6f;
     constexpr float GLIDE_BRAKE_SPEED = 1.8f;
-    constexpr float GLIDE_SINK_SPEED = -1.4f;
+    constexpr float GLIDE_SINK_SPEED = -1.8f;
 }
 
 namespace lordcambion
