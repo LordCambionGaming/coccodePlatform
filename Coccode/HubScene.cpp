@@ -1061,18 +1061,6 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             coccode_actor::drawCoccode(r, _px, _py + _playerFeetOffset, coccode_actor::HUB_COCCODE_H, actor,
                                        coccode_actor::HUB_POLLO_H);
         } });
-    float thiefX = -999.0f;
-    for (const auto& thief : _levelData.objects)
-        if (thief.id == "hub_thief")
-        {
-            if (_introT >= thief.phase && _introT <= thief.endTime)
-                thiefX = _introT < thief.targetY
-                    ? thief.targetX - (_introT - thief.phase) /
-                        std::max(0.001f, thief.targetY - thief.phase) * thief.range
-                    : _introT < thief.interactionRange ? thief.x
-                    : thief.x + (_introT - thief.interactionRange) * thief.speed;
-            break;
-        }
     const auto thiefObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
         [](const LevelObjectData& o) { return o.id == "hub_thief"; });
     if (thiefObject != _levelData.objects.end())
