@@ -193,13 +193,15 @@ int PorcileScene::nearest() const
     float bestDistance = 1.0e9f;
     for (const auto& object : _levelData.objects)
     {
-        const int index = interactionIndex(object.interaction);
-        if (index < 0 || !object.visible) continue;
+        // Le interazioni sono trigger indipendenti dagli oggetti grafici.
+        if (object.type != "interaction" || !object.visible)
+            continue;
 
-        // Le coordinate e i raggi arrivano dal JSON. I valori predefiniti
-        // riproducono esattamente i punti d'interazione del vecchio main.
-        const float dx = std::fabs(_x - object.interactionX);
-        const float dy = std::fabs(_y - object.interactionY);
+        const int index = interactionIndex(object.interaction);
+        if (index < 0) continue;
+
+        const float dx = std::fabs(_x - object.x);
+        const float dy = std::fabs(_y - object.y);
         const float range = object.interactionRange > 0.0f
             ? object.interactionRange : 70.0f;
         const float verticalRange = object.interactionVerticalRange > 0.0f
@@ -254,7 +256,12 @@ void PorcileScene::examine(int s)
 {
     const LevelObjectData* source = nullptr;
     for (const auto& object : _levelData.objects)
-        if (interactionIndex(object.interaction) == s) { source = &object; break; }
+        if (object.type == "interaction" &&
+            interactionIndex(object.interaction) == s)
+        {
+            source = &object;
+            break;
+        }
     if (!source) return;
 
     auto sayConfigured = [&](bool alternate = false) {
@@ -639,25 +646,28 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     const int n = nearest();
     if (n >= 0 && _name.empty() && !_solved)
     {
-        float interactionX = _x;
-        float interactionY = _y;
+        const LevelObjectData* trigger = nullptr;
         for (const auto& object : _levelData.objects)
-            if (interactionIndex(object.interaction) == n)
+            if (object.type == "interaction" &&
+                interactionIndex(object.interaction) == n)
             {
-                interactionX = object.interactionX;
-                interactionY = object.interactionY;
+                trigger = &object;
                 break;
             }
-        for (const auto& object : _levelData.objects)
+
+        if (trigger)
         {
-            if (object.scope == "world_ui" && object.type == "ui-panel" &&
-                object.behavior == "interaction-prompt" && object.visible)
-                panel(r, object.asset, interactionX - cam + object.offsetX,
-                      interactionY + object.offsetY, object.width, object.height);
-            else if (object.scope == "world_ui" && object.type == "ui-text" &&
-                     object.behavior == "interaction-key" && object.visible)
-                textCenter(r, interactionX - cam + object.offsetX,
-                           interactionY + object.offsetY, object.label, YELLOW, 1.8f);
+            for (const auto& object : _levelData.objects)
+            {
+                if (object.scope == "world_ui" && object.type == "ui-panel" &&
+                    object.behavior == "interaction-prompt" && object.visible)
+                    panel(r, object.asset, trigger->x - cam + object.offsetX,
+                          trigger->y + object.offsetY, object.width, object.height);
+                else if (object.scope == "world_ui" && object.type == "ui-text" &&
+                         object.behavior == "interaction-key" && object.visible)
+                    textCenter(r, trigger->x - cam + object.offsetX,
+                               trigger->y + object.offsetY, object.label, YELLOW, 1.8f);
+            }
         }
     }
     for (const auto& object : _levelData.objects)
@@ -681,25 +691,24 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         // Le zone E sono centrate sulle coordinate configurate nel JSON.
         for (const auto& object : _levelData.objects)
         {
-            if (interactionIndex(object.interaction) < 0 || !object.visible)
+            if (object.type != "interaction" ||
+                interactionIndex(object.interaction) < 0 || !object.visible)
                 continue;
             const float range = object.interactionRange > 0.0f
                 ? object.interactionRange : 70.0f;
             const float verticalRange = object.interactionVerticalRange > 0.0f
                 ? object.interactionVerticalRange : 40.0f;
             SDL_FRect trigger{
-                object.interactionX - cam - range,
-                object.interactionY - verticalRange,
+                object.x - cam - range,
+                object.y - verticalRange,
                 range * 2.0f,
                 verticalRange * 2.0f
             };
             SDL_RenderDrawRectF(r, &trigger);
-            SDL_RenderDrawLineF(r, object.interactionX - cam - 5.0f,
-                object.interactionY, object.interactionX - cam + 5.0f,
-                object.interactionY);
-            SDL_RenderDrawLineF(r, object.interactionX - cam,
-                object.interactionY - 5.0f, object.interactionX - cam,
-                object.interactionY + 5.0f);
+            SDL_RenderDrawLineF(r, object.x - cam - 5.0f,
+                object.y, object.x - cam + 5.0f, object.y);
+            SDL_RenderDrawLineF(r, object.x - cam,
+                object.y - 5.0f, object.x - cam, object.y + 5.0f);
         }
 
         // Gli animali sono sprite senza collider fisico: mostriamo comunque
