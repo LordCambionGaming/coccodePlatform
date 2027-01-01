@@ -1050,11 +1050,11 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     {
         const int found = int(_feather[0]) + int(_feather[1]) + int(_feather[2]);
         const int available = std::max(0, found - _hints);
-        text(r, notebook->x + 20, notebook->y + 96,
+        text(r, notebook->x + 20, notebook->y + 112,
              "PIUME DISPONIBILI: " + std::to_string(available), DBROWN, 1.45f);
         for (int i = 0; i < 3; ++i)
         {
-            const float y = notebook->y + 145.0f + i * 145.0f;
+            const float y = notebook->y + 150.0f + i * 145.0f;
             const std::string heading = "INDIZIO " + std::to_string(i + 1);
             text(r, notebook->x + 20, y, heading,
                  i < _hints ? DBROWN : Col{ 135, 120, 98, 255 }, 1.5f);
@@ -1074,7 +1074,9 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
     }
     for (const auto& object : _levelData.objects)
     {
-        if (object.scope != "puzzle_ui" || object.type != "ui-button" || !object.visible)
+        if (object.scope != "puzzle_ui" || object.type != "ui-button" || !object.visible ||
+            object.id == "puzzle_notebook_tab_clues" ||
+            object.id == "puzzle_notebook_tab_hints")
             continue;
         const bool consumedHint = object.id == "puzzle_hint_button_1" ||
             object.id == "puzzle_hint_button_2" || object.id == "puzzle_hint_button_3";
