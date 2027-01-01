@@ -21,6 +21,7 @@ private:
     int _dir = 1;
     bool _animal = false, _grounded = true, _jumpWas = false, _gliding = false, _leaving = false, _solved = false;
     bool _puzzleOpen = false, _hammer = false;
+    bool _collidersVisible = false;
     bool _clue[5] = {}, _feather[3] = {};
     int _hints = 0, _first = -1, _count = 0;
     pig_puzzle::Fence _fences[3];
