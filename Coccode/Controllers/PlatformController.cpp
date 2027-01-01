@@ -54,7 +54,13 @@ PlatformJump PlatformController::apply(PlatformMotion& m, const PlatformInput& i
                 input.jumpHeld && m.vy < 1.2f;
     if (m.gliding)
     {
-        m.vy += (GLIDE_SINK_SPEED - m.vy) * std::min(1.0f, dt * 7.0f);
+        // Compensa la gravita' applicata dalla scena dopo il controller.
+        // Con risposta 7/s, il target interno deve anticipare GRAVITY/7:
+        // dopo l'integrazione della gravita' la velocita' si stabilizza a -1.4 m/s.
+        constexpr float GLIDE_RESPONSE = 7.0f;
+        constexpr float GLIDE_CONTROL_TARGET = GLIDE_SINK_SPEED +
+                                                PlatformController::GRAVITY / GLIDE_RESPONSE;
+        m.vy += (GLIDE_CONTROL_TARGET - m.vy) * std::min(1.0f, dt * GLIDE_RESPONSE);
         float glideVx = float(m.dir) * GLIDE_SPEED;
         if (input.move == -float(m.dir))
             glideVx = float(m.dir) * GLIDE_BRAKE_SPEED;
