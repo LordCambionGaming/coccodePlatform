@@ -246,7 +246,6 @@ void ForestScene::render()
     auto& hud = CoccodeGame::game()->hud;
     hud.eggs = CoccodeGame::game()->progress.eggs;
     hud.feathers = 0;
-    hud.points = 0;
     hud.objective = "RAGGIUNGI L UOVO DORATO";
     hud.showMatchProgress = false;
     hud.visible = !_pause.open;
