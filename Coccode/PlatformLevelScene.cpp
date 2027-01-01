@@ -51,7 +51,6 @@ namespace
     constexpr float RETURN_END_X = 0.5f;
     constexpr float RUN_SPEED = 4.2f;   // solo per l'animazione di corsa
     constexpr float MAX_FALL_SPEED = PlatformController::MAX_FALL_SPEED;
-    constexpr float PHYSICS_STEP = 1.0f / 240.0f;
 
     FormSpec formSpec(bool animal)
     {
