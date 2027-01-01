@@ -1,6 +1,7 @@
 #include "LevelObjectData.h"
 
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
@@ -10,6 +11,12 @@
 
 namespace
 {
+    bool hasKey(const std::string& json, const std::string& key)
+    {
+        const std::string token = "\\"" + key + "\\"";
+        return json.find(token) != std::string::npos;
+    }
+
     std::string readJson(const std::string& path)
     {
         std::ifstream file(path);
