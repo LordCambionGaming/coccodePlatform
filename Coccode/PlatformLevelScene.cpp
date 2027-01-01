@@ -1,6 +1,7 @@
 #include <SDL_image.h>
 #include <map>
 #include "PlatformLevelScene.h"
+#include "GameHUD.h"
 #include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
@@ -2388,6 +2389,8 @@ void PlatformLevelScene::render()
                 }
             }
         renderDialogue(r);
+        game_hud::render(r, CoccodeGame::game()->progress.eggs, _piume, _punti,
+                         "ESPLORA E RISOLVI L ENIGMA");
         _pause.render(r);
         return;
     }
@@ -2686,5 +2689,7 @@ void PlatformLevelScene::render()
     renderDialogue(r);
     if (_puzzleOpen)
         renderPuzzle(r);
+    game_hud::render(r, CoccodeGame::game()->progress.eggs, _piume, _punti,
+                     "ESPLORA E RISOLVI L ENIGMA");
     _pause.render(r);
 }

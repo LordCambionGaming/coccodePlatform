@@ -1,4 +1,5 @@
 #include "ForestScene.h"
+#include "GameHUD.h"
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
 #include "Window.h"
@@ -363,7 +364,8 @@ void ForestScene::render()
 
     for (int i = 0; i < 3; i++)
         draw::circle(r, 34.0f + i * 34, 32, 12, i < _hearts ? Col{ 222, 70, 60, 255 } : Col{ 70, 50, 50, 255 });
-    draw::textCenter(r, 640, 694, "T FORMA   J BECCATA   E AGISCI   SPAZIO SALTA E PLANA", CREAM_T, 1.4f);
+    game_hud::render(r, CoccodeGame::game()->progress.eggs, 0, 0,
+                     "RAGGIUNGI L UOVO DORATO");
     if (_toastTime > 0)
     {
         draw::roundedRect(r, 240, 70, 800, 46, 12, Col{ 24, 24, 28, 215 });

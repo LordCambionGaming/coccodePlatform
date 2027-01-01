@@ -1,4 +1,5 @@
 #include "PorcileScene.h"
+#include "GameHUD.h"
 #include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
@@ -756,8 +757,6 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
         SDL_FRect playerBox{ _x - cam - 12.0f, _y - 42.0f, 24.0f, 42.0f };
         SDL_RenderDrawRectF(r, &playerBox);
     }
-    text(r, 12, 700, _collidersVisible ? "C: COLLISIONI ON" : "C: COLLISIONI",
-         WHITE, 1.0f);
 }
 
 void PorcileScene::renderPuzzle(SDL_Renderer* r)
@@ -943,5 +942,8 @@ void PorcileScene::render()
                     object.scale > 0.0f ? object.scale : 2.6f);
             }
     }
+    const int feathers = int(_feather[0]) + int(_feather[1]) + int(_feather[2]);
+    game_hud::render(r, CoccodeGame::game()->progress.eggs, feathers, 0,
+                     "RISOLVI L ENIGMA DEL RECINTO");
     _pause.render(r);
 }

@@ -1,4 +1,5 @@
 #include "HubScene.h"
+#include "GameHUD.h"
 #include "Controllers/RoleplayController.h"
 #include "CoccodeActor.h"
 #include "PorcileScene.h"
@@ -646,6 +647,7 @@ void HubScene::render()
     if (!intro)
     {
         renderWorld(r);
+        game_hud::render(r, CoccodeGame::game()->progress.eggs, 0, 0, "ESPLORA IL POLLAIO");
         _pause.render(r);
         return;
     }
@@ -1170,13 +1172,6 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             text(r, object->x, object->y, value, color, object->scale);
     };
 
-    const LevelObjectData* eggIcon = findUI("hub_egg_icon");
-    if (eggIcon)
-        spr(r, eggIcon->asset, eggIcon->x, eggIcon->y,
-            eggIcon->width, eggIcon->height, eggIcon->flipX);
-    const LevelObjectData* eggCount = findUI("hub_egg_count");
-    if (eggCount)
-        drawText("hub_egg_count", "x " + std::to_string(CoccodeGame::game()->progress.eggs));
 
     if (CoccodeGame::game()->progress.stage == 2 && (_cut == 2 || _cut == 4))
     {
