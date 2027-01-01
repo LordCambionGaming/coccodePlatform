@@ -2566,12 +2566,15 @@
     },
     {
       "id": "world_controls_hint",
-      "type": "ui-text",
+      "type": "ui-panel",
       "scope": "world_ui",
-      "asset": "",
-      "x": 640,
-      "y": 698,
+      "asset": "pannello",
+      "x": 210,
+      "y": 658,
+      "width": 860,
+      "height": 48,
       "label": "A/D MUOVI   SPAZIO SALTA E PLANA   T FORMA   E AGISCI",
+      "offsetY": 16,
       "behavior": "center-label"
     },
     {
