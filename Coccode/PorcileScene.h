@@ -31,6 +31,7 @@ private:
 #endif
     bool _clue[5] = {}, _feather[3] = {};
     int _hints = 0, _first = -1, _count = 0;
+    int _notebookTab = 0; // 0: appunti raccolti, 1: suggerimenti acquistati
     pig_puzzle::Fence _fences[3];
     std::string _msg, _name, _line1, _line2;   // dialogo aperto se _name non vuoto
 

@@ -71,13 +71,15 @@ void PuzzleUI::renderButton(SDL_Renderer* renderer, const LevelObjectData& objec
 {
     // Le etichette e lo stile dei comandi sono un contratto condiviso:
     // le scene forniscono solo azione, posizione e stato (es. indice indizio).
-    enum class Role { Exit, Reset, Hint, Confirm, Unknown };
+    enum class Role { Exit, Reset, Hint, Confirm, ClueTab, HintTab, Unknown };
     Role role = Role::Unknown;
     const std::string& action = object.behavior;
     if (action == "exit" || action == "puzzle-exit") role = Role::Exit;
     else if (action == "clear" || action == "puzzle-reset") role = Role::Reset;
     else if (action == "hint" || action == "puzzle-hint") role = Role::Hint;
     else if (action == "confirm" || action == "puzzle-answer") role = Role::Confirm;
+    else if (action == "puzzle-tab-clues") role = Role::ClueTab;
+    else if (action == "puzzle-tab-hints") role = Role::HintTab;
 
     if (role == Role::Unknown) return;
 
@@ -92,16 +94,19 @@ void PuzzleUI::renderButton(SDL_Renderer* renderer, const LevelObjectData& objec
             label += " " + std::to_string(object.stateIndex + 1);
         break;
     case Role::Confirm: label = "CONFERMA"; break;
+    case Role::ClueTab: label = "APPUNTI"; break;
+    case Role::HintTab: label = "INDIZI"; break;
     default: return;
     }
 
     // Geometria uniforme: il JSON conserva soltanto la posizione.
-    constexpr float buttonWidth = 220.0f;
-    constexpr float buttonHeight = 52.0f;
+    const float buttonWidth = object.width > 0.0f ? object.width : 220.0f;
+    const float buttonHeight = object.height > 0.0f ? object.height : 52.0f;
     LevelObjectData style = object;
     style.width = buttonWidth;
     style.height = buttonHeight;
-    style.asset = role == Role::Confirm ? "bottone_arancio" : "bottone";
+    style.asset = (role == Role::Confirm || role == Role::ClueTab || role == Role::HintTab) &&
+                  opacity >= 0.95f ? "bottone_arancio" : "bottone";
     style.color = "#F5DEAA";
     style.color2 = "#402D20";
     style.range = 12.0f;
