@@ -82,6 +82,8 @@ add_executable(Coccode
     Coccode/Controllers/InputManager.cpp
     Coccode/Controllers/InputManager.h
     Coccode/Controllers/PlatformController.cpp
+    Coccode/Physics/PlatformPhysics.cpp
+    Coccode/Physics/PlatformPhysics.h
     Coccode/Controllers/PlatformController.h
     Coccode/Controllers/RoleplayController.cpp
     Coccode/Controllers/RoleplayController.h

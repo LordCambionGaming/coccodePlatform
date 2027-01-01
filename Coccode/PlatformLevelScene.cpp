@@ -203,10 +203,6 @@ PlatformLevelScene::PlatformLevelScene(int levelIndex, const std::string& levelI
     _camY = initialCamera->y + initialCamera->height * 0.5f;
     _zoom = initialCamera->scale;
 
-    b2WorldDef worldDef = b2DefaultWorldDef();
-    worldDef.gravity = { 0.0f, -PlatformController::GRAVITY };
-    _world = b2CreateWorld(&worldDef);
-
     buildLevel();
     createPlayerBody(_levelData.spawnX, _levelData.spawnFeetY, { 0.0f, 0.0f });
 
@@ -215,11 +211,7 @@ PlatformLevelScene::PlatformLevelScene(int levelIndex, const std::string& levelI
              " collider ON (C), griglia ON (G), pannello ON (F1)");
 }
 
-PlatformLevelScene::~PlatformLevelScene()
-{
-    if (B2_IS_NON_NULL(_world))
-        b2DestroyWorld(_world);
-}
+PlatformLevelScene::~PlatformLevelScene() = default;
 
 float PlatformLevelScene::surfaceYAt(const Solid& solid, float x) const
 {
@@ -232,20 +224,9 @@ float PlatformLevelScene::surfaceYAt(const Solid& solid, float x) const
 
 void PlatformLevelScene::addSolid(const Solid& solid)
 {
-    b2BodyDef bodyDef = b2DefaultBodyDef();
-    bodyDef.position = { 0.0f, 0.0f };
-    b2BodyId body = b2CreateBody(_world, &bodyDef);
-
-    b2Hull hull = b2ComputeHull(solid.vertices.data(),
-                                int(solid.vertices.size()));
-    b2Polygon polygon = b2MakePolygon(&hull, 0.0f);
-    b2ShapeDef shapeDef = b2DefaultShapeDef();
-    // Pendenze con attrito: si cammina senza scivolare via.
-    shapeDef.material.friction = solid.collision == 1 ? 0.6f : 0.9f;
-    shapeDef.material.restitution = 0.0f;
-    b2CreatePolygonShape(body, &shapeDef, &polygon);
     Solid stored = solid;
-    stored.body = body;
+    stored.collider = _physics.addStaticPolygon(
+        solid.vertices, solid.collision == 1 ? 0.6f : 0.9f);
     _solids.push_back(stored);
 }
 
@@ -501,29 +482,11 @@ void PlatformLevelScene::buildLevel()
 }
 
 void PlatformLevelScene::createPlayerBody(float feetX, float feetY,
-                                          b2Vec2 velocity)
+                                          PlatformPhysics::Vec2 velocity)
 {
-    // Capsula dinamica, attrito zero cosi' non si incastra ai muri.
-    // Resta dritto azzerando la velocita' angolare a ogni update:
-    // questa versione di Box2D non ha il campo per bloccarla.
     const FormSpec form = formSpec(_animal);
-    b2BodyDef bodyDef = b2DefaultBodyDef();
-    bodyDef.type = b2_dynamicBody;
-    bodyDef.position = { feetX, feetY + form.halfH };
-    _player = b2CreateBody(_world, &bodyDef);
-
-    b2Capsule capsule;
-    capsule.center1 = { 0.0f, form.centerOffset };
-    capsule.center2 = { 0.0f, -form.centerOffset };
-    capsule.radius = form.radius;
-    b2ShapeDef shapeDef = b2DefaultShapeDef();
-    shapeDef.density = 1.0f;
-    shapeDef.material.friction = 0.0f;
-    shapeDef.material.restitution = 0.0f;
-    b2CreateCapsuleShape(_player, &shapeDef, &capsule);
-
-    b2Body_SetLinearVelocity(_player, velocity);
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.createPlayer({ feetX, feetY },
+        { form.halfH, form.radius, form.centerOffset }, velocity);
 }
 
 bool PlatformLevelScene::tryTransform()
@@ -531,8 +494,8 @@ bool PlatformLevelScene::tryTransform()
     const bool targetAnimal = !_animal;
     const FormSpec oldForm = formSpec(_animal);
     const FormSpec newForm = formSpec(targetAnimal);
-    const b2Vec2 pos = b2Body_GetPosition(_player);
-    const b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    const PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     const float feetY = pos.y - oldForm.halfH;
 
     // Tornare Coccode sotto una piattaforma non deve incastrarlo:
@@ -558,7 +521,7 @@ bool PlatformLevelScene::tryTransform()
         }
     }
 
-    b2DestroyBody(_player);
+    _physics.destroyPlayer();
     _animal = targetAnimal;
     if (_animal)
         _gliding = false;
@@ -572,7 +535,7 @@ bool PlatformLevelScene::tryTransform()
     return true;
 }
 
-void PlatformLevelScene::refreshGroundState(b2Vec2 pos, b2Vec2 vel)
+void PlatformLevelScene::refreshGroundState(PlatformPhysics::Vec2 pos, PlatformPhysics::Vec2 vel)
 {
     const FormSpec form = formSpec(_animal);
     const float feet = pos.y - form.halfH;
@@ -613,8 +576,8 @@ float PlatformLevelScene::resolveGroundPenetration(float previousX,
     // Il confronto usa la superficie alla x precedente, cosi'
     // salendo una collina non viene scambiato per compenetrazione.
     const FormSpec form = formSpec(_animal);
-    b2Vec2 pos = b2Body_GetPosition(_player);
-    b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     const float feet = pos.y - form.halfH;
 
     const Solid* best = nullptr;
@@ -646,11 +609,11 @@ float PlatformLevelScene::resolveGroundPenetration(float previousX,
         return 0.0f;
 
     pos.y = bestSurfaceY + form.halfH + GROUND_SKIN;
-    b2Body_SetTransform(_player, pos, b2Body_GetRotation(_player));
+    _physics.setPlayerPosition(pos);
     if (vel.y < 0.0f)
         vel.y = 0.0f;
-    b2Body_SetLinearVelocity(_player, vel);
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.setPlayerVelocity(vel);
+    
 
     if (bestPenetration > 0.05f)
         LOG_WARNING(false, "Compenetrazione corretta: profondita=",
@@ -662,11 +625,9 @@ float PlatformLevelScene::resolveGroundPenetration(float previousX,
 void PlatformLevelScene::respawn(const char* why)
 {
     const FormSpec form = formSpec(_animal);
-    b2Body_SetTransform(_player,
-                        { _respawnX, _respawnFeetY + form.halfH },
-                        b2Body_GetRotation(_player));
-    b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.setPlayerPosition({_respawnX,_respawnFeetY+form.halfH});
+    _physics.setPlayerVelocity({0.0f,0.0f});
+    
     _camX = std::clamp(_respawnX, 0.0f, 22.0f);
     _camY = 4.5f;
     _gliding = false;
@@ -866,7 +827,7 @@ bool PlatformLevelScene::nearPuzzleStation() const
 {
     const LevelObjectData* station = findObject("puzzle_station");
     if (!station) return false;
-    const b2Vec2 pos = b2Body_GetPosition(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
     const float feetY = pos.y - formSpec(_animal).halfH;
     return std::fabs(pos.x - station->x) < station->width &&
            std::fabs(feetY - station->y) < station->height;
@@ -874,7 +835,7 @@ bool PlatformLevelScene::nearPuzzleStation() const
 
 int PlatformLevelScene::nearestHotspot() const
 {
-    const b2Vec2 pos = b2Body_GetPosition(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
     const float feetY = pos.y - formSpec(_animal).halfH;
     int best = -1;
     int index = 0;
@@ -902,7 +863,7 @@ void PlatformLevelScene::openDialogue(const std::string& name,
     _dialogueLine1 = line1;
     _dialogueLine2 = line2;
     _dialogueOpen = true;
-    b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
+    _physics.setPlayerVelocity({0.0f,0.0f});
 }
 
 // Esaminare un hotspot: descrizione, indizio, dialogo con gli
@@ -940,7 +901,7 @@ void PlatformLevelScene::examineHotspot(int index)
             for (auto it = _solids.begin(); it != _solids.end(); ++it)
                 if (it->label == "CANCELLO MULINO")
                 {
-                    b2DestroyBody(it->body);
+                    _physics.removeCollider(it->collider);
                     _solids.erase(it);
                     break;
                 }
@@ -1101,7 +1062,7 @@ bool PlatformLevelScene::nearHouseDoor() const
 {
     const LevelObjectData* door = findObject("house_door_anchor");
     if (!door) return false;
-    const b2Vec2 pos = b2Body_GetPosition(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
     return !_insideHouse && !_puzzleOpen &&
            std::fabs(pos.x - door->x) < door->width &&
            std::fabs((pos.y - formSpec(_animal).halfH) - door->y) < door->height;
@@ -1109,13 +1070,13 @@ bool PlatformLevelScene::nearHouseDoor() const
 
 void PlatformLevelScene::enterHouse()
 {
-    const b2Vec2 pos = b2Body_GetPosition(_player);
-    const b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    const PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     _outsideX = pos.x;
     _outsideFeetY = pos.y - formSpec(_animal).halfH;
     _outsideVelX = vel.x;
     _outsideVelY = vel.y;
-    b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
+    _physics.setPlayerVelocity({0.0f,0.0f});
     _insideHouse = true;
     _houseX = houseObjectX("house_door");
     _houseFeetY = houseObjectY("house_floor_anchor");
@@ -1129,7 +1090,7 @@ void PlatformLevelScene::exitHouse()
 {
     _insideHouse = false;
     // Ricreo il corpo: dentro casa potresti esserti trasformato.
-    b2DestroyBody(_player);
+    _physics.destroyPlayer();
     createPlayerBody(_outsideX, _outsideFeetY,
                      { _outsideVelX, _outsideVelY });
         LOG_INFO(false, "Uscito dalla casa, torno x=", _outsideX,
@@ -1590,9 +1551,9 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
     };
 
     // Oggetti, abitanti e ambiente del livello provengono dal catalogo JSON.
-    const b2Vec2 at = b2Body_GetPosition(_player);
+    const PlatformPhysics::Vec2 at = _physics.playerPosition();
     const float feet = at.y - formSpec(_animal).halfH;
-    const bool moving = std::fabs(b2Body_GetLinearVelocity(_player).x) > 0.3f || _returning;
+    const bool moving = std::fabs(_physics.playerVelocity().x) > 0.3f || _returning;
     for (const auto& object : _levelData.objects)
     {
         if (object.scope != "world" || !object.visible || object.id == "gate_lock") continue;
@@ -2092,14 +2053,14 @@ void PlatformLevelScene::update(float dt)
     // Trigger vicino alla partenza: con l'uovo, da qui in poi
     // Coccode torna a casa camminando da solo.
     if (_eggCollected && !_returning && !_insideHouse && _grounded &&
-        b2Body_GetPosition(_player).x <= RETURN_TRIGGER_X)
+        _physics.playerPosition().x <= RETURN_TRIGGER_X)
         _returning = true;
     if (_returning)
     {
         const FormSpec form = formSpec(_animal);
-        const float x = b2Body_GetPosition(_player).x - 1.4f * std::min(dt, 0.05f);
-        b2Body_SetTransform(_player, { x, groundY(x) + form.halfH }, b2Body_GetRotation(_player));
-        b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
+        const float x = _physics.playerPosition().x - 1.4f * std::min(dt, 0.05f);
+        _physics.setPlayerPosition({x,groundY(x)+form.halfH});
+        _physics.setPlayerVelocity({0.0f,0.0f});
         _dir = -1;
         _grounded = true;
         _runBlend = 0.5f;
@@ -2125,8 +2086,8 @@ void PlatformLevelScene::update(float dt)
     _jumpPressed = controls.jumpPressed;
     _jumpWasHeld = _jumpHeld;
 
-    b2Vec2 pos = b2Body_GetPosition(_player);
-    b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     _penetration = 0.0f;
 
     // Terra e muri dai rettangoli veri del livello, con la hitbox
@@ -2178,36 +2139,25 @@ void PlatformLevelScene::update(float dt)
                     " wallDir=", _wallDir, " velY=", vel.y);
     }
 
-    b2Body_SetLinearVelocity(_player, vel);
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.setPlayerVelocity(vel);
+    
 
     // Passo fisico fine: a velocita' massima di caduta si sposta
     // di 0,075 m per step, meno del raggio di entrambe le capsule
     // piccole (0,14 Coccode, 0,10 pollo): niente tunnel nel gate.
-    _accum += std::min(dt, 0.05f);
-    float fastestFallY = vel.y;
-    while (_accum >= PHYSICS_STEP)
-    {
-        const FormSpec form = formSpec(_animal);
-        const b2Vec2 beforePos = b2Body_GetPosition(_player);
-        b2Vec2 beforeVel = b2Body_GetLinearVelocity(_player);
-        beforeVel.y = std::max(beforeVel.y, -MAX_FALL_SPEED);
-        b2Body_SetLinearVelocity(_player, beforeVel);
-        b2Body_SetAngularVelocity(_player, 0.0f);
+    const float fastestFallY = _physics.advance(
+        dt, MAX_FALL_SPEED,
+        [this](PlatformPhysics::Vec2 beforePos, PlatformPhysics::Vec2 beforeVel) {
+            const FormSpec form = formSpec(_animal);
+            const float corrected = resolveGroundPenetration(
+                beforePos.x, beforePos.y - form.halfH, beforeVel.y);
+            _penetration = std::max(_penetration, corrected);
+        });
 
-        b2World_Step(_world, PHYSICS_STEP, 4);
-        fastestFallY = std::min(
-            fastestFallY, b2Body_GetLinearVelocity(_player).y);
-        const float corrected = resolveGroundPenetration(
-            beforePos.x, beforePos.y - form.halfH, beforeVel.y);
-        _penetration = std::max(_penetration, corrected);
-        _accum -= PHYSICS_STEP;
-    }
-
-    pos = b2Body_GetPosition(_player);
-    vel = b2Body_GetLinearVelocity(_player);
+    pos = _physics.playerPosition();
+    vel = _physics.playerVelocity();
     vel.y = std::max(vel.y, -MAX_FALL_SPEED);
-    b2Body_SetLinearVelocity(_player, vel);
+    _physics.setPlayerVelocity(vel);
     refreshGroundState(pos, vel);
     _prevVelY = std::min(vel.y, fastestFallY);
     for (int i = 0; i < 2; i++)
@@ -2240,11 +2190,9 @@ void PlatformLevelScene::update(float dt)
         pos.x < waterChannel->x + waterChannel->width &&
         pos.y - formSpec(_animal).halfH < waterChannel->y - waterChannel->triggerOffsetY)
     {
-        b2Body_SetTransform(_player,
-            { waterChannel->x + waterChannel->width * 0.5f,
-              waterChannel->y + waterChannel->exitOffsetY + formSpec(_animal).halfH },
-            b2Body_GetRotation(_player));
-        b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
+        _physics.setPlayerPosition({waterChannel->x+waterChannel->width*0.5f,
+            waterChannel->y+waterChannel->exitOffsetY+formSpec(_animal).halfH});
+        _physics.setPlayerVelocity({0.0f,0.0f});
         toastConfigured("toast_splash");
         return;
     }
@@ -2265,8 +2213,8 @@ void PlatformLevelScene::update(float dt)
     {
         LOG_WARNING(false, "Caduto sotto il livello, respawn. posY=", pos.y);
         respawn("caduta");
-        pos = b2Body_GetPosition(_player);
-        vel = b2Body_GetLinearVelocity(_player);
+        pos = _physics.playerPosition();
+        vel = _physics.playerVelocity();
     }
 
     const float speedX = std::fabs(vel.x);
@@ -2478,8 +2426,8 @@ void PlatformLevelScene::render()
     }
 
     // Coccode sopra il terreno, sotto i collider debug.
-    const b2Vec2 pos = b2Body_GetPosition(_player);
-    const b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    const PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     const FormSpec form = formSpec(_animal);
     const float px = SX(pos.x);
     const float feetY = SY(pos.y - form.halfH);
@@ -2555,8 +2503,8 @@ void PlatformLevelScene::render()
             const int count = int(p.vertices.size());
             for (int i = 0; i < count; i++)
             {
-                const b2Vec2 a = p.vertices[i];
-                const b2Vec2 b = p.vertices[(i + 1) % count];
+                const PlatformPhysics::Vec2 a = p.vertices[i];
+                const PlatformPhysics::Vec2 b = p.vertices[(i + 1) % count];
                 line(r, SX(a.x), SY(a.y), SX(b.x), SY(b.y),
                      DEBUG_YELLOW, 3.0f);
             }

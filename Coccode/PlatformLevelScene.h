@@ -5,7 +5,7 @@
 #include "MatchPuzzle.h"
 #include "PuzzleUI.h"
 #include "LevelData.h"
-#include <box2d/box2d.h>
+#include "Physics/PlatformPhysics.h"
 #include <string>
 #include <vector>
 
@@ -24,21 +24,20 @@ private:
     // (maxX, surfaceRightY).
     struct Solid
     {
-        std::vector<b2Vec2> vertices;
+        std::vector<PlatformPhysics::Vec2> vertices;
         float minX = 0.0f, maxX = 0.0f;
         float minY = 0.0f, maxY = 0.0f;
         float surfaceLeftY = 0.0f, surfaceRightY = 0.0f;
         int collision = 1;
         std::string label;
-        b2BodyId body{};
+        PlatformPhysics::ColliderId collider=0;
     };
 
 
     int _levelIndex;
     bool _fromWorldMap = false;
     LevelData _levelData;
-    b2WorldId _world{};
-    b2BodyId _player{};
+    PlatformPhysics _physics{};
     std::vector<Solid> _solids;            // solo Collidable
 
     float _camX = 10.0f, _camY = 4.5f;
@@ -58,7 +57,6 @@ private:
     float _penetration = 0.0f;  // massima correzione in questo frame
     float _prevVelY = 0.0f;
     float _time = 0.0f;
-    float _accum = 0.0f;
     float _lastDt = 0.0f;
     float _fps = 0.0f;
     float _moveInput = 0.0f;
@@ -142,9 +140,9 @@ private:
     void buildLevel();
     void addSolid(const Solid& solid);
     float surfaceYAt(const Solid& solid, float x) const;
-    void createPlayerBody(float feetX, float feetY, b2Vec2 velocity);
+    void createPlayerBody(float feetX, float feetY, PlatformPhysics::Vec2 velocity);
     bool tryTransform();
-    void refreshGroundState(b2Vec2 pos, b2Vec2 vel);
+    void refreshGroundState(PlatformPhysics::Vec2 pos, PlatformPhysics::Vec2 vel);
     float resolveGroundPenetration(float previousX, float previousFeetY,
                                    float previousVelY);
     void respawn(const char* why);

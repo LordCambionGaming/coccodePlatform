@@ -28,7 +28,6 @@ namespace
 
     constexpr int T = 32;                // tile 16x16 disegnato x2
     constexpr float PHYSICS_PPM = PlatformController::PIXELS_PER_METER;
-    constexpr float PHYSICS_STEP = 1.0f / 240.0f;
     constexpr float WORLD_HEIGHT = 720.0f;
     constexpr float GROUND_DEPTH = 900.0f;
 
@@ -164,9 +163,6 @@ PorcileScene::PorcileScene()
     _x = _levelData.spawnX;
     _y = _levelData.spawnFeetY;
 
-    b2WorldDef worldDef = b2DefaultWorldDef();
-    worldDef.gravity = { 0.0f, -PlatformController::GRAVITY };
-    _world = b2CreateWorld(&worldDef);
     buildPhysics();
     createPlayerBody(_x, _y, { 0.0f, 0.0f });
 
@@ -179,27 +175,7 @@ PorcileScene::PorcileScene()
         }
 }
 
-PorcileScene::~PorcileScene()
-{
-    if (B2_IS_NON_NULL(_world))
-        b2DestroyWorld(_world);
-}
-
-void PorcileScene::addStaticPolygon(const std::vector<b2Vec2>& vertices)
-{
-    if (vertices.size() < 3)
-        return;
-
-    b2BodyDef bodyDef = b2DefaultBodyDef();
-    const b2BodyId body = b2CreateBody(_world, &bodyDef);
-    const b2Hull hull = b2ComputeHull(vertices.data(),
-                                      static_cast<int>(vertices.size()));
-    const b2Polygon polygon = b2MakePolygon(&hull, 0.0f);
-    b2ShapeDef shapeDef = b2DefaultShapeDef();
-    shapeDef.material.friction = 0.6f;
-    shapeDef.material.restitution = 0.0f;
-    b2CreatePolygonShape(body, &shapeDef, &polygon);
-}
+PorcileScene::~PorcileScene() = default;
 
 void PorcileScene::buildPhysics()
 {
@@ -218,7 +194,7 @@ void PorcileScene::buildPhysics()
         const float x2 = b[0] + 1.0f;
         const float y1 = a[1] + (x1 - a[0]) * slope;
         const float y2 = a[1] + (x2 - a[0]) * slope;
-        addStaticPolygon({
+        _physics.addStaticPolygon({
             { x1 / PHYSICS_PPM, (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM },
             { x2 / PHYSICS_PPM, (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM },
             { x2 / PHYSICS_PPM, (WORLD_HEIGHT - y2) / PHYSICS_PPM },
@@ -235,7 +211,7 @@ void PorcileScene::buildPhysics()
             !object.visible || object.width <= 0.0f)
             continue;
         const float bottom = object.y + std::max(12.0f, object.height);
-        addStaticPolygon({
+        _physics.addStaticPolygon({
             { object.x / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
             { (object.x + object.width) / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
             { (object.x + object.width) / PHYSICS_PPM, (WORLD_HEIGHT - object.y) / PHYSICS_PPM },
@@ -249,7 +225,7 @@ void PorcileScene::buildPhysics()
     const float bottom = GROUND_DEPTH;
     for (const float x : { 0.0f, _levelData.length })
     {
-        addStaticPolygon({
+        _physics.addStaticPolygon({
             { (x - WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
             { (x + WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
             { (x + WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - top) / PHYSICS_PPM },
@@ -258,43 +234,27 @@ void PorcileScene::buildPhysics()
     }
 }
 
-void PorcileScene::createPlayerBody(float feetX, float feetY, b2Vec2 velocity)
+void PorcileScene::createPlayerBody(float feetX, float feetY, PlatformPhysics::Vec2 velocity)
 {
     const FormSpec form = formSpec(_animal);
-    b2BodyDef bodyDef = b2DefaultBodyDef();
-    bodyDef.type = b2_dynamicBody;
-    bodyDef.position = {
-        feetX / PHYSICS_PPM,
-        (WORLD_HEIGHT - feetY) / PHYSICS_PPM + form.halfH
-    };
-    _player = b2CreateBody(_world, &bodyDef);
-
-    b2Capsule capsule;
-    capsule.center1 = { 0.0f, form.centerOffset };
-    capsule.center2 = { 0.0f, -form.centerOffset };
-    capsule.radius = form.radius;
-    b2ShapeDef shapeDef = b2DefaultShapeDef();
-    shapeDef.density = 1.0f;
-    shapeDef.material.friction = 0.0f;
-    shapeDef.material.restitution = 0.0f;
-    b2CreateCapsuleShape(_player, &shapeDef, &capsule);
-    b2Body_SetLinearVelocity(_player, velocity);
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.createPlayer(
+        { feetX / PHYSICS_PPM, (WORLD_HEIGHT - feetY) / PHYSICS_PPM },
+        { form.halfH, form.radius, form.centerOffset }, velocity);
 }
 
 void PorcileScene::transformPlayer()
 {
-    if (!B2_IS_NON_NULL(_player))
+    if (!_physics.hasPlayer())
         return;
 
     const FormSpec oldForm = formSpec(_animal);
-    const b2Vec2 position = b2Body_GetPosition(_player);
-    const b2Vec2 velocity = b2Body_GetLinearVelocity(_player);
+    const PlatformPhysics::Vec2 position = _physics.playerPosition();
+    const PlatformPhysics::Vec2 velocity = _physics.playerVelocity();
     const float feetX = position.x * PHYSICS_PPM;
     const float feetY = WORLD_HEIGHT -
         (position.y - oldForm.halfH) * PHYSICS_PPM;
 
-    b2DestroyBody(_player);
+    _physics.destroyPlayer();
     _animal = !_animal;
     if (_animal)
         _gliding = false;
@@ -380,7 +340,7 @@ void PorcileScene::step(float dt, const PlatformInput& input)
 {
     const FormSpec form = formSpec(_animal);
     const float previousFeetY = _y;
-    b2Vec2 velocity = b2Body_GetLinearVelocity(_player);
+    PlatformPhysics::Vec2 velocity = _physics.playerVelocity();
 
     PlatformMotion motion{
         velocity.x, velocity.y, _coyote, _dir, _gliding
@@ -391,22 +351,17 @@ void PorcileScene::step(float dt, const PlatformInput& input)
         _grounded = false;
 
     velocity = { motion.vx, motion.vy };
-    b2Body_SetLinearVelocity(_player, velocity);
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.setPlayerVelocity(velocity);
+    
     _coyote = motion.coyote;
     _dir = motion.dir;
     _gliding = motion.gliding;
     _jumpWas = input.jumpHeld;
 
-    _physicsAccum += std::min(dt, 0.05f);
-    while (_physicsAccum >= PHYSICS_STEP)
-    {
-        b2World_Step(_world, PHYSICS_STEP, 4);
-        _physicsAccum -= PHYSICS_STEP;
-    }
+    _physics.advance(dt, PlatformController::MAX_FALL_SPEED);
 
-    const b2Vec2 position = b2Body_GetPosition(_player);
-    velocity = b2Body_GetLinearVelocity(_player);
+    const PlatformPhysics::Vec2 position = _physics.playerPosition();
+    velocity = _physics.playerVelocity();
     _x = position.x * PHYSICS_PPM;
     _y = WORLD_HEIGHT -
         (position.y - form.halfH) * PHYSICS_PPM;
