@@ -1076,28 +1076,60 @@ void PlatformLevelScene::enterHouse()
     _outsideVelX = vel.x;
     _outsideVelY = vel.y;
     _physics.setPlayerVelocity({0.0f,0.0f});
+
+    constexpr float HOUSE_PPM = 64.0f;
+    constexpr float HOUSE_WORLD_HEIGHT = 720.0f;
+    const LevelObjectData* table = findObject("house_table");
+    const LevelObjectData* bounds = findObject("house_room_bounds");
+    if (!table || !bounds)
+        throw std::runtime_error("Oggetti house_table/house_room_bounds mancanti nel JSON");
+
     _insideHouse = true;
     _houseX = houseObjectX("house_door");
     _houseFeetY = houseObjectY("house_floor_anchor");
-    _houseVy = 0.0f;
+    const float floorWorldY = (HOUSE_WORLD_HEIGHT - _houseFeetY) / HOUSE_PPM;
+    const float tableTop = table->y - table->height;
+    const float tableWorldY = (HOUSE_WORLD_HEIGHT - tableTop) / HOUSE_PPM;
+
+    _houseFloorCollider = _housePhysics.addOneWayPlatform(
+        bounds->x / HOUSE_PPM,
+        (bounds->x + bounds->width) / HOUSE_PPM,
+        floorWorldY);
+    _houseTableCollider = _housePhysics.addOneWayPlatform(
+        (table->x - table->width * 0.5f) / HOUSE_PPM,
+        (table->x + table->width * 0.5f) / HOUSE_PPM,
+        tableWorldY);
+
+    const FormSpec form = formSpec(_animal);
+    _housePhysics.createPlayer(
+        { _houseX / HOUSE_PPM, floorWorldY },
+        { form.halfH, form.radius, form.centerOffset });
     _houseGrounded = true;
-        LOG_INFO(false, "Entrato in casa da x=", _outsideX,
+    LOG_INFO(false, "Entrato in casa da x=", _outsideX,
              " piedi y=", _outsideFeetY);
 }
 
 void PlatformLevelScene::exitHouse()
 {
+    constexpr float HOUSE_PPM = 64.0f;
+    (void)HOUSE_PPM;
+    _housePhysics.destroyPlayer();
+    _housePhysics.removeCollider(_houseFloorCollider);
+    _housePhysics.removeCollider(_houseTableCollider);
+    _houseFloorCollider = 0;
+    _houseTableCollider = 0;
     _insideHouse = false;
-    // Ricreo il corpo: dentro casa potresti esserti trasformato.
-    _physics.destroyPlayer();
     createPlayerBody(_outsideX, _outsideFeetY,
                      { _outsideVelX, _outsideVelY });
-        LOG_INFO(false, "Uscito dalla casa, torno x=", _outsideX,
+    LOG_INFO(false, "Uscito dalla casa, torno x=", _outsideX,
              " piedi y=", _outsideFeetY);
 }
 
 void PlatformLevelScene::updateHouse(float dt)
 {
+    constexpr float HOUSE_PPM = 64.0f;
+    constexpr float HOUSE_WORLD_HEIGHT = 720.0f;
+    constexpr float HOUSE_MAX_FALL_SPEED = 20.0f;
     const Uint8* k = SDL_GetKeyboardState(nullptr);
     _moveInput = 0.0f;
     if (k[SDL_SCANCODE_A] || k[SDL_SCANCODE_LEFT])  _moveInput -= 1.0f;
@@ -1109,53 +1141,62 @@ void PlatformLevelScene::updateHouse(float dt)
 
     if (_moveInput != 0.0f)
         _dir = _moveInput > 0.0f ? 1 : -1;
-    const float floorY = houseObjectY("house_floor_anchor");
+
     const LevelObjectData* table = findObject("house_table");
     const LevelObjectData* bounds = findObject("house_room_bounds");
     if (!table || !bounds)
         throw std::runtime_error("Oggetti house_table/house_room_bounds mancanti nel JSON");
+
+    const float floorY = houseObjectY("house_floor_anchor");
     const float tableX = table->x;
     const float tableHalfWidth = table->width * 0.5f;
     const float tableTop = table->y - table->height;
-    const float oldX = _houseX;
-    _houseX = std::clamp(_houseX + _moveInput * (_animal ? 150.0f : 230.0f) * dt,
-                         bounds->x, bounds->x + bounds->width);
-    const bool over = std::fabs(_houseX - tableX) < tableHalfWidth;
-    if (!_animal && over && _houseFeetY > tableTop + 1.0f)
+    const FormSpec form = formSpec(_animal);
+    PlatformPhysics::Vec2 velocity = _housePhysics.playerVelocity();
+    const bool wasGrounded = _houseGrounded;
+
+    velocity.x = _moveInput * (_animal ? 150.0f : 230.0f) / HOUSE_PPM;
+    if (_jumpPressed && _houseGrounded)
     {
-        _houseX = std::fabs(oldX - tableX) >= tableHalfWidth ? oldX
-                : tableX + (oldX < tableX ? -tableHalfWidth : tableHalfWidth);
-    }
-    const bool onTable = std::fabs(_houseX - tableX) < tableHalfWidth &&
-                         _houseFeetY <= tableTop + 1.0f;
-    if (_houseGrounded && _houseFeetY < floorY && !onTable)
+        velocity.y = 430.0f / HOUSE_PPM;
         _houseGrounded = false;
+        _squash = -0.55f;
+    }
+    _housePhysics.setPlayerVelocity(velocity);
+    _housePhysics.advance(dt, HOUSE_MAX_FALL_SPEED);
+
+    PlatformPhysics::Vec2 position = _housePhysics.playerPosition();
+    velocity = _housePhysics.playerVelocity();
+    float houseX = position.x * HOUSE_PPM;
+    const float minX = bounds->x;
+    const float maxX = bounds->x + bounds->width;
+    if (houseX < minX || houseX > maxX)
+    {
+        houseX = std::clamp(houseX, minX, maxX);
+        position.x = houseX / HOUSE_PPM;
+        velocity.x = 0.0f;
+        _housePhysics.setPlayerPosition(position);
+        _housePhysics.setPlayerVelocity(velocity);
+    }
+    _houseX = houseX;
+    _houseFeetY = HOUSE_WORLD_HEIGHT -
+        (position.y - form.halfH) * HOUSE_PPM;
+
+    const bool overlapsTable =
+        std::fabs(_houseX - tableX) < tableHalfWidth + form.radius * HOUSE_PPM;
+    const bool onTable = overlapsTable &&
+        std::fabs(_houseFeetY - tableTop) <= 3.0f;
+    const bool onFloor =
+        std::fabs(_houseFeetY - floorY) <= 3.0f;
+    _houseGrounded = (onTable || onFloor) && velocity.y <= 0.6f;
+
     if (_moveInput != 0.0f && _houseGrounded)
         _walk += dt * 9.0f;
     _runBlend += ((_moveInput != 0.0f && _houseGrounded ? 0.65f : 0.0f) -
                   _runBlend) * std::min(1.0f, dt * 10.0f);
+    if (!wasGrounded && _houseGrounded)
+        _squash = 0.55f;
 
-    if (_jumpPressed && _houseGrounded)
-    {
-        _houseVy = -430.0f;
-        _houseGrounded = false;
-        _squash = -0.55f;
-    }
-    if (!_houseGrounded)
-    {
-        _houseVy += 900.0f * dt;
-        _houseFeetY += _houseVy * dt;
-        const float ground = std::fabs(_houseX - tableX) < tableHalfWidth &&
-                             _houseVy > 0 && _houseFeetY - _houseVy * dt <= tableTop + 1.0f
-                             ? tableTop : floorY;
-        if (_houseFeetY >= ground)
-        {
-            _houseFeetY = ground;
-            _houseVy = 0.0f;
-            _houseGrounded = true;
-            _squash = 0.55f;
-        }
-    }
     _airBlend += ((_houseGrounded ? 0.0f : 1.0f) - _airBlend) *
                  std::min(1.0f, dt * 13.0f);
     _glideBlend = 0.0f;

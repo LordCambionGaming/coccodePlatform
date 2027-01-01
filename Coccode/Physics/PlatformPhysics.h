@@ -37,6 +37,8 @@ namespace lordcambion
 
         ColliderId addStaticPolygon(const std::vector<Vec2>& vertices,
                                     float friction = 0.6f);
+        // Superficie attraversabile dal basso: atterraggio soltanto in discesa.
+        ColliderId addOneWayPlatform(float minX, float maxX, float surfaceY);
         void removeCollider(ColliderId id);
 
         void createPlayer(Vec2 feetPosition, Capsule capsule,

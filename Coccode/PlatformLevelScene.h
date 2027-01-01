@@ -38,6 +38,7 @@ private:
     bool _fromWorldMap = false;
     LevelData _levelData;
     PlatformPhysics _physics{};
+    PlatformPhysics _housePhysics{ 900.0f / 64.0f };
     std::vector<Solid> _solids;            // solo Collidable
 
     float _camX = 10.0f, _camY = 4.5f;
@@ -123,8 +124,9 @@ private:
     bool _insideHouse = false;
     float _houseX = 360.0f;       // pixel logici, centro Coccode
     float _houseFeetY = 590.0f;   // pavimento interno
-    float _houseVy = 0.0f;
     bool _houseGrounded = true;
+    PlatformPhysics::ColliderId _houseFloorCollider = 0;
+    PlatformPhysics::ColliderId _houseTableCollider = 0;
     float _outsideX = 0.0f;
     float _outsideFeetY = 0.0f;
     float _outsideVelX = 0.0f;

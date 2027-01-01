@@ -210,13 +210,10 @@ void PorcileScene::buildPhysics()
         if (object.scope != "world" || object.type != "platform" ||
             !object.visible || object.width <= 0.0f)
             continue;
-        const float bottom = object.y + std::max(12.0f, object.height);
-        _physics.addStaticPolygon({
-            { object.x / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
-            { (object.x + object.width) / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
-            { (object.x + object.width) / PHYSICS_PPM, (WORLD_HEIGHT - object.y) / PHYSICS_PPM },
-            { object.x / PHYSICS_PPM, (WORLD_HEIGHT - object.y) / PHYSICS_PPM }
-        });
+        _physics.addOneWayPlatform(
+            object.x / PHYSICS_PPM,
+            (object.x + object.width) / PHYSICS_PPM,
+            (WORLD_HEIGHT - object.y) / PHYSICS_PPM);
     }
 
     // Limiti laterali fisici del livello.
@@ -339,7 +336,6 @@ int PorcileScene::nearest() const
 void PorcileScene::step(float dt, const PlatformInput& input)
 {
     const FormSpec form = formSpec(_animal);
-    const float previousFeetY = _y;
     PlatformPhysics::Vec2 velocity = _physics.playerVelocity();
 
     PlatformMotion motion{
@@ -376,7 +372,7 @@ void PorcileScene::step(float dt, const PlatformInput& input)
     {
         if (_x > platform[0] - radiusPixels &&
             _x < platform[0] + platform[1] + radiusPixels &&
-            previousFeetY <= platform[2] + 1.0f &&
+            _y <= platform[2] + 3.0f &&
             platform[2] < floor)
             floor = platform[2];
     }

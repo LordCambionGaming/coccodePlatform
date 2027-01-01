@@ -2,6 +2,7 @@
 
 #include <box2d/box2d.h>
 #include <algorithm>
+#include <limits>
 #include <utility>
 
 namespace lordcambion
@@ -16,9 +17,20 @@ namespace lordcambion
     {
         b2WorldId world{};
         b2BodyId player{};
+        struct OneWayPlatform
+        {
+            ColliderId id;
+            float minX;
+            float maxX;
+            float surfaceY;
+        };
+
         std::vector<std::pair<ColliderId, b2BodyId>> colliders;
+        std::vector<OneWayPlatform> oneWayPlatforms;
         ColliderId nextColliderId = 1;
         float accumulator = 0.0f;
+        float playerHalfHeight = 0.36f;
+        float playerRadius = 0.17f;
     };
 
     PlatformPhysics::PlatformPhysics(float gravity)
@@ -62,9 +74,20 @@ namespace lordcambion
         return id;
     }
 
+    PlatformPhysics::ColliderId PlatformPhysics::addOneWayPlatform(
+        float minX, float maxX, float surfaceY)
+    {
+        if (!_impl || maxX <= minX)
+            return 0;
+
+        const ColliderId id = _impl->nextColliderId++;
+        _impl->oneWayPlatforms.push_back({ id, minX, maxX, surfaceY });
+        return id;
+    }
+
     void PlatformPhysics::removeCollider(ColliderId id)
     {
-        if (id == 0)
+        if (id == 0 || !_impl)
             return;
 
         for (auto it = _impl->colliders.begin(); it != _impl->colliders.end(); ++it)
@@ -75,6 +98,16 @@ namespace lordcambion
             b2DestroyBody(it->second);
             _impl->colliders.erase(it);
             return;
+        }
+
+        for (auto it = _impl->oneWayPlatforms.begin();
+             it != _impl->oneWayPlatforms.end(); ++it)
+        {
+            if (it->id == id)
+            {
+                _impl->oneWayPlatforms.erase(it);
+                return;
+            }
         }
     }
 
@@ -90,6 +123,8 @@ namespace lordcambion
             feetPosition.y + capsule.halfHeight
         };
         _impl->player = b2CreateBody(_impl->world, &bodyDef);
+        _impl->playerHalfHeight = capsule.halfHeight;
+        _impl->playerRadius = capsule.radius;
 
         b2Capsule shape;
         shape.center1 = { 0.0f, capsule.centerOffset };
@@ -178,6 +213,36 @@ namespace lordcambion
 
             b2World_Step(_impl->world, FIXED_STEP, SUB_STEPS);
             fastestFallY = std::min(fastestFallY, playerVelocity().y);
+
+            // Risolve le piattaforme one-way dopo il passo Box2D:
+            // si atterra soltanto attraversando la superficie dall'alto verso il basso.
+            const Vec2 currentPosition = playerPosition();
+            Vec2 currentVelocity = playerVelocity();
+            const float previousFeet = previousPosition.y - _impl->playerHalfHeight;
+            const float currentFeet = currentPosition.y - _impl->playerHalfHeight;
+            float landingY = -std::numeric_limits<float>::infinity();
+            if (currentVelocity.y <= 0.0f &&
+                currentFeet <= previousFeet)
+            {
+                for (const auto& platform : _impl->oneWayPlatforms)
+                {
+                    const bool crossedFromAbove =
+                        previousFeet >= platform.surfaceY - 0.002f &&
+                        currentFeet <= platform.surfaceY + 0.002f;
+                    const bool overlaps =
+                        currentPosition.x + _impl->playerRadius > platform.minX &&
+                        currentPosition.x - _impl->playerRadius < platform.maxX;
+                    if (crossedFromAbove && overlaps)
+                        landingY = std::max(landingY, platform.surfaceY);
+                }
+            }
+            if (std::isfinite(landingY))
+            {
+                setPlayerPosition({ currentPosition.x,
+                                    landingY + _impl->playerHalfHeight });
+                currentVelocity.y = 0.0f;
+                setPlayerVelocity(currentVelocity);
+            }
 
             if (afterStep)
                 afterStep(previousPosition, velocity);
