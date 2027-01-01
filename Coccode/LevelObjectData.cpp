@@ -13,7 +13,7 @@ namespace
 {
     bool hasKey(const std::string& json, const std::string& key)
     {
-        const std::string token = "\\"" + key + "\\"";
+        const std::string token = "\"" + key + "\"";
         return json.find(token) != std::string::npos;
     }
 
