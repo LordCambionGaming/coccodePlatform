@@ -190,7 +190,7 @@ float PorcileScene::penHeight() const
 int PorcileScene::nearest() const
 {
     int best = -1;
-    float dist = 110.0f;
+    float dist = 180.0f;
     for (const auto& object : _levelData.objects)
     {
         const int index = interactionIndex(object.interaction);
@@ -314,6 +314,11 @@ void PorcileScene::examine(int s)
     case CRATE:
         if (!feather(2))
             sayConfigured(true);
+        break;
+    case PENGATE:
+        _puzzleOpen = true;
+        _first = -1;
+        _msg.clear();
         break;
     default:
         _puzzleOpen = true;
