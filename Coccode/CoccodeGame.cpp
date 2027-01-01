@@ -1,4 +1,6 @@
 #include "CoccodeGame.h"
+#include "GameHUDScene.h"
+#include "Scene.h"
 #include "MenuScene.h"
 #include "HubScene.h"
 #include <cstdlib>
@@ -24,6 +26,21 @@ CoccodeGame::CoccodeGame()
     };
 }
 
+void CoccodeGame::pushGameplayScene(Scene* scene)
+{
+    if (!scene) return;
+    pushScene(scene);
+    pushScene(new GameHUDScene());
+}
+
+void CoccodeGame::popGameplaySceneLater(int additionalScenes)
+{
+    popSceneLater();
+    popSceneLater();
+    for (int i = 0; i < additionalScenes; ++i)
+        popSceneLater();
+}
+
 void CoccodeGame::init()
 {
     // Risoluzione logica fissa: il disegno e' sempre in coordinate 1280x720,
@@ -40,7 +57,7 @@ void CoccodeGame::init()
         progress.completed[0] = true;
         progress.eggs = 1;
         progress.introSeen = true;
-        pushScene(new HubScene());
+        pushGameplayScene(new HubScene());
     }
 #endif
 }

@@ -1,19 +1,23 @@
 #include <SDL_image.h>
 #include <map>
 #include "PlatformLevelScene.h"
+#include "Physics/PlatformDebugDraw.h"
+#include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
 #include "DebugMacros.h"
-#include "LevelCleanData.h"
+#include "LevelData.h"
 #include "SpriteFactory.h"
 #include "Window.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <map>
 #include <memory>
 #include <string>
+#include <stdexcept>
 
 using namespace lordcambion;
 using namespace draw;
@@ -21,21 +25,10 @@ using namespace draw;
 namespace
 {
     constexpr float PPM = 40.0f;          // pixel per metro a zoom 1
-    constexpr float SPAWN_X = level_clean::SPAWN_X;
-    constexpr float SPAWN_FEET_Y = level_clean::SPAWN_FEET_Y;
-    constexpr float TILE = level_clean::TILE_METERS;
     constexpr float SPRITE_H = coccode_actor::COCCODE_H; // 32 px = 1,6 tile
     // Porta della casa sul layer front: colonna 22, grass a
     // quota 3 m. Da qui si entra con E.
-    constexpr float HOUSE_DOOR_X = 11.0f;
-    constexpr float HOUSE_DOOR_FEET_Y = 3.0f;
-    constexpr float HOUSE_FLOOR_Y = 610.0f;
-    constexpr float HOUSE_DOOR_SCREEN_X = 300.0f;
-    constexpr float HOUSE_TABLE_X = 640.0f;
-    constexpr float HOUSE_WINDOW_X = 470.0f;
-    constexpr float HOUSE_NEST_X = -999.0f;
-    constexpr float HOUSE_FIRE_X = 950.0f;
-
+    
     // Hitbox diversa per forma. I piedi restano il riferimento
     // comune: trasformando cambia il centro, non dove appoggia.
     struct FormSpec
@@ -55,21 +48,10 @@ namespace
     // Ora corsa circa meta', salto alto circa 1,38 m: sale le
     // colline a piedi e arriva alla gronda del tetto (1 m
     // sopra il grass), poi cammina sulla falda.
-    constexpr float RUN_SPEED = 4.2f;
-    constexpr float POLLO_SPEED = 2.6f;   // il pollo zampetta piu' piano
     constexpr float RETURN_TRIGGER_X = 4.0f;
     constexpr float RETURN_END_X = 0.5f;
-    constexpr float GROUND_ACCEL = 18.0f;
-    constexpr float AIR_ACCEL = 10.0f;
-    constexpr float JUMP_SPEED = 8.8f;
-    constexpr float WALL_JUMP_SPEED = 8.2f;
-    constexpr float WALL_JUMP_PUSH = 3.8f;
-    constexpr float JUMP_CUT_SPEED = 3.2f;
-    constexpr float GLIDE_SPEED = 4.6f;
-    constexpr float GLIDE_BRAKE_SPEED = 1.8f;
-    constexpr float GLIDE_SINK_SPEED = -1.4f;
-    constexpr float MAX_FALL_SPEED = 10.0f;
-    constexpr float PHYSICS_STEP = 1.0f / 240.0f;
+    constexpr float RUN_SPEED = 4.2f;   // solo per l'animazione di corsa
+    constexpr float MAX_FALL_SPEED = PlatformController::MAX_FALL_SPEED;
 
     FormSpec formSpec(bool animal)
     {
@@ -172,33 +154,64 @@ namespace
     }
 }
 
-PlatformLevelScene::PlatformLevelScene(int levelIndex)
-    : Scene(RectF(0, 0, 1280, 720), Point(1, 1)), _levelIndex(levelIndex)
+PlatformLevelScene::PlatformLevelScene(int levelIndex, const std::string& levelId,
+                                       bool fromWorldMap)
+    : Scene(RectF(0, 0, 1280, 720), Point(1, 1)), _levelIndex(levelIndex),
+      _fromWorldMap(fromWorldMap), _levelData(LevelData::loadById(levelId))
 {
     setBlocking(true);
+    std::array<int, 4> puzzleStart{};
+    for (int i = 0; i < 4; ++i)
+    {
+        const auto start = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [i](const LevelObjectData& object) {
+                return object.scope == "puzzle_ui" && object.type == "match-start" &&
+                       object.stateIndex == i;
+            });
+        if (start == _levelData.objects.end())
+            throw std::runtime_error("match-start mancante nel JSON");
+        puzzleStart[i] = static_cast<int>(start->targetX);
+    }
+    _puzzle.setStartSlots(puzzleStart);
+    std::array<int, 4> solutionA{}, solutionB{};
+    std::array<bool, 4> hasSolutionA{}, hasSolutionB{};
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "match-solution")
+        {
+            if (object.condition == "solution-a")
+            {
+                solutionA[object.stateIndex] = static_cast<int>(object.targetX);
+                hasSolutionA[object.stateIndex] = true;
+            }
+            else if (object.condition == "solution-b")
+            {
+                solutionB[object.stateIndex] = static_cast<int>(object.targetX);
+                hasSolutionB[object.stateIndex] = true;
+            }
+        }
+    if (!std::all_of(hasSolutionA.begin(), hasSolutionA.end(), [](bool v) { return v; }) ||
+        !std::all_of(hasSolutionB.begin(), hasSolutionB.end(), [](bool v) { return v; }))
+        throw std::runtime_error("Soluzioni match puzzle incomplete nel JSON");
+    _puzzle.setSolutionSlots(solutionA, solutionB);
 
     // La camera deve partire centrata sullo spawn reale. Il valore
     // predefinito 10.0 mostrava il personaggio vicino al bordo sinistro
     // e inquadrava in anticipo una porzione molto piu' avanti del livello.
-    _camX = SPAWN_X;
-
-    b2WorldDef worldDef = b2DefaultWorldDef();
-    worldDef.gravity = { 0.0f, -28.0f };
-    _world = b2CreateWorld(&worldDef);
+    _camX = _levelData.spawnX;
+    const LevelObjectData* initialCamera = findObject("mulino_camera");
+    if (!initialCamera) throw std::runtime_error("mulino_camera mancante nel JSON");
+    _camY = initialCamera->y + initialCamera->height * 0.5f;
+    _zoom = initialCamera->scale;
 
     buildLevel();
-    createPlayerBody(SPAWN_X, SPAWN_FEET_Y, { 0.0f, 0.0f });
+    createPlayerBody(_levelData.spawnX, _levelData.spawnFeetY, { 0.0f, 0.0f });
 
-    LOG_INFO(false, "Livello clean: spawn piedi x=", SPAWN_X,
-             " y=", SPAWN_FEET_Y,
+    LOG_INFO(false, "Livello JSON: spawn piedi x=", _levelData.spawnX,
+             " y=", _levelData.spawnFeetY,
              " collider ON (C), griglia ON (G), pannello ON (F1)");
 }
 
-PlatformLevelScene::~PlatformLevelScene()
-{
-    if (B2_IS_NON_NULL(_world))
-        b2DestroyWorld(_world);
-}
+PlatformLevelScene::~PlatformLevelScene() = default;
 
 float PlatformLevelScene::surfaceYAt(const Solid& solid, float x) const
 {
@@ -211,36 +224,15 @@ float PlatformLevelScene::surfaceYAt(const Solid& solid, float x) const
 
 void PlatformLevelScene::addSolid(const Solid& solid)
 {
-    b2BodyDef bodyDef = b2DefaultBodyDef();
-    bodyDef.position = { 0.0f, 0.0f };
-    b2BodyId body = b2CreateBody(_world, &bodyDef);
-
-    b2Hull hull = b2ComputeHull(solid.vertices.data(),
-                                int(solid.vertices.size()));
-    b2Polygon polygon = b2MakePolygon(&hull, 0.0f);
-    b2ShapeDef shapeDef = b2DefaultShapeDef();
-    // Pendenze con attrito: si cammina senza scivolare via.
-    shapeDef.material.friction = solid.collision == 1 ? 0.6f : 0.9f;
-    shapeDef.material.restitution = 0.0f;
-    b2CreatePolygonShape(body, &shapeDef, &polygon);
     Solid stored = solid;
-    stored.body = body;
+    stored.collider = _physics.addStaticPolygon(
+        solid.vertices, solid.collision == 1 ? 0.6f : 0.9f);
     _solids.push_back(stored);
 }
 
 void PlatformLevelScene::buildLevel()
 {
-    // Scene Object del livello: si vedono e basta. Muri e
-    // fondazione della casa stanno sul layer SCENE con
-    // collisioni 0, quindi per loro non nasce nessun corpo
-    // Box2D. Il tetto invece sta in TERRAIN con collisioni
-    // pendenza/piatto: e' Collidable e ci si cammina sopra.
-    _sceneObjects = {
-        { ObjectKind::SceneObject, "MURI E FONDAZIONE CASA" },
-        { ObjectKind::SceneObject, "ALBERI E DECORAZIONI" },
-        { ObjectKind::SceneObject, "CARTELLI" },
-    };
-
+    const float TILE = _levelData.tileMeters;
     // Dati dal JSON dell'editor: origine in alto a sinistra.
     // Solo le collisioni del layer terrain diventano Collidable,
     // tetto della casa compreso.
@@ -254,21 +246,21 @@ void PlatformLevelScene::buildLevel()
 
     auto flushRun = [&](const RectRun& run) { finished.push_back(run); };
 
-    for (int row = 0; row < level_clean::HEIGHT; row++)
+    for (int row = 0; row < _levelData.height; row++)
     {
         std::vector<RectRun> next;
         int col = 0;
-        while (col < level_clean::WIDTH)
+        while (col < _levelData.width)
         {
-            const int cell = row * level_clean::WIDTH + col;
-            if (level_clean::COLLISION[cell] != 1)
+            const int cell = row * _levelData.width + col;
+            if (_levelData.collision[cell] != 1)
             {
                 col++;
                 continue;
             }
             const int startCol = col;
-            while (col < level_clean::WIDTH &&
-                   level_clean::COLLISION[row * level_clean::WIDTH + col] == 1)
+            while (col < _levelData.width &&
+                   _levelData.collision[row * _levelData.width + col] == 1)
                 col++;
             RectRun run = { startCol, row, col - startCol, 1 };
 
@@ -304,7 +296,7 @@ void PlatformLevelScene::buildLevel()
     for (const RectRun& run : finished)
     {
         const float x = run.x * TILE;
-        const float top = (level_clean::HEIGHT - run.y) * TILE;
+        const float top = (_levelData.height - run.y) * TILE;
         const float y = top - run.h * TILE;
         const float w = run.w * TILE;
         Solid solid;
@@ -317,12 +309,11 @@ void PlatformLevelScene::buildLevel()
         solid.surfaceLeftY = top;
         solid.surfaceRightY = top;
         solid.collision = 1;
-        solid.kind = ObjectKind::Collidable;
         solid.label = "PIENO";
         for (int cx = run.x; cx < run.x + run.w; cx++)
         {
             const int tileId =
-                level_clean::TERRAIN[run.y * level_clean::WIDTH + cx];
+                _levelData.terrain[run.y * _levelData.width + cx];
             if (tileId == 9 || tileId == 10 || tileId == 32 ||
                 tileId == 33 || (tileId >= 43 && tileId <= 46))
                 solid.label = "TETTO CASA";
@@ -368,17 +359,17 @@ void PlatformLevelScene::buildLevel()
         }
     };
 
-    for (int row = 0; row < level_clean::HEIGHT; row++)
+    for (int row = 0; row < _levelData.height; row++)
     {
-        for (int col = 0; col < level_clean::WIDTH; col++)
+        for (int col = 0; col < _levelData.width; col++)
         {
             const int collision =
-                level_clean::COLLISION[row * level_clean::WIDTH + col];
+                _levelData.collision[row * _levelData.width + col];
             if (collision < 2 || collision > 11)
                 continue;
 
             const float x = col * TILE;
-            const float y = (level_clean::HEIGHT - row - 1) * TILE;
+            const float y = (_levelData.height - row - 1) * TILE;
             float leftH = 0.0f, rightH = 0.0f;
             slopeHeights(collision, leftH, rightH);
 
@@ -410,7 +401,6 @@ void PlatformLevelScene::buildLevel()
                     solid.surfaceLeftY = y + h0 * TILE;
                     solid.surfaceRightY = y + h1 * TILE;
                     solid.collision = collision;
-                    solid.kind = ObjectKind::Collidable;
                     solid.label = "RACCORDO";
                     addSolid(solid);
                 }
@@ -431,9 +421,8 @@ void PlatformLevelScene::buildLevel()
             solid.surfaceLeftY = y + leftH * TILE;
             solid.surfaceRightY = y + rightH * TILE;
             solid.collision = collision;
-            solid.kind = ObjectKind::Collidable;
             const int tileId =
-                level_clean::TERRAIN[row * level_clean::WIDTH + col];
+                _levelData.terrain[row * _levelData.width + col];
             const bool roofTile = tileId == 9 || tileId == 10 ||
                 tileId == 32 || tileId == 33 ||
                 (tileId >= 43 && tileId <= 46);
@@ -445,7 +434,7 @@ void PlatformLevelScene::buildLevel()
     }
 
     // Bordi invisibili del livello: non si esce dalla mappa.
-    for (float edgeX : { -1.0f, level_clean::WIDTH * TILE })
+    for (float edgeX : { -1.0f, _levelData.width * TILE })
     {
         Solid wall;
         wall.vertices = { { edgeX, 0.0f }, { edgeX + 1.0f, 0.0f },
@@ -457,55 +446,47 @@ void PlatformLevelScene::buildLevel()
         wall.surfaceLeftY = 9.0f;
         wall.surfaceRightY = 9.0f;
         wall.collision = 1;
-        wall.kind = ObjectKind::Collidable;
         wall.label = "BORDO LIVELLO";
         addSolid(wall);
     }
 
-    // Cancello del mulino: misura normale, collider uguale al disegno.
+    // Collider speciali (porte, cancelli, muri interattivi) configurati nel JSON.
+    for (const auto& object : _levelData.objects)
     {
-        Solid gate;
-        gate.vertices = { { 28.5f, 2.5f }, { 28.9f, 2.5f }, { 28.9f, 9.0f }, { 28.5f, 9.0f } };
-        gate.minX = 28.5f; gate.maxX = 28.9f;
-        gate.minY = 2.5f; gate.maxY = 9.0f;
-        gate.surfaceLeftY = 9.0f; gate.surfaceRightY = 9.0f;
-        gate.collision = 99;
-        gate.kind = ObjectKind::Collidable;
-        gate.label = "CANCELLO MULINO";
-        addSolid(gate);
+        if (object.scope != "world" || object.type != "collision-box" ||
+            !object.visible || object.width <= 0.0f || object.height <= 0.0f)
+            continue;
+        Solid solid;
+        solid.vertices = {
+            { object.x, object.y },
+            { object.x + object.width, object.y },
+            { object.x + object.width, object.y + object.height },
+            { object.x, object.y + object.height }
+        };
+        solid.minX = object.x;
+        solid.maxX = object.x + object.width;
+        solid.minY = object.y;
+        solid.maxY = object.y + object.height;
+        solid.surfaceLeftY = solid.maxY;
+        solid.surfaceRightY = solid.maxY;
+        solid.collision = 99;
+        solid.label = object.label.empty() ? object.id : object.label;
+        addSolid(solid);
     }
 
     // Pezzi del grande enigma, sparsi lungo il percorso: prima
     // esplori e raccogli, poi ragionamenti al mulino.
 
-    LOG_INFO(false, "Livello clean caricato: solidi=", _solids.size(),
-             " tile=", level_clean::WIDTH, "x", level_clean::HEIGHT);
+    LOG_INFO(false, "Livello JSON caricato: solidi=", _solids.size(),
+             " tile=", _levelData.width, "x", _levelData.height);
 }
 
 void PlatformLevelScene::createPlayerBody(float feetX, float feetY,
-                                          b2Vec2 velocity)
+                                          PlatformPhysics::Vec2 velocity)
 {
-    // Capsula dinamica, attrito zero cosi' non si incastra ai muri.
-    // Resta dritto azzerando la velocita' angolare a ogni update:
-    // questa versione di Box2D non ha il campo per bloccarla.
     const FormSpec form = formSpec(_animal);
-    b2BodyDef bodyDef = b2DefaultBodyDef();
-    bodyDef.type = b2_dynamicBody;
-    bodyDef.position = { feetX, feetY + form.halfH };
-    _player = b2CreateBody(_world, &bodyDef);
-
-    b2Capsule capsule;
-    capsule.center1 = { 0.0f, form.centerOffset };
-    capsule.center2 = { 0.0f, -form.centerOffset };
-    capsule.radius = form.radius;
-    b2ShapeDef shapeDef = b2DefaultShapeDef();
-    shapeDef.density = 1.0f;
-    shapeDef.material.friction = 0.0f;
-    shapeDef.material.restitution = 0.0f;
-    b2CreateCapsuleShape(_player, &shapeDef, &capsule);
-
-    b2Body_SetLinearVelocity(_player, velocity);
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.createPlayer({ feetX, feetY },
+        { form.halfH, form.radius, form.centerOffset }, velocity);
 }
 
 bool PlatformLevelScene::tryTransform()
@@ -513,8 +494,8 @@ bool PlatformLevelScene::tryTransform()
     const bool targetAnimal = !_animal;
     const FormSpec oldForm = formSpec(_animal);
     const FormSpec newForm = formSpec(targetAnimal);
-    const b2Vec2 pos = b2Body_GetPosition(_player);
-    const b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    const PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     const float feetY = pos.y - oldForm.halfH;
 
     // Tornare Coccode sotto una piattaforma non deve incastrarlo:
@@ -533,33 +514,28 @@ bool PlatformLevelScene::tryTransform()
             const float top = surfaceYAt(p, std::clamp(pos.x, p.minX, p.maxX));
             if (top > feetY + 0.3f)
             {
-                toast("NON C'E' SPAZIO PER COCCODE");
+                toastConfigured("toast_no_space");
                 LOG_WARNING(false, "Trasformazione rimandata, blocco=", p.label);
                 return false;
             }
         }
     }
 
-    b2DestroyBody(_player);
+    _physics.destroyPlayer();
     _animal = targetAnimal;
-    b2Vec2 newVel = vel;
-    if (_animal) // il salto in corso si interrompe
-    {
-        newVel.y = std::min(newVel.y, 0.0f);
-        _coyote = 0.0f;
+    if (_animal)
         _gliding = false;
-    }
-    createPlayerBody(pos.x, feetY, newVel);
+    createPlayerBody(pos.x, feetY, vel);
     _penetration = 0.0f;
     _particles.burst(pos.x * PPM, -pos.y * PPM, 26, CREAM, 170, 4, 200);
-    toast(_animal ? "FORMA POLLO" : "FORMA COCCODE");
+    toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
     LOG_INFO(false, "Forma ", _animal ? "POLLO" : "COCCODE",
              " halfH=", newForm.halfH, " raggio=", newForm.radius,
              " piedi=(", pos.x, ",", feetY, ")");
     return true;
 }
 
-void PlatformLevelScene::refreshGroundState(b2Vec2 pos, b2Vec2 vel)
+void PlatformLevelScene::refreshGroundState(PlatformPhysics::Vec2 pos, PlatformPhysics::Vec2 vel)
 {
     const FormSpec form = formSpec(_animal);
     const float feet = pos.y - form.halfH;
@@ -600,8 +576,8 @@ float PlatformLevelScene::resolveGroundPenetration(float previousX,
     // Il confronto usa la superficie alla x precedente, cosi'
     // salendo una collina non viene scambiato per compenetrazione.
     const FormSpec form = formSpec(_animal);
-    b2Vec2 pos = b2Body_GetPosition(_player);
-    b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     const float feet = pos.y - form.halfH;
 
     const Solid* best = nullptr;
@@ -633,11 +609,11 @@ float PlatformLevelScene::resolveGroundPenetration(float previousX,
         return 0.0f;
 
     pos.y = bestSurfaceY + form.halfH + GROUND_SKIN;
-    b2Body_SetTransform(_player, pos, b2Body_GetRotation(_player));
+    _physics.setPlayerPosition(pos);
     if (vel.y < 0.0f)
         vel.y = 0.0f;
-    b2Body_SetLinearVelocity(_player, vel);
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.setPlayerVelocity(vel);
+    
 
     if (bestPenetration > 0.05f)
         LOG_WARNING(false, "Compenetrazione corretta: profondita=",
@@ -649,11 +625,9 @@ float PlatformLevelScene::resolveGroundPenetration(float previousX,
 void PlatformLevelScene::respawn(const char* why)
 {
     const FormSpec form = formSpec(_animal);
-    b2Body_SetTransform(_player,
-                        { _respawnX, _respawnFeetY + form.halfH },
-                        b2Body_GetRotation(_player));
-    b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.setPlayerPosition({_respawnX,_respawnFeetY+form.halfH});
+    _physics.setPlayerVelocity({0.0f,0.0f});
+    
     _camX = std::clamp(_respawnX, 0.0f, 22.0f);
     _camY = 4.5f;
     _gliding = false;
@@ -677,40 +651,10 @@ void PlatformLevelScene::respawn(const char* why)
 // storia delle uova rubate. Niente minigiochi tecnici.
 namespace
 {
-    constexpr float STATION_X = 26.75f;
-    constexpr float STATION_FEET_Y = 2.5f;
-    // Fiammiferi a terra: si prendono passandoci sopra.
-    const float MATCH_X[2] = { 2.9f, 21.4f };
-
-    // Hotspot della scena: cartello, animali, casa, ponte,
-    // mulino, cancello. Coordinate in metri mondo.
-    struct Hotspot { float x, feetY; const char* name; bool talk; };
-    const Hotspot HOTSPOTS[7] = {
-        { 2.25f, 2.0f, "CARTELLO", false },
-        { 6.25f, 2.5f, "NONNA CHIOCCIA", true },
-        { 10.25f, 3.0f, "FINESTRA DELLA CASA", false },
-        { 21.0f, 2.5f, "PONTE", false },
-        { 18.55f, 3.0f, "PINA L'ANATRA", true },
-        { 26.75f, 2.5f, "MULINO", false },
-        { 28.55f, 2.5f, "CANCELLO", false },
-    };
-
     // Schermata enigma: testo a sinistra, fiammiferi a destra,
     // bottoni in alto. Stessi rettangoli per disegno e mouse.
-    constexpr float LEFT_X = 36.0f, LEFT_Y = 36.0f;
-    constexpr float LEFT_W = 400.0f, LEFT_H = 648.0f;
-    constexpr float RIGHT_X = 464.0f, RIGHT_Y = 36.0f;
-    constexpr float RIGHT_W = 780.0f, RIGHT_H = 648.0f;
-    constexpr float ANSWER_X = 700.0f, ANSWER_Y = 58.0f;
-    constexpr float ANSWER_W = 190.0f, BTN_H = 52.0f;
-    constexpr float RESET_X = 906.0f, RESET_W = 140.0f;
-    constexpr float EXIT_X = 1062.0f, EXIT_W = 140.0f;
-    const float HINT_X[3] = { 70.0f, 182.0f, 294.0f };
-    constexpr float HINT_Y = 596.0f, HINT_W = 96.0f, HINT_H = 52.0f;
-
-    constexpr float BOARD_L = 160.0f;
-    float boardX(float u) { return 854.0f + (u - 0.5f) * BOARD_L; }
-    float boardY(float v) { return 385.0f - v * BOARD_L; }
+    float boardX(float u, float centerX, float size) { return centerX + (u - 0.5f) * size; }
+    float boardY(float v, float topY, float size) { return topY - v * size; }
 
     bool inside(float mx, float my, float x, float y, float w, float h)
     {
@@ -720,27 +664,25 @@ namespace
     // Bottone nostro: legno, ottone e colori del villaggio.
     void puzzleButton(SDL_Renderer* r, float x, float y, float w, float h,
                       const std::string& label, Col fill, Col ink,
-                      bool hover = false)
+                      float radius, float textScale, float textOffsetY,
+                      float shadowOffsetX, float shadowOffsetY,
+                      float borderWidth, float innerInset, float innerBorderWidth,
+                      Col shadowColor, Col borderColor, Col innerColor,
+                      float shadowOpacity, float innerOpacity, bool hover = false)
     {
         if (hover)
             fill = mix(fill, WHITE, 0.22f);
-        roundedRect(r, x + 3, y + 4, w, h, 12, Col{ 90, 62, 34, 130 });
-        roundedRect(r, x, y, w, h, 12, fill);
-        rectOutline(r, x, y, w, h, hover ? YELLOW : DBROWN,
-                    hover ? 5 : 3);
-        rectOutline(r, x + 5, y + 5, w - 10, h - 10,
-                    Col{ 255, 240, 205, 170 }, 2);
-        textCenter(r, x + w / 2, y + h / 2 - 8, label, ink, 2.0f);
-    }
-
-    // Piuma indizio: piuma verde petrolio, come la coda di
-    // Coccode. Si trova esaminando gli hotspot e si spende
-    // per i suggerimenti dell'enigma.
-    void featherIcon(SDL_Renderer* r, float cx, float cy, float s,
-                     bool full)
-    {
-        (void)full;
-        interiorSprite(r, 13, cx - s / 2, cy - s / 2, s, s);
+        shadowColor.a = Uint8(std::clamp(shadowOpacity, 0.0f, 1.0f) * 255.0f);
+        innerColor.a = Uint8(std::clamp(innerOpacity, 0.0f, 1.0f) * 255.0f);
+        roundedRect(r, x + shadowOffsetX, y + shadowOffsetY, w, h,
+                    radius, shadowColor);
+        roundedRect(r, x, y, w, h, radius, fill);
+        rectOutline(r, x, y, w, h, borderColor,
+                    hover ? borderWidth + 2.0f : borderWidth);
+        rectOutline(r, x + innerInset, y + innerInset,
+                    w - innerInset * 2.0f, h - innerInset * 2.0f,
+                    innerColor, innerBorderWidth);
+        textCenter(r, x + w / 2, y + h / 2 + textOffsetY, label, ink, textScale);
     }
 
     // Un fiammifero: bastoncino di legno chiaro, testa rossa.
@@ -829,27 +771,86 @@ namespace
 
 }
 
+const LevelObjectData* PlatformLevelScene::findObject(const std::string& id) const
+{
+    for (const auto& object : _levelData.objects)
+        if (object.id == id) return &object;
+    return nullptr;
+}
+
+const LevelObjectData* PlatformLevelScene::findPuzzleSlot(int stateIndex) const
+{
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "match-slot" &&
+            object.stateIndex == stateIndex)
+            return &object;
+    return nullptr;
+}
+
+int PlatformLevelScene::puzzleSlotCount() const
+{
+    int count = 0;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "match-slot")
+            count = std::max(count, object.stateIndex + 1);
+    return count;
+}
+
+const LevelObjectData* PlatformLevelScene::hotspotAt(int index) const
+{
+    if (index < 0) return nullptr;
+    int current = 0;
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "world" || object.type != "hotspot" || !object.visible)
+            continue;
+        if (current++ == index) return &object;
+    }
+    return nullptr;
+}
+
+float PlatformLevelScene::houseObjectX(const std::string& id) const
+{
+    const LevelObjectData* object = findObject(id);
+    if (!object) throw std::runtime_error("Oggetto livello mancante: " + id);
+    return object->x;
+}
+
+float PlatformLevelScene::houseObjectY(const std::string& id) const
+{
+    const LevelObjectData* object = findObject(id);
+    if (!object) throw std::runtime_error("Oggetto livello mancante: " + id);
+    return object->y;
+}
+
 bool PlatformLevelScene::nearPuzzleStation() const
 {
-    const b2Vec2 pos = b2Body_GetPosition(_player);
-    return std::fabs(pos.x - STATION_X) < 1.15f &&
-           std::fabs((pos.y - formSpec(_animal).halfH) - STATION_FEET_Y) < 1.2f;
+    const LevelObjectData* station = findObject("puzzle_station");
+    if (!station) return false;
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    const float feetY = pos.y - formSpec(_animal).halfH;
+    return std::fabs(pos.x - station->x) < station->width &&
+           std::fabs(feetY - station->y) < station->height;
 }
 
 int PlatformLevelScene::nearestHotspot() const
 {
-    const b2Vec2 pos = b2Body_GetPosition(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
     const float feetY = pos.y - formSpec(_animal).halfH;
     int best = -1;
+    int index = 0;
     float bestDist = 1.05f;
-    for (int i = 0; i < 7; i++)
+    for (const auto& object : _levelData.objects)
     {
-        const float d = std::fabs(pos.x - HOTSPOTS[i].x);
-        if (d < bestDist && std::fabs(feetY - HOTSPOTS[i].feetY) < 1.1f)
+        if (object.scope != "world" || object.type != "hotspot" || !object.visible)
+            continue;
+        const float d = std::fabs(pos.x - object.x);
+        if (d < bestDist && std::fabs(feetY - object.y) < 1.1f)
         {
             bestDist = d;
-            best = i;
+            best = index;
         }
+        ++index;
     }
     return best;
 }
@@ -862,82 +863,68 @@ void PlatformLevelScene::openDialogue(const std::string& name,
     _dialogueLine1 = line1;
     _dialogueLine2 = line2;
     _dialogueOpen = true;
-    b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
+    _physics.setPlayerVelocity({0.0f,0.0f});
 }
 
 // Esaminare un hotspot: descrizione, indizio, dialogo con gli
 // animali (capiti solo in forma pollo) e piume nascoste.
 void PlatformLevelScene::examineHotspot(int index)
 {
-    if (index < 0 || index > 6)
-        return;
+    const LevelObjectData* hotspot = hotspotAt(index);
+    if (!hotspot || index >= 7) return;
     _examined[index] = true;
-    std::string name = HOTSPOTS[index].name;
-    std::string line1, line2;
-    int feather = -1; // quale piuma nascosta sta qui
-    switch (index)
+
+    std::string line1 = hotspot->dialogueLine1;
+    std::string line2 = hotspot->dialogueLine2;
+    if (_animal)
     {
-    case 0:
-        feather = 0;
-        line1 = "\"UOVA CONTATE OGNI SERA.\"";
-        line2 = "Il guardiano del pollaio non si fida di nessuno.";
-        break;
-    case 1:
-        line1 = _animal ? "\"Il mulino ha quattro solchi vuoti.\"" : "\"COCCODE'! COCCO-COCCODE'!\"";
-        line2 = _animal ? "\"Cerca ponte, anatra, casa e cartello.\"" : "Non capisci. Con T diventi pollo.";
-        break;
-    case 2:
-        feather = 1;
-        line1 = "Dalla finestra si vede il tavolo di casa.";
-        line2 = "Qualcosa di rosso spunta dal foglio.";
-        break;
-    case 3:
-        feather = 2;
-        line1 = "Sotto il ponte, impronte verso il mulino.";
-        line2 = "Qualcuno e' passato di corsa sulle assi.";
-        break;
-    case 4:
-        line1 = _animal ? "\"Ho trovato questo stecco. Tienilo!\"" : "\"QUA QUA! QUA-QUA QUA!\"";
-        line2 = _animal ? "Pina ti da' un fiammifero." : "Ha qualcosa nel becco. Con T la capisci.";
-        if (_animal) _matchFound[2] = true;
-        break;
-    case 5:
-        line1 = "Una serratura con un uovo inciso.";
-        line2 = _hasKey ? "Hai la chiave. Usala sul cancello." : "Premi E per guardarla da vicino.";
-        break;
-    default:
-        line1 = _gateUnlocked ? "Il cancello e' aperto. L'uovo ti aspetta."
-                                 : "Chiuso a chiave. Serve la chiave del mulino.";
-        line2 = _hasKey ? "Premi E per aprire con la chiave." : "La chiave e' nella serratura del mulino.";
-        break;
+        if (!hotspot->dialogueAltLine1.empty()) line1 = hotspot->dialogueAltLine1;
+        if (!hotspot->dialogueAltLine2.empty()) line2 = hotspot->dialogueAltLine2;
     }
-    if (index == 6 && _hasKey && !_gateUnlocked && !_animal)
-        line2 = "La chiave si gira solo da pollo. Premi T.";
-    if (index == 6 && _hasKey && !_gateUnlocked && _animal)
+
+    if (hotspot->id == "hotspot_mill" && _hasKey && !hotspot->dialogueKeyLine2.empty())
+        line2 = hotspot->dialogueKeyLine2;
+
+    if (hotspot->id == "hotspot_gate")
     {
-        _gateUnlocked = true;
-        _hasKey = false;
-        for (auto it = _solids.begin(); it != _solids.end(); ++it)
-            if (it->label == "CANCELLO MULINO")
-            {
-                b2DestroyBody(it->body);
-                _solids.erase(it);
-                break;
-            }
-        toast("CANCELLO APERTO");
-        line1 = "La chiave gira. Il cancello si apre.";
-        line2 = "L'uovo e' oltre il cancello.";
+        if (_gateUnlocked)
+        {
+            line1 = hotspot->dialogueOpenLine1;
+            line2 = hotspot->dialogueOpenLine2;
+        }
+        else if (_hasKey && !_animal && !hotspot->dialogueKeyLine2.empty())
+            line2 = hotspot->dialogueKeyLine2;
+        else if (_hasKey && _animal)
+        {
+            _gateUnlocked = true;
+            _hasKey = false;
+            for (auto it = _solids.begin(); it != _solids.end(); ++it)
+                if (it->label == "CANCELLO MULINO")
+                {
+                    _physics.removeCollider(it->collider);
+                    _solids.erase(it);
+                    break;
+                }
+            toastConfigured("toast_gate_open");
+            line1 = hotspot->dialogueFoundLine1;
+            line2 = hotspot->dialogueFoundLine2;
+        }
     }
-    if (feather >= 0 && _animal && !_piumaFound[feather])
+
+    if (hotspot->id == "hotspot_duck" && _animal)
+        _matchFound[2] = true;
+
+    const int feather = hotspot->stateIndex;
+    if (feather >= 0 && feather < 4 && _animal && !_piumaFound[feather])
     {
         _piumaFound[feather] = true;
         _piume++;
-        line2 = "Hai trovato una PIUMA INDIZIO!";
+        if (!hotspot->dialogueFoundLine2.empty())
+            line2 = hotspot->dialogueFoundLine2;
         LOG_INFO(false, "Piuma indizio trovata, totale=", _piume);
     }
-    openDialogue(name, line1, line2);
+    openDialogue(hotspot->label, line1, line2);
 }
-
 
 int PlatformLevelScene::cluesFound() const
 {
@@ -949,18 +936,23 @@ int PlatformLevelScene::cluesFound() const
 
 void PlatformLevelScene::openPuzzle()
 {
+    const LevelObjectData* station = findObject("puzzle_station");
+    if (!station) throw std::runtime_error("Oggetto puzzle_station mancante nel JSON");
     if (!_animal)
     {
-        openDialogue("SERRATURA DEL MULINO", "Con queste ali non riesci a lavorare ai solchi.",
-                     "Con T diventi pollo.");
+        openDialogue(station->dialogueTitle, station->dialogueLine1,
+                     station->dialogueLine2);
         return;
     }
     int n = 0;
     for (bool f : _matchFound) n += f;
     if (!_puzzle.solved() && n < 4)
     {
-        openDialogue("SERRATURA DEL MULINO", "Un uovo inciso, e quattro solchi vuoti.",
-                     "Fiammiferi trovati: " + std::to_string(n) + " su 4.");
+        std::string progress = station->dialogueAltLine2;
+        const std::string token = "{count}";
+        const auto pos = progress.find(token);
+        if (pos != std::string::npos) progress.replace(pos, token.size(), std::to_string(n));
+        openDialogue(station->dialogueTitle, station->dialogueAltLine1, progress);
         return;
     }
     _puzzleOpen = true;
@@ -982,7 +974,7 @@ void PlatformLevelScene::checkPuzzleAdvance()
     if (_puzzle.solved())
     {
         _hasKey = true;
-        toast("CHIAVE OTTENUTA");
+        toastConfigured("toast_key_obtained");
         LOG_INFO(false, "Enigma 001 risolto, chiave ottenuta, punti=", _punti);
     }
 }
@@ -1013,37 +1005,53 @@ void PlatformLevelScene::answerPuzzle()
 void PlatformLevelScene::puzzleMouseDown(float mx, float my, int)
 {
     if (_puzzleResult != 0) return;
-    if (inside(mx, my, EXIT_X, ANSWER_Y, EXIT_W, BTN_H)) { closePuzzle(); return; }
+    const LevelObjectData* board = findObject("puzzle_board");
+    if (!board) throw std::runtime_error("puzzle_board mancante nel JSON");
+    auto hitButton = [&](const std::string& behavior, int stateIndex = -1) {
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-button" &&
+                object.behavior == behavior &&
+                (stateIndex < 0 || object.stateIndex == stateIndex) &&
+                object.visible && inside(mx, my, object.x, object.y, object.width, object.height))
+                return true;
+        return false;
+    };
+    if (hitButton("puzzle-exit")) { closePuzzle(); return; }
     if (_puzzle.solved()) return;
-    if (inside(mx, my, ANSWER_X, ANSWER_Y, ANSWER_W, BTN_H)) { answerPuzzle(); return; }
-    if (inside(mx, my, RESET_X, ANSWER_Y, RESET_W, BTN_H)) { _puzzle.reset(); _moves = 0; return; }
+    if (hitButton("puzzle-answer")) { answerPuzzle(); return; }
+    if (hitButton("puzzle-reset")) { _puzzle.reset(); _moves = 0; return; }
     for (int i = 0; i < 3; i++)
-        if (inside(mx, my, HINT_X[i], HINT_Y, HINT_W, HINT_H))
+        if (hitButton("puzzle-hint", i))
         {
             if (i < _hintLevel[0]) return;
             if (_piume > 0) { _piume--; _hintLevel[0]++; }
-            else toast("TI SERVE UNA PIUMA INDIZIO");
+            else toastConfigured("toast_need_feather");
             return;
         }
-    float best = 36.0f;
+    float best = board->interactionRange;
     for (int i = 0; i < 4; i++)
     {
-        const match_puzzle::Slot& k = match_puzzle::SLOT[_puzzle.at[i]];
+        const LevelObjectData* slot = findPuzzleSlot(_puzzle.at[i]);
+        if (!slot) continue;
         const float d = match_input::distanceToSeg(mx, my,
-            { boardX(k.x1), boardY(k.y1), boardX(k.x2), boardY(k.y2) });
+            { boardX(slot->x1, board->x, board->width), boardY(slot->y1, board->y, board->height),
+              boardX(slot->x2, board->x, board->width), boardY(slot->y2, board->y, board->height) });
         if (d < best) { best = d; _dragMatch = i; }
     }
 }
 void PlatformLevelScene::puzzleMouseUp(float mx, float my)
 {
     if (_dragMatch < 0) return;
+    const LevelObjectData* board = findObject("puzzle_board");
+    if (!board) throw std::runtime_error("puzzle_board mancante nel JSON");
     int target = -1;
-    float best = 70.0f;
-    for (int i = 0; i < match_puzzle::SLOTS; i++)
+    float best = board->interactionVerticalRange;
+    for (int i = 0; i < puzzleSlotCount(); i++)
     {
-        const match_puzzle::Slot& k = match_puzzle::SLOT[i];
-        const float d = std::hypot(mx - boardX((k.x1 + k.x2) / 2),
-                                   my - boardY((k.y1 + k.y2) / 2));
+        const LevelObjectData* slot = findPuzzleSlot(i);
+        if (!slot) continue;
+        const float d = std::hypot(mx - boardX((slot->x1 + slot->x2) / 2, board->x, board->width),
+                                   my - boardY((slot->y1 + slot->y2) / 2, board->y, board->height));
         if (d < best && !_puzzle.used(i)) { best = d; target = i; }
     }
     if (target >= 0) { _puzzle.at[_dragMatch] = target; _moves++; }
@@ -1052,104 +1060,156 @@ void PlatformLevelScene::puzzleMouseUp(float mx, float my)
 
 bool PlatformLevelScene::nearHouseDoor() const
 {
-    const b2Vec2 pos = b2Body_GetPosition(_player);
+    const LevelObjectData* door = findObject("house_door_anchor");
+    if (!door) return false;
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
     return !_insideHouse && !_puzzleOpen &&
-           std::fabs(pos.x - HOUSE_DOOR_X) < 0.55f &&
-           std::fabs((pos.y - formSpec(_animal).halfH) -
-                     HOUSE_DOOR_FEET_Y) < 0.45f;
+           std::fabs(pos.x - door->x) < door->width &&
+           std::fabs((pos.y - formSpec(_animal).halfH) - door->y) < door->height;
 }
 
 void PlatformLevelScene::enterHouse()
 {
-    const b2Vec2 pos = b2Body_GetPosition(_player);
-    const b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    const PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     _outsideX = pos.x;
     _outsideFeetY = pos.y - formSpec(_animal).halfH;
     _outsideVelX = vel.x;
     _outsideVelY = vel.y;
-    b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
+    _physics.setPlayerVelocity({0.0f,0.0f});
+
+    constexpr float HOUSE_PPM = 64.0f;
+    constexpr float HOUSE_WORLD_HEIGHT = 720.0f;
+    const LevelObjectData* table = findObject("house_table");
+    const LevelObjectData* bounds = findObject("house_room_bounds");
+    if (!table || !bounds)
+        throw std::runtime_error("Oggetti house_table/house_room_bounds mancanti nel JSON");
+
     _insideHouse = true;
-    _houseX = HOUSE_DOOR_SCREEN_X;
-    _houseFeetY = HOUSE_FLOOR_Y;
-    _houseVy = 0.0f;
+    _coyote = 0.0f;
+    _gliding = false;
+    _houseX = houseObjectX("house_door");
+    _houseFeetY = houseObjectY("house_floor_anchor");
+    const float floorWorldY = (HOUSE_WORLD_HEIGHT - _houseFeetY) / HOUSE_PPM;
+    const float tableTop = table->y - table->height;
+    const float tableWorldY = (HOUSE_WORLD_HEIGHT - tableTop) / HOUSE_PPM;
+
+    _houseFloorCollider = _housePhysics.addOneWayPlatform(
+        bounds->x / HOUSE_PPM,
+        (bounds->x + bounds->width) / HOUSE_PPM,
+        floorWorldY);
+    _houseTableCollider = _housePhysics.addOneWayPlatform(
+        (table->x - table->width * 0.5f) / HOUSE_PPM,
+        (table->x + table->width * 0.5f) / HOUSE_PPM,
+        tableWorldY);
+
+    const FormSpec form = formSpec(_animal);
+    _housePhysics.createPlayer(
+        { _houseX / HOUSE_PPM, floorWorldY },
+        { form.halfH, form.radius, form.centerOffset });
     _houseGrounded = true;
-        LOG_INFO(false, "Entrato in casa da x=", _outsideX,
+    LOG_INFO(false, "Entrato in casa da x=", _outsideX,
              " piedi y=", _outsideFeetY);
 }
 
 void PlatformLevelScene::exitHouse()
 {
+    _housePhysics.destroyPlayer();
+    _housePhysics.removeCollider(_houseFloorCollider);
+    _housePhysics.removeCollider(_houseTableCollider);
+    _houseFloorCollider = 0;
+    _houseTableCollider = 0;
     _insideHouse = false;
-    // Ricreo il corpo: dentro casa potresti esserti trasformato.
-    b2DestroyBody(_player);
     createPlayerBody(_outsideX, _outsideFeetY,
                      { _outsideVelX, _outsideVelY });
-        LOG_INFO(false, "Uscito dalla casa, torno x=", _outsideX,
+    LOG_INFO(false, "Uscito dalla casa, torno x=", _outsideX,
              " piedi y=", _outsideFeetY);
 }
 
 void PlatformLevelScene::updateHouse(float dt)
 {
-    const Uint8* k = SDL_GetKeyboardState(nullptr);
-    _moveInput = 0.0f;
-    if (k[SDL_SCANCODE_A] || k[SDL_SCANCODE_LEFT])  _moveInput -= 1.0f;
-    if (k[SDL_SCANCODE_D] || k[SDL_SCANCODE_RIGHT]) _moveInput += 1.0f;
-    _jumpHeld = k[SDL_SCANCODE_SPACE] || k[SDL_SCANCODE_W] ||
-                k[SDL_SCANCODE_UP];
-    _jumpPressed = _jumpHeld && !_jumpWasHeld;
-    _jumpWasHeld = _jumpHeld;
+    constexpr float HOUSE_PPM = 64.0f;
+    constexpr float HOUSE_WORLD_HEIGHT = 720.0f;
+    constexpr float HOUSE_MAX_FALL_SPEED = PlatformController::MAX_FALL_SPEED;
+    const PlatformInput controls = PlatformController::read(false, _jumpWasHeld);
+    _moveInput = controls.move;
+    _jumpHeld = controls.jumpHeld;
+    _jumpPressed = controls.jumpPressed;
+    _jumpWasHeld = controls.jumpHeld;
 
     if (_moveInput != 0.0f)
         _dir = _moveInput > 0.0f ? 1 : -1;
-    const float top = HOUSE_FLOOR_Y - 64.0f, oldX = _houseX;
-    _houseX = std::clamp(_houseX + _moveInput * (_animal ? 150.0f : 230.0f) * dt, 250.0f, 868.0f);
-    const bool over = std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f;
-    if (!_animal && over && _houseFeetY > top + 1.0f)
+
+    const LevelObjectData* table = findObject("house_table");
+    const LevelObjectData* bounds = findObject("house_room_bounds");
+    if (!table || !bounds)
+        throw std::runtime_error("Oggetti house_table/house_room_bounds mancanti nel JSON");
+
+    const float floorY = houseObjectY("house_floor_anchor");
+    const float tableX = table->x;
+    const float tableHalfWidth = table->width * 0.5f;
+    const float tableTop = table->y - table->height;
+    const FormSpec form = formSpec(_animal);
+    PlatformPhysics::Vec2 velocity = _housePhysics.playerVelocity();
+    const bool wasGrounded = _houseGrounded;
+
+    PlatformMotion motion{ velocity.x, velocity.y, _coyote, _dir, _gliding };
+    const PlatformJump jump = PlatformController::apply(
+        motion, controls, _animal, _houseGrounded, 0, dt);
+    velocity = { motion.vx, motion.vy };
+    _coyote = motion.coyote;
+    _dir = motion.dir;
+    _gliding = motion.gliding;
+    if (jump == PlatformJump::GROUND)
+        _squash = -0.55f;
+
+    _housePhysics.setPlayerVelocity(velocity);
+    _housePhysics.advance(dt, HOUSE_MAX_FALL_SPEED);
+
+    PlatformPhysics::Vec2 position = _housePhysics.playerPosition();
+    velocity = _housePhysics.playerVelocity();
+    float houseX = position.x * HOUSE_PPM;
+    const float minX = bounds->x;
+    const float maxX = bounds->x + bounds->width;
+    if (houseX < minX || houseX > maxX)
     {
-        _houseX = std::fabs(oldX - HOUSE_TABLE_X) >= 100.0f ? oldX
-                : HOUSE_TABLE_X + (oldX < HOUSE_TABLE_X ? -100.0f : 100.0f);
+        houseX = std::clamp(houseX, minX, maxX);
+        position.x = houseX / HOUSE_PPM;
+        velocity.x = 0.0f;
+        _housePhysics.setPlayerPosition(position);
+        _housePhysics.setPlayerVelocity(velocity);
     }
-    const bool onTable = std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
-                         _houseFeetY <= top + 1.0f;
-    if (_houseGrounded && _houseFeetY < HOUSE_FLOOR_Y && !onTable)
-        _houseGrounded = false;
+    _houseX = houseX;
+    _houseFeetY = HOUSE_WORLD_HEIGHT -
+        (position.y - form.halfH) * HOUSE_PPM;
+
+    const bool overlapsTable =
+        std::fabs(_houseX - tableX) < tableHalfWidth + form.radius * HOUSE_PPM;
+    const bool onTable = overlapsTable &&
+        std::fabs(_houseFeetY - tableTop) <= 3.0f;
+    const bool onFloor =
+        std::fabs(_houseFeetY - floorY) <= 3.0f;
+    _houseGrounded = (onTable || onFloor) && velocity.y <= 0.6f;
+
     if (_moveInput != 0.0f && _houseGrounded)
         _walk += dt * 9.0f;
     _runBlend += ((_moveInput != 0.0f && _houseGrounded ? 0.65f : 0.0f) -
                   _runBlend) * std::min(1.0f, dt * 10.0f);
+    if (!wasGrounded && _houseGrounded)
+        _squash = 0.55f;
 
-    if (!_animal && _jumpPressed && _houseGrounded)
-    {
-        _houseVy = -430.0f;
-        _houseGrounded = false;
-        _squash = -0.55f;
-    }
-    if (!_houseGrounded)
-    {
-        _houseVy += 900.0f * dt;
-        _houseFeetY += _houseVy * dt;
-        const float ground = std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
-                             _houseVy > 0 && _houseFeetY - _houseVy * dt <= top + 1.0f
-                             ? top : HOUSE_FLOOR_Y;
-        if (_houseFeetY >= ground)
-        {
-            _houseFeetY = ground;
-            _houseVy = 0.0f;
-            _houseGrounded = true;
-            _squash = 0.55f;
-        }
-    }
     _airBlend += ((_houseGrounded ? 0.0f : 1.0f) - _airBlend) *
                  std::min(1.0f, dt * 13.0f);
-    _glideBlend = 0.0f;
-    _gliding = false;
+    _glideBlend = (_gliding ? 1.0f : 0.0f);
     _grounded = _houseGrounded;
 
-    if (_animal && !_matchFound[3] && _houseFeetY > HOUSE_FLOOR_Y - 4.0f &&
-        std::fabs(_houseX - HOUSE_TABLE_X) < 30.0f)
+    const LevelObjectData* tableMatch = findObject("house_matchstick");
+    if (_animal && !_matchFound[3] && tableMatch &&
+        _houseFeetY >= tableMatch->y &&
+        std::fabs(_houseX - tableMatch->x) < tableMatch->range)
     {
         _matchFound[3] = true;
-        toast("PRESO COL BECCO");
+        toastConfigured("toast_beak_pickup");
     }
 }
 
@@ -1181,16 +1241,21 @@ static void pix(SDL_Renderer* r, const std::string& name, float cx, float bottom
 }
 
 // Acqua calma: velo azzurro e pochi riflessi che scorrono piano.
-static void water(SDL_Renderer* r, float x, float y, float w, float h, float time)
+static void water(SDL_Renderer* r, float x, float y, float w, float h, float time,
+                   Col primary, Col secondary, Col highlight)
 {
-    draw::rect(r, x, y, w, h, Col{ 70, 150, 190, 190 });
-    draw::rect(r, x, y + h * 0.55f, w, h * 0.45f, Col{ 36, 100, 150, 130 });
-    draw::rect(r, x, y, w, 2, Col{ 190, 232, 240, 230 });
+    primary.a = 190;
+    secondary.a = 130;
+    highlight.a = 230;
+    draw::rect(r, x, y, w, h, primary);
+    draw::rect(r, x, y + h * 0.55f, w, h * 0.45f, secondary);
+    draw::rect(r, x, y, w, 2, highlight);
+    highlight.a = 120;
     for (int i = 0; i < int(w / 24); i++)
     {
         const float dx = std::fmod(i * 37.0f + time * 10.0f, w - 14.0f);
         const float dy = 8.0f + float((i * 13) % std::max(1, int(h) - 16));
-        draw::rect(r, x + dx, y + dy, 12, 2, Col{ 196, 232, 240, 120 });
+        draw::rect(r, x + dx, y + dy, 12, 2, highlight);
     }
 }
 
@@ -1230,38 +1295,80 @@ static void lighting(SDL_Renderer* r, const std::vector<Light>& lights)
     SDL_RenderCopy(r, map, nullptr, nullptr);
 }
 
+void PlatformLevelScene::toastConfigured(const std::string& id)
+{
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world_ui" && object.type == "ui-message" &&
+            object.id == id && object.visible)
+        {
+            toast(object.label);
+            return;
+        }
+    _toast.clear();
+    _toastTime = 0.0f;
+}
+
 void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
 {
-    // Interno tutto sprite/tile via SpriteFactory: parete,
-    // pietra, pavimento, travi, porta, finestra, camino,
-    // tavolo, nido, tappeto, mensola, lampada e quadro sono
-    // PNG dei fogli interior/objects/tiles. Niente rettangoli
-    // o cerchi vettoriali per mondo e oggetti; restano solo
-    // testo e prompt UI.
-    draw::rect(r, 0, 0, 1280, 720, Col{ 24, 20, 28, 255 });
-    constexpr float FLOOR_Y = HOUSE_FLOOR_Y;
-    for (float x = 184; x < 1120; x += 48)
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    const float FLOOR_Y = houseObjectY("house_floor_anchor");
+    const LevelObjectData* lampObject = findObject("house_lamp");
+    const float sway = lampObject
+        ? std::sin(_time * lampObject->speed) * lampObject->range : 0.0f;
+    // Anche l'interno della casa e' composto da istanze JSON con scope dedicato.
+    for (const auto& object : _levelData.objects)
     {
-        for (int row = 1; row <= 8; row++)
-            pix(r, row <= 2 ? "boiserie" : "muro", x, FLOOR_Y - (row - 1) * 48, 3);
-        pix(r, "trave", x, FLOOR_Y - 8 * 48 + 8, 3);
-        pix(r, "trave", x, FLOOR_Y - 2 * 48 + 8, 3);
-        pix(r, "pavimento", x, FLOOR_Y + 48, 3);
+        if (object.scope != "house_interior" || !object.visible) continue;
+        if (object.condition == "match_not_found" && _matchFound[3]) continue;
+
+        if (object.type == "rect")
+        {
+            const char* hex = object.color.c_str();
+            const unsigned long rgb = std::strtoul(
+                object.color.size() && object.color[0] == '#' ? hex + 1 : hex,
+                nullptr, 16);
+            draw::rect(r, object.x, object.y, object.width, object.height,
+                Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                     Uint8(rgb & 255), 255 });
+        }
+        else if (object.type == "repeat-pix")
+        {
+            for (int i = 0; i < std::max(1, object.repeatX); ++i)
+                pix(r, object.asset, object.x + i * object.spacing,
+                    object.y, std::max(1, static_cast<int>(std::round(object.scale))),
+                    object.rotation);
+        }
+        else if (object.type == "pix")
+        {
+            float x = object.x;
+            if (object.behavior == "sway")
+                x += std::sin(_time * object.speed) * object.range;
+            std::string asset = object.asset;
+            if (object.behavior == "animated-fire")
+                asset += std::to_string(static_cast<int>(_time * object.speed) % 6);
+            pix(r, asset, x, object.y,
+                std::max(1, static_cast<int>(std::round(object.scale))),
+                object.rotation);
+        }
+        else if (object.type == "line")
+        {
+            const char* hex = object.color.c_str();
+            const unsigned long rgb = std::strtoul(
+                object.color.size() && object.color[0] == '#' ? hex + 1 : hex,
+                nullptr, 16);
+            line(r, object.x, object.y, object.x + object.width,
+                 object.y + object.height,
+                 Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                      Uint8(rgb & 255), 255 }, object.scale);
+        }
     }
-    pix(r, "tappeto", 640, FLOOR_Y + 30, 3);
-    pix(r, "porta", HOUSE_DOOR_SCREEN_X, FLOOR_Y, 3);
-    pix(r, "finestra", HOUSE_WINDOW_X, FLOOR_Y - 105, 3);
-    pix(r, "quadro", 590, FLOOR_Y - 210, 3);
-    pix(r, "mensola", 730, FLOOR_Y - 170, 3);
-    pix(r, "tavolo", HOUSE_TABLE_X, FLOOR_Y, 3);
-    pix(r, "foglio", HOUSE_TABLE_X, FLOOR_Y - 63, 3);
-    if (!_matchFound[3]) pix(r, "fiammifero", HOUSE_TABLE_X, FLOOR_Y - 4, 3);
-    pix(r, "camino", HOUSE_FIRE_X, FLOOR_Y, 3);
-    pix(r, "fuoco" + std::to_string(int(_time * 6) % 6), HOUSE_FIRE_X, FLOOR_Y - 2, 3);
-    const float sway = std::sin(_time * 0.9f) * 5.0f;
-    line(r, 780, FLOOR_Y - 376, 780 + sway, FLOOR_Y - 300, Col{ 70, 46, 34, 255 }, 3.0f);
-    pix(r, "lampada", 780 + sway, FLOOR_Y - 260, 3);
-    const float side = std::clamp((_houseX - HOUSE_FIRE_X) * 0.08f, -24.0f, 0.0f);
+    const float side = std::clamp((_houseX - houseObjectX("house_fireplace")) * 0.08f, -24.0f, 0.0f);
     draw::rect(r, _houseX - 24 + side, _houseFeetY - 2, 48, 5, Col{ 20, 10, 8, 80 });
     coccode_actor::State actor;
     actor.time = _time;
@@ -1274,34 +1381,68 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
 
     actor.animal = _animal;
     coccode_actor::drawCoccode(r, _houseX, _houseFeetY, 96.0f, actor, 64.0f);
-    const float f = 1.0f + 0.04f * std::sin(_time * 7.0f) + 0.03f * std::sin(_time * 13.0f);
-    lighting(r, { { HOUSE_FIRE_X, FLOOR_Y - 40, 430 * f, 255, 160, 80 },
-                  { HOUSE_FIRE_X, FLOOR_Y - 30, 140 * f, 255, 190, 100 },
-                  { 780 + sway, FLOOR_Y - 250, 330, 255, 214, 150 },
-                  { HOUSE_WINDOW_X, FLOOR_Y - 140, 230, 120, 170, 255 } });
-
-    struct Prompt { float x; float h; };
-    // Il secondo valore e' l'altezza dell'oggetto sopra il pavimento.
-    const Prompt prompts[4] = {
-        { HOUSE_DOOR_SCREEN_X, 132.0f },
-        { HOUSE_WINDOW_X, 183.0f },
-        { HOUSE_TABLE_X, 93.0f },
-        { HOUSE_FIRE_X, 168.0f },
-    };
-    for (const Prompt& prompt : prompts)
+    std::vector<Light> interiorLights;
+    for (const auto& object : _levelData.objects)
     {
-        if (std::fabs(_houseX - prompt.x) >= 58.0f)
+        if (object.scope != "house_interior" || object.type != "light" || !object.visible)
             continue;
-        const float y = HOUSE_FLOOR_Y - prompt.h - 40.0f;
-        roundedRect(r, prompt.x - 24, y, 48, 34, 10, Col{ 24, 24, 28, 215 });
-        textCenter(r, prompt.x, y + 9, "E", YELLOW, 1.65f);
-        break;
+        const LevelObjectData* parent = object.parent.empty()
+            ? nullptr : findObject(object.parent);
+        float x = (parent ? parent->x : 0.0f) + object.x;
+        const float y = (parent ? parent->y : 0.0f) + object.y;
+        if (object.behavior == "sway")
+            x += std::sin(_time * object.speed) * object.range;
+        float radius = object.width;
+        if (object.behavior == "flicker")
+            radius *= 1.0f + std::sin(_time * object.speed) * object.range;
+        const char* hex = object.color.c_str();
+        const unsigned long rgb = std::strtoul(
+            object.color.size() && object.color[0] == '#' ? hex + 1 : hex,
+            nullptr, 16);
+        interiorLights.push_back({ x, y, radius,
+            Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255), Uint8(rgb & 255) });
     }
+    lighting(r, interiorLights);
+
     if (_toastTime > 0.0f)
-    {
-        roundedRect(r, 390, 92, 500, 46, 12, Col{ 24, 24, 28, 205 });
-        textCenter(r, 640, 106, _toast, YELLOW, 2.0f);
-    }
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "house_interior" || !object.visible) continue;
+            if (object.type == "ui-panel" && object.behavior == "toast-panel")
+            {
+                Col color = colorFromHex(object.color);
+                color.a = Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f);
+                roundedRect(r, object.x, object.y, object.width, object.height,
+                            object.range, color);
+            }
+            else if (object.type == "ui-text" && object.behavior == "toast-text")
+                textCenter(r, object.x, object.y, _toast,
+                           colorFromHex(object.color), object.scale);
+        }
+    const LevelObjectData* promptStyle = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "house_interior" && object.type == "ui-prompt" &&
+            object.behavior == "house-interaction" && object.visible)
+        { promptStyle = &object; break; }
+    if (promptStyle)
+        for (const auto& target : _levelData.objects)
+        {
+            if (target.scope != "house_interior" || target.behavior != "prompt" ||
+                !target.visible) continue;
+            const float range = target.interactionRange;
+            if (std::fabs(_houseX - target.x) >= range) continue;
+            Col panelColor = colorFromHex(promptStyle->color);
+            panelColor.a = Uint8(std::clamp(promptStyle->opacity, 0.0f, 1.0f) * 255.0f);
+            const float y = FLOOR_Y - target.promptHeight - promptStyle->promptHeight +
+                            promptStyle->offsetY;
+            roundedRect(r, target.x + promptStyle->offsetX, y,
+                        promptStyle->width, promptStyle->height,
+                        promptStyle->thickness, panelColor);
+            textCenter(r, target.x + promptStyle->offsetX + promptStyle->width * 0.5f,
+                       y + promptStyle->height * 0.265f, promptStyle->label,
+                       colorFromHex(promptStyle->color2), promptStyle->scale);
+            break;
+        }
 }
 
 float PlatformLevelScene::groundY(float x) const
@@ -1324,43 +1465,60 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
 {
     auto SX = [&](float wx) { return (wx - _camX) * scale + 640.0f; };
     auto SY = [&](float wy) { return 360.0f - (wy - _camY) * scale; };
-    const Col ink{ 24, 18, 14, 255 };
+    const auto& terrainStyle = _levelData.terrainStyle;
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    const Col ink = colorFromHex(terrainStyle.outlineColor);
+    const Col groundColor = colorFromHex(terrainStyle.groundColor);
+    const Col bandColor = colorFromHex(terrainStyle.groundBandColor);
+    const Col grassColor = colorFromHex(terrainStyle.grassColor);
+    const Col grassHighlightColor = colorFromHex(terrainStyle.grassHighlightColor);
     constexpr int STEP = 2;
     constexpr int N = 1280 / STEP;
     float top[N], bottom[N];
     bool grass[N];
+    const LevelObjectData* worldBounds = findObject("mulino_world_bounds");
+    if (!worldBounds) throw std::runtime_error("mulino_world_bounds mancante nel JSON");
+    const float worldRight = worldBounds->x + worldBounds->width;
     for (int i = 0; i < N; i++)
     {
         const float wx = _camX + (i * STEP - 640.0f) / scale;
-        top[i] = std::floor(SY(groundY(std::clamp(wx, 0.01f, 31.99f))));
-        // Gocce d'erba tonde, di lunghezza diversa.
-        const float u = wx / 0.55f;
+        top[i] = std::floor(SY(groundY(std::clamp(wx, 0.01f, worldRight - 0.01f))));
+        const float u = wx / terrainStyle.dripCellScale;
         const int cell = int(std::floor(u));
         const float t = (u - cell) * 2.0f - 1.0f;
-        const float len = 6.0f + hash01(cell + 300) * 20.0f;
-        const float drip = std::fabs(t) < 0.7f
-            ? len * std::sqrt(1.0f - (t / 0.7f) * (t / 0.7f)) : 0.0f;
-        bottom[i] = top[i] + 16.0f + drip;
-        grass[i] = wx < 20.0f || wx >= 24.5f;
+        const float len = terrainStyle.dripMin +
+                          hash01(cell + 300) * terrainStyle.dripRange;
+        const float drip = std::fabs(t) < terrainStyle.dripWidth
+            ? len * std::sqrt(1.0f -
+                (t / terrainStyle.dripWidth) * (t / terrainStyle.dripWidth)) : 0.0f;
+        bottom[i] = top[i] + terrainStyle.grassBaseHeight + drip;
+        grass[i] = wx < terrainStyle.grassGapStart ||
+                   wx >= terrainStyle.grassGapEnd;
     }
     for (int i = 0; i < N; i++)
     {
         const float x = float(i * STEP);
         const float wx = _camX + (x - 640.0f) / scale;
-        draw::rect(r, x, top[i], STEP, 720 - top[i], Col{ 214, 154, 92, 255 });
-        const float band = std::floor(SY(0.15f + std::sin(wx * 1.7f) * 0.18f));
+        draw::rect(r, x, top[i], STEP, 720 - top[i], groundColor);
+        const float band = std::floor(SY(terrainStyle.bandBase +
+            std::sin(wx * terrainStyle.bandFrequency) * terrainStyle.bandAmplitude));
         if (band > top[i])
         {
-            draw::rect(r, x, band, STEP, 720 - band, Col{ 176, 112, 72, 255 });
-            draw::rect(r, x, band, STEP, 4, ink);
+            draw::rect(r, x, band, STEP, 720 - band, bandColor);
+            draw::rect(r, x, band, STEP, terrainStyle.bandThickness, ink);
         }
     }
-    // Poche sorprese, in basso: una ogni tanto.
-    const char* finds[5] = { "osso", "tesoro", "teschio", "bomba", "sasso" };
-    const float where[5] = { 2.6f, 8.3f, 13.1f, 17.9f, 28.4f };
-    for (int i = 0; i < 5; i++)
-        pix(r, finds[i], SX(where[i] + (hash01(i + 5) - 0.5f)),
-            SY(-0.75f + hash01(i + 90) * 0.55f), 2, (hash01(i + 7) - 0.5f) * 30.0f);
+    // Gli oggetti nascosti nel terreno sono istanze del catalogo JSON.
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world" && object.type == "ground-find" && object.visible)
+            pix(r, object.asset, SX(object.x), SY(object.y),
+                std::max(1, static_cast<int>(std::round(object.scale))), object.rotation);
     // Prima tutto il nero, poi il verde: il contorno gira attorno alle gocce.
     for (int i = 0; i < N; i++)
     {
@@ -1381,20 +1539,42 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         if (!grass[i])
             continue;
         const float x = float(i * STEP);
-        draw::rect(r, x, top[i] - 1, STEP, bottom[i] - top[i] + 1, Col{ 126, 211, 33, 255 });
-        draw::rect(r, x, top[i] - 1, STEP, 6, Col{ 184, 240, 70, 255 });
+        draw::rect(r, x, top[i] - 1, STEP, bottom[i] - top[i] + 1, grassColor);
+        draw::rect(r, x, top[i] - 1, STEP, 6, grassHighlightColor);
     }
-    // Pali piantati sul fondo che reggono il ponte.
-    for (float wx : { 20.5f, 21.5f, 22.5f })
+    // Supporti e assi del ponte sono definiti come oggetti nel JSON.
+    for (const auto& object : _levelData.objects)
     {
-        draw::rect(r, SX(wx) - 7, SY(2.5f) + 10, 14, SY(1.0f) - SY(2.5f), ink);
-        draw::rect(r, SX(wx) - 4, SY(2.5f) + 10, 8, SY(1.0f) - SY(2.5f) - 3, Col{ 122, 82, 46, 255 });
-    }
-    // Ponte di assi sopra l'acqua.
-    for (float wx = 20.0f; wx < 22.99f; wx += 0.25f)
-    {
-        draw::rect(r, SX(wx), SY(2.5f), 0.25f * scale + 1, 14, Col{ 82, 52, 30, 255 });
-        draw::rect(r, SX(wx) + 2, SY(2.5f) + 2, 0.25f * scale - 3, 9, Col{ 196, 142, 82, 255 });
+        if (object.scope != "world" || !object.visible) continue;
+        if (object.type == "bridge-support")
+        {
+            const float x = SX(object.x);
+            const float top = SY(object.y + object.height);
+            const float bottom = SY(object.y);
+            const float topInset = object.phase;
+            const float outerWidth = object.thickness;
+            const float innerWidth = outerWidth * std::clamp(object.parallax, 0.05f, 1.0f);
+            const float outerHeight = std::max(0.0f, bottom - top - topInset);
+            const float innerHeight = outerHeight * std::clamp(object.range, 0.05f, 1.0f);
+            draw::rect(r, x - outerWidth * 0.5f, top + topInset, outerWidth,
+                       outerHeight, colorFromHex(object.color));
+            draw::rect(r, x - innerWidth * 0.5f, top + topInset, innerWidth,
+                       innerHeight, colorFromHex(object.color2));
+        }
+        else if (object.type == "bridge")
+        {
+            const float step = object.spacing;
+            const float outerHeight = object.range;
+            const float innerHeight = object.phase;
+            const Col outer = colorFromHex(object.color);
+            const Col inner = colorFromHex(object.color2);
+            for (float wx = object.x; wx < object.x + object.width - 0.01f; wx += step)
+            {
+                draw::rect(r, SX(wx), SY(object.y), step * scale + 1, outerHeight, outer);
+                draw::rect(r, SX(wx) + 2, SY(object.y) + 2,
+                           step * scale - 3, innerHeight, inner);
+            }
+        }
     }
 }
 
@@ -1402,134 +1582,157 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
 {
     auto SX = [&](float wx) { return (wx - _camX) * scale + 640.0f; };
     auto SY = [&](float wy) { return 360.0f - (wy - _camY) * scale; };
-
-    // Animali del villaggio nella scena: si parla con loro,
-    // capiti solo in forma pollo.
-    // Impronte sprite appoggiate sulla superficie del ponte/
-    // sentiero, non fluttuanti in aria.
-    auto put = [&](const char* id, float wx) { pix(r, id, SX(wx), SY(groundY(wx)) + 2); };
-    put("casa", 11.0f);
-    put("mulino", 26.75f);
-    pix(r, "lucchetto", SX(26.75f), SY(2.85f));
-    put("cartello", 2.2f);    put("cartello", 5.9f);
-    put("bandiera", 9.0f);    put("barile", 14.75f);  put("cassa", 15.3f);
-    put("pozzo", 17.5f);      put("lampione", 16.2f);
-    // Cespugli solo su tratti piani (sulle pendenze restavano sospesi);
-    // frusciano quando Coccode li attraversa.
-    const b2Vec2 at = b2Body_GetPosition(_player);
-    const float feet = at.y - formSpec(_animal).halfH;
-    const bool moving = std::fabs(b2Body_GetLinearVelocity(_player).x) > 0.3f || _returning;
-    for (float bx : { 3.6f, 7.25f, 12.9f, 24.9f, 29.2f })
-    {
-        const bool crossed = moving && std::fabs(at.x - bx) < 0.55f &&
-                             std::fabs(feet - groundY(bx)) < 0.4f;
-        pix(r, "cespuglio", SX(bx) + (crossed ? coccode_actor::rustle(_time) : 0.0f),
-            SY(groundY(bx)) + 2);
-    }
-    for (float x : { 1.0f, 8.6f, 16.0f, 25.0f, 29.6f }) put("fiori", x);
-    // Ruota dietro l'acqua: la parte immersa si vede sotto il velo.
-    line(r, SX(23.75f), SY(2.75f), SX(25.7f), SY(2.75f), Col{ 82, 52, 30, 255 }, 8.0f);
-    pix(r, "ruota", SX(23.75f), SY(2.75f) + 61, 2, _time * 30.0f);
-    water(r, SX(20.0f), SY(2.2f), 4.5f * scale, 1.2f * scale, _time);
-    const float npcH = 38.0f * _zoom;
-    // Nonna e Pina seguono il terreno e camminano solo se si muovono.
-    auto walker = [&](const char* kind, float home, float amp, float speed, float phase) {
-        const float s = std::sin(_time * speed + phase) * 1.8f;
-        const float wx = home + std::clamp(s, -1.0f, 1.0f) * amp;
-        const bool walking = std::fabs(s) < 1.0f;
-        shadowSprite(r, SX(wx), SY(groundY(wx)) + 2.0f * _zoom, 30.0f * _zoom);
-        coccode_actor::drawAnimal(r, std::string(kind) + (walking ? "_walk" : "_idle"),
-                                  SX(wx), SY(groundY(wx)), npcH,
-                                  std::cos(_time * speed + phase) >= 0 ? 1 : -1, _time, 0.875f);
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
     };
-    walker("chicken", 6.6f, 0.3f, 0.55f, 0.0f);
-    walker("duck", 18.55f, 0.3f, 0.7f, 2.0f);
 
-    // Porta della casa: prompt piccolo solo davanti alla porta.
-    if (nearHouseDoor() && !_returning)
+    // Oggetti, abitanti e ambiente del livello provengono dal catalogo JSON.
+    const PlatformPhysics::Vec2 at = _physics.playerPosition();
+    const float feet = at.y - formSpec(_animal).halfH;
+    const bool moving = std::fabs(_physics.playerVelocity().x) > 0.3f || _returning;
+    for (const auto& object : _levelData.objects)
     {
-        const float x = SX(HOUSE_DOOR_X);
-        const float y = SY(HOUSE_DOOR_FEET_Y) - 74.0f;
-        roundedRect(r, x - 24, y - 18, 48, 34, 10,
-                    Col{ 24, 24, 28, 215 });
-        textCenter(r, x, y - 9, "E", YELLOW, 1.8f);
+        if (object.scope != "world" || !object.visible || object.id == "gate_lock") continue;
+        if (object.condition == "gate_locked" && _gateOpenT >= 0.5f) continue;
+
+        if (object.type == "pix")
+        {
+            float x = SX(object.x);
+            float y = object.behavior == "grounded" ||
+                      object.behavior == "grounded-rustle"
+                ? SY(groundY(object.x)) + 2.0f
+                : SY(object.y);
+            if (object.behavior == "grounded-rustle" && moving &&
+                std::fabs(at.x - object.x) < 0.55f &&
+                std::fabs(feet - groundY(object.x)) < 0.4f)
+                x += coccode_actor::rustle(_time);
+            pix(r, object.asset, x, y,
+                std::max(1, static_cast<int>(std::round(object.scale))),
+                object.rotation);
+        }
+        else if (object.type == "animal" && object.behavior == "walker")
+        {
+            const float s = std::sin(_time * object.speed + object.phase) * 1.8f;
+            const float wx = object.x + std::clamp(s, -1.0f, 1.0f) * object.range;
+            const bool walking = std::fabs(s) < 1.0f;
+            shadowSprite(r, SX(wx), SY(groundY(wx)) + 2.0f * _zoom,
+                         (object.shadowSize > 0.0f ? object.shadowSize : 30.0f) * _zoom);
+            coccode_actor::drawAnimal(r, object.asset + (walking ? "_walk" : "_idle"),
+                SX(wx), SY(groundY(wx)), object.width * _zoom,
+                std::cos(_time * object.speed + object.phase) >= 0 ? 1 : -1,
+                _time, object.opacity);
+        }
+        else if (object.type == "water")
+        {
+            auto parseColor = [](const std::string& value) {
+                const char* hex = value.c_str();
+                const unsigned long rgb = std::strtoul(
+                    value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                            Uint8(rgb & 255), 255 };
+            };
+            water(r, SX(object.x), SY(object.y),
+                  object.width * scale, object.height * scale, _time * object.speed,
+                  parseColor(object.color), parseColor(object.color2),
+                  parseColor(object.color3));
+        }
+        else if (object.type == "wheel")
+        {
+            line(r, SX(object.x), SY(object.y),
+                 SX(object.x + object.width), SY(object.y),
+                 colorFromHex(object.color), object.range);
+            pix(r, object.asset, SX(object.x), SY(object.y) + object.offsetY * _zoom,
+                std::max(1, static_cast<int>(std::round(object.scale))),
+                _time * object.speed);
+        }
+        else if (object.type == "pickup")
+        {
+            const int index = object.stateIndex;
+            if (index >= 0 && !_matchFound[index])
+                pix(r, object.asset, SX(object.x), SY(groundY(object.x)) + 2.0f,
+                    std::max(1, static_cast<int>(std::round(object.scale))));
+        }
     }
 
-    if (nearPuzzleStation() && !_puzzleOpen)
-    {
-        roundedRect(r, SX(STATION_X) - 24, SY(STATION_FEET_Y) - 102, 48, 34, 10, Col{ 24, 24, 28, 215 });
-        textCenter(r, SX(STATION_X), SY(STATION_FEET_Y) - 93, "E", YELLOW, 1.8f);
-    }
-    if (!_matchFound[0]) put("fiammifero", MATCH_X[0]);
-    if (!_matchFound[1]) put("fiammifero", MATCH_X[1]);
-    if (_hasKey && !_gateUnlocked && nearestHotspot() == 6)
-    {
-        roundedRect(r, SX(28.7f) - 24, SY(2.5f) - 120, 48, 34, 10, Col{ 24, 24, 28, 215 });
-        textCenter(r, SX(28.7f), SY(2.5f) - 111, "E", YELLOW, 1.8f);
-    }
-
-    // Hotspot vicino: piccolo rombo e prompt, come esaminare
-    // una scena illustrata.
     const int hot = nearestHotspot();
-    if (hot >= 0 && !_returning && !_dialogueOpen && !_puzzleOpen &&
-        !nearHouseDoor() && !nearPuzzleStation())
+    const LevelObjectData* nearest = hotspotAt(hot);
+    const LevelObjectData* gateTarget = findObject("mill_gate");
+    const bool gatePrompt = gateTarget && nearest == gateTarget && _hasKey && !_gateUnlocked;
+    for (const auto& prompt : _levelData.objects)
     {
-        const float x = SX(HOTSPOTS[hot].x);
-        // Altezza in pixel di cartello, Nonna, finestra, assi,
-        // Pina, porta del mulino e cancello.
-        const float heights[7] = { 42.0f, 38.0f, 56.0f, 14.0f, 38.0f, 64.0f, 82.0f };
-        const float y = SY(HOTSPOTS[hot].feetY) - heights[hot] +
-                        std::sin(_time * 4.0f) * 2.0f + 14.0f;
-        roundedRect(r, x - 24, y - 52, 48, 34, 10,
+        if (prompt.scope != "world_ui" || prompt.type != "ui-prompt" || !prompt.visible)
+            continue;
+        const LevelObjectData* target = prompt.behavior == "hotspot" ? nearest :
+            (prompt.parent.empty() ? nullptr : findObject(prompt.parent));
+        if (!target || !target->visible) continue;
+        bool show = false;
+        if (prompt.behavior == "house-door")
+            show = nearHouseDoor() && !_returning;
+        else if (prompt.behavior == "puzzle-station")
+            show = nearPuzzleStation() && !_puzzleOpen;
+        else if (prompt.behavior == "mill-gate")
+            show = gatePrompt && nearest == target;
+        else if (prompt.behavior == "hotspot")
+            show = nearest == target && !_returning && !_dialogueOpen && !_puzzleOpen &&
+                   !nearHouseDoor() && !nearPuzzleStation() && !gatePrompt;
+        if (!show) continue;
+        const float bob = prompt.behavior == "hotspot"
+            ? std::sin(_time * (prompt.speed > 0.0f ? prompt.speed : 4.0f)) * prompt.range : 0.0f;
+        const float x = SX(target->x) + prompt.offsetX;
+        const float y = SY(target->y) +
+            (prompt.behavior == "hotspot" ? -target->height + prompt.offsetY : prompt.offsetY) + bob;
+        roundedRect(r, x, y, prompt.width, prompt.height, 10,
                     Col{ 24, 24, 28, 215 });
-        textCenter(r, x, y - 43, "E", YELLOW, 1.6f);
+        textCenter(r, x + prompt.width * 0.5f,
+                   y + prompt.height * 0.265f, prompt.label, YELLOW, 1.8f);
     }
 
-    // HUD discreto sprite: uovo/piume/punti piccoli in alto,
-    // obiettivo una riga leggibile senza coprire la scena.
-    interiorSprite(r, 14, 18, 14, 38, 38);
-    text(r, 60, 26, "x " + std::to_string(_eggCollected ? 1 : 0), DBROWN, 2.4f);
-    featherIcon(r, 132, 33, 34, _piume > 0);
-    text(r, 154, 26, "x " + std::to_string(_piume), DBROWN, 2.4f);
-    roundedRect(r, 14, 56, 148, 44, 10, Col{ 40, 30, 26, 200 });
-    for (int m = 0; m < 4; m++)
-    {
-        const float x = 36.0f + m * 34.0f;
-        line(r, x, 92, x + 6, 66, _matchFound[m] ? Col{ 232, 182, 108, 255 } : Col{ 100, 88, 80, 255 }, 6.0f);
-        if (_matchFound[m]) roundedRect(r, x, 60, 13, 13, 6, Col{ 214, 62, 44, 255 });
-    }
-    text(r, 214, 26, "PUNTI " + std::to_string(_punti), DBROWN, 2.0f);
-    const std::string objective =
-        _returning ? "RITORNO AL POLLAIO..."
-        : _eggCollected ? "TORNA AL POLLAIO CON L'UOVO"
-        : _gateUnlocked ? "PRENDI L'UOVO OLTRE IL CANCELLO"
-        : _hasKey ? "APRI IL CANCELLO CON LA CHIAVE"
-        : cluesFound() < 3 ? "CERCA I FIAMMIFERI NEL VILLAGGIO"
-        : "VAI AL MULINO E RISOLVI L'ENIGMA";
-    roundedRect(r, 640 - textWidth(objective, 1.6f) / 2 - 16, 14,
-                textWidth(objective, 1.6f) + 32, 38, 10,
-                Col{ 248, 232, 196, 220 });
-    textCenter(r, 640, 25, objective, DBROWN, 1.6f);
 }
 
 // Riquadro dialogo in basso: nome, testo, continua con E.
 void PlatformLevelScene::renderDialogue(SDL_Renderer* r)
 {
-    if (!_dialogueOpen)
-        return;
-    roundedRect(r, 140, 516, 1000, 150, 16, Col{ 248, 232, 196, 248 });
-    rectOutline(r, 140, 516, 1000, 150, DBROWN, 4);
-    rectOutline(r, 150, 526, 980, 130, BRASS, 2);
-    roundedRect(r, 168, 492, 330, 44, 10, PETROL);
-    rectOutline(r, 168, 492, 330, 44, DBROWN, 3);
-    textCenter(r, 333, 504, _dialogueName,
-               Col{ 255, 240, 205, 255 }, 1.9f);
-    text(r, 196, 556, _dialogueLine1, DBROWN, 2.0f);
-    text(r, 196, 592, _dialogueLine2, DBROWN, 2.0f);
-    const float bob = std::sin(_time * 5.0f) * 3.0f;
-    triangle(r, 1086, 622 + bob, 1102, 622 + bob, 1094, 638 + bob,
-             Col{ 138, 44, 38, 255 });
-    text(r, 196, 632, "E / CLICK: CONTINUA", GREY, 1.4f);
+    if (!_dialogueOpen) return;
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "world_ui" || !object.visible) continue;
+        const Col color = colorFromHex(object.color);
+        if (object.type == "ui-panel" && object.behavior == "dialogue-panel")
+            roundedRect(r, object.x, object.y, object.width, object.height,
+                        object.range, color);
+        else if (object.type == "ui-panel" && object.behavior == "dialogue-outline")
+            rectOutline(r, object.x, object.y, object.width, object.height,
+                        color, object.thickness);
+        else if (object.type == "ui-text")
+        {
+            if (object.behavior == "dialogue-name")
+                textCenter(r, object.x, object.y, _dialogueName, color, object.scale);
+            else if (object.behavior == "dialogue-line1")
+                text(r, object.x, object.y, _dialogueLine1, color, object.scale);
+            else if (object.behavior == "dialogue-line2")
+                text(r, object.x, object.y, _dialogueLine2, color, object.scale);
+            else if (object.behavior == "dialogue-continue")
+                text(r, object.x, object.y, object.label, color, object.scale);
+        }
+        else if (object.type == "ui-icon" && object.behavior == "dialogue-arrow")
+        {
+            const float bob = std::sin(_time * object.speed) * object.range;
+            triangle(r, object.x - object.width * 0.5f, object.y + bob,
+                     object.x + object.width * 0.5f, object.y + bob,
+                     object.x, object.y + object.height + bob, color);
+        }
+    }
 }
 
 // Schermata enigma: a sinistra il testo con numero, punti e
@@ -1537,75 +1740,114 @@ void PlatformLevelScene::renderDialogue(SDL_Renderer* r)
 // RISPONDI, RESET ed ESCI in alto.
 void PlatformLevelScene::renderPuzzle(SDL_Renderer* r)
 {
-    const Col ink{ 64, 45, 32, 255 }, paper{ 250, 240, 214, 255 };
-    draw::rect(r, 0, 0, 1280, 720, Col{ 38, 52, 46, 255 });
-    roundedRect(r, LEFT_X, LEFT_Y, LEFT_W, LEFT_H, 16, paper);
-    roundedRect(r, RIGHT_X, RIGHT_Y, RIGHT_W, RIGHT_H, 16, paper);
-    textCenter(r, 236, 66, "ENIGMA 001", ink, 3.2f);
-    textCenter(r, 236, 108, "L'UOVO NELLA COPPA", ink, 2.0f);
-    textCenter(r, 236, 150, "PUNTI " + std::to_string(_punti) + "   PIUME " +
-               std::to_string(_piume), ink, 1.8f);
-    const char* ask[] = { "L'uovo e' chiuso nella coppa.", "Liberalo senza toccarlo.",
-                          "Sposta solo 2 fiammiferi:", "la coppa deve restare intera." };
-    for (int i = 0; i < 4; i++) textCenter(r, 236, 210 + i * 34.0f, ask[i], ink, 1.7f);
-    const char* hint[3][2] = {
-        { "La coppa non deve per forza", "restare dritta." },
-        { "Il fiammifero orizzontale puo'", "scorrere di mezza lunghezza." },
-        { "Un lato della coppa diventa", "il nuovo gambo, o viceversa." } };
-    for (int i = 0; i < _hintLevel[0]; i++)
-        for (int j = 0; j < 2; j++)
-            textCenter(r, 236, 380 + i * 64.0f + j * 24.0f, hint[i][j], Col{ 150, 70, 30, 255 }, 1.4f);
-    textCenter(r, 236, 570, "SUGGERIMENTI (1 PIUMA)", ink, 1.4f);
-    for (int i = 0; i < 3; i++)
-        puzzleButton(r, HINT_X[i], HINT_Y, HINT_W, HINT_H, std::to_string(i + 1),
-                     i < _hintLevel[0] ? Col{ 235, 190, 80, 255 } : Col{ 245, 222, 170, 255 }, ink);
-    text(r, 486, 70, "MOSSE: " + std::to_string(_moves), ink, 1.8f);
-    if (!_puzzle.solved())
-    {
-        puzzleButton(r, ANSWER_X, ANSWER_Y, ANSWER_W, BTN_H, "RISPONDI", Col{ 70, 125, 60, 255 }, paper);
-        puzzleButton(r, RESET_X, ANSWER_Y, RESET_W, BTN_H, "RESET", Col{ 245, 222, 170, 255 }, ink);
-    }
-    puzzleButton(r, EXIT_X, ANSWER_Y, EXIT_W, BTN_H, "ESCI", Col{ 80, 140, 185, 255 }, paper);
+    const LevelObjectData* board = findObject("puzzle_board");
+    const LevelObjectData* egg = findObject("puzzle_egg");
+    const LevelObjectData* slotStyle = findObject("puzzle_slot_style");
+    const LevelObjectData* matchStyle = findObject("puzzle_match_style");
+    if (!board || !egg || !slotStyle || !matchStyle)
+        throw std::runtime_error("Configurazione tabellone/enigma incompleta nel JSON");
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-panel" && object.visible)
+        {
+            const Col color = colorFromHex(object.color);
+            if (object.behavior == "puzzle-background")
+                draw::rect(r, object.x, object.y, object.width, object.height, color);
+            else if (object.behavior == "puzzle-card")
+                _puzzleUI.renderPanel(r, object);
+        }
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-text" && object.visible)
+        {
+            if (object.behavior == "puzzle-hint-line" &&
+                _hintLevel[0] >= object.requiredHints)
+                _puzzleUI.renderTextCentered(r, object);
+            else if (object.behavior == "puzzle-stats")
+                _puzzleUI.renderTextCentered(r, object,
+                    object.label + std::to_string(_punti) + object.dialogueLine1 +
+                    std::to_string(_piume));
+            else if (object.behavior == "puzzle-result")
+            {
+                const bool show = object.condition == "solved" ? _puzzle.solved()
+                    : object.condition == "correct" ? (!_puzzle.solved() && _puzzleResult > 0)
+                    : object.condition == "wrong" ? (!_puzzle.solved() && _puzzleResult < 0)
+                    : object.condition == "idle" ? (!_puzzle.solved() && _puzzleResult == 0) : false;
+                if (show) _puzzleUI.renderTextCentered(r, object);
+            }
+            else if (object.behavior != "puzzle-hint-line" &&
+                     object.behavior != "puzzle-stats" &&
+                     object.behavior != "puzzle-result" &&
+                     object.behavior != "move-count")
+                _puzzleUI.renderTextCentered(r, object);
+        }
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-button" && object.visible)
+        {
+            if ((object.behavior == "puzzle-answer" || object.behavior == "puzzle-reset") &&
+                _puzzle.solved()) continue;
+            _puzzleUI.renderButton(r, object);
+        }
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
+            object.behavior == "move-count" && object.visible)
+            _puzzleUI.renderText(r, object, object.label + std::to_string(_moves));
 
     // Tutte le posizioni possibili, tratteggiate.
-    for (int i = 0; i < match_puzzle::SLOTS; i++)
+    for (int i = 0; i < puzzleSlotCount(); i++)
     {
-        const match_puzzle::Slot& k = match_puzzle::SLOT[i];
-        const float x1 = boardX(k.x1), y1 = boardY(k.y1), x2 = boardX(k.x2), y2 = boardY(k.y2);
-        for (int d = 1; d < 9; d += 2)
+        const LevelObjectData* slot = findObject("puzzle_slot_" + std::to_string(i));
+        if (!slot) continue;
+        const float x1 = boardX(slot->x1, board->x, board->width);
+        const float y1 = boardY(slot->y1, board->y, board->height);
+        const float x2 = boardX(slot->x2, board->x, board->width);
+        const float y2 = boardY(slot->y2, board->y, board->height);
+        for (int d = 0; d < slotStyle->frameCount; ++d)
         {
-            const float a = d / 10.0f, b = (d + 1) / 10.0f;
+            const float a = slotStyle->offsetX + d * (slotStyle->phase + slotStyle->spacing);
+            const float b = a + slotStyle->phase;
             line(r, x1 + (x2 - x1) * a, y1 + (y2 - y1) * a,
-                    x1 + (x2 - x1) * b, y1 + (y2 - y1) * b, Col{ 168, 148, 112, 255 }, 3.0f);
+                    x1 + (x2 - x1) * b, y1 + (y2 - y1) * b,
+                    colorFromHex(slotStyle->color), slotStyle->thickness);
         }
     }
-    // Uovo.
-    for (int dy = -30; dy <= 30; dy++)
+    for (int dy = -static_cast<int>(egg->height);
+         dy <= static_cast<int>(egg->height); ++dy)
     {
-        const float t = dy / 30.0f;
-        const float w = 23.0f * std::sqrt(1 - t * t) * (1.0f + 0.12f * t);
-        line(r, boardX(.5f) - w, boardY(.5f) + dy, boardX(.5f) + w, boardY(.5f) + dy,
-             Col{ 232, 178, 52, 255 }, 1.0f);
+        const float t = dy / egg->height;
+        const float w = egg->width * std::sqrt(1 - t * t) * (1.0f + egg->range * t);
+        const float cx = boardX(egg->x, board->x, board->width);
+        const float cy = boardY(egg->y, board->y, board->height);
+        line(r, cx - w, cy + dy, cx + w, cy + dy,
+             colorFromHex(egg->color), egg->scale);
     }
     for (int i = 0; i < 4; i++)
     {
-        const match_puzzle::Slot& k = match_puzzle::SLOT[_puzzle.at[i]];
-        float x1 = boardX(k.x1), y1 = boardY(k.y1), x2 = boardX(k.x2), y2 = boardY(k.y2);
+        const LevelObjectData* slot = findObject("puzzle_slot_" + std::to_string(_puzzle.at[i]));
+        if (!slot) continue;
+        float x1 = boardX(slot->x1, board->x, board->width);
+        float y1 = boardY(slot->y1, board->y, board->height);
+        float x2 = boardX(slot->x2, board->x, board->width);
+        float y2 = boardY(slot->y2, board->y, board->height);
         if (i == _dragMatch)
         {
             const float dx = (x2 - x1) / 2, dy = (y2 - y1) / 2;
             x1 = _mouseX - dx; y1 = _mouseY - dy; x2 = _mouseX + dx; y2 = _mouseY + dy;
         }
-        const float ux = (x2 - x1) / BOARD_L, uy = (y2 - y1) / BOARD_L;
-        line(r, x1 + ux * 6, y1 + uy * 6, x2 - ux * 6, y2 - uy * 6, Col{ 214, 162, 92, 255 }, 12.0f);
-        roundedRect(r, x2 - ux * 12 - 9, y2 - uy * 12 - 9, 18, 18, 9, Col{ 190, 52, 40, 255 });
+        const float ux = (x2 - x1) / board->width, uy = (y2 - y1) / board->height;
+        line(r, x1 + ux * matchStyle->offsetX, y1 + uy * matchStyle->offsetX,
+             x2 - ux * matchStyle->offsetX, y2 - uy * matchStyle->offsetX,
+             colorFromHex(matchStyle->color), matchStyle->thickness);
+        roundedRect(r, x2 - ux * matchStyle->offsetY - matchStyle->width * 0.5f,
+                    y2 - uy * matchStyle->offsetY - matchStyle->height * 0.5f,
+                    matchStyle->width, matchStyle->height, matchStyle->range,
+                    colorFromHex(matchStyle->color2));
     }
-    if (_puzzle.solved())
-        textCenter(r, 854, 630, "Corretto! La chiave del cancello e' tua.", ink, 2.0f);
-    else if (_puzzleResult != 0)
-        textCenter(r, 854, 630, _puzzleResult > 0 ? "Corretto!" : "Non e' cosi'...", ink, 3.0f);
-    else
-        textCenter(r, 854, 640, "Trascina un fiammifero su una linea tratteggiata", ink, 1.5f);
 }
 
 void PlatformLevelScene::event(SDL_Event& evt)
@@ -1615,8 +1857,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
     if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
     {
         if (action == PauseMenu::MAIN_MENU) // livello, mappa, hub
-            for (int i = 0; i < 2; i++)
-                Game::instance()->popSceneLater();
+            CoccodeGame::game()->popGameplaySceneLater(_fromWorldMap ? 1 : 2);
         return;
     }
     // Ritorno automatico: passa solo Esc.
@@ -1673,16 +1914,18 @@ void PlatformLevelScene::event(SDL_Event& evt)
             const float wy = _camY - (my - 360.0f) / (PPM * _zoom);
             int clicked = -1;
             for (int i = 0; i < 7; i++)
-                if (std::fabs(wx - HOTSPOTS[i].x) < 0.85f &&
-                    wy > HOTSPOTS[i].feetY - 0.3f &&
-                    wy < HOTSPOTS[i].feetY + 1.7f)
+            {
+                const LevelObjectData* hotspot = hotspotAt(i);
+                if (hotspot && std::fabs(wx - hotspot->x) < 0.85f &&
+                    wy > hotspot->y - 0.3f && wy < hotspot->y + 1.7f)
                     clicked = i;
+            }
             if (clicked == 5 && nearPuzzleStation())
                 openPuzzle();
             else if (clicked >= 0 && nearestHotspot() == clicked)
                 examineHotspot(clicked);
             else if (clicked >= 0)
-                toast("AVVICINATI PER ESAMINARE");
+                toastConfigured("toast_approach_to_examine");
             else if (nearHouseDoor())
                 enterHouse();
             else if (nearPuzzleStation())
@@ -1692,10 +1935,12 @@ void PlatformLevelScene::event(SDL_Event& evt)
     }
     if (evt.type == SDL_MOUSEWHEEL && _cameraManual && !_puzzleOpen)
     {
+        const LevelObjectData* camera = findObject("mulino_camera");
+        if (!camera) throw std::runtime_error("mulino_camera mancante nel JSON");
         if (evt.wheel.y > 0)
-            _zoom = std::min(2.5f, _zoom * 1.12f);
+            _zoom = std::min(camera->zoomMax, _zoom * camera->zoomStep);
         else if (evt.wheel.y < 0)
-            _zoom = std::max(0.45f, _zoom / 1.12f);
+            _zoom = std::max(camera->zoomMin, _zoom / camera->zoomStep);
         return;
     }
 
@@ -1728,26 +1973,21 @@ void PlatformLevelScene::event(SDL_Event& evt)
             _transitionT = 0.0f;
         else if (_insideHouse)
         {
-            if (std::fabs(_houseX - HOUSE_DOOR_SCREEN_X) < 62.0f)
+            const LevelObjectData* door = findObject("house_door");
+            if (!door) throw std::runtime_error("Oggetto house_door mancante nel JSON");
+            if (std::fabs(_houseX - door->x) < (door->interactionRange > 0.0f ? door->interactionRange : 62.0f))
                 exitHouse();
-            else if (std::fabs(_houseX - HOUSE_TABLE_X) < 110.0f)
+            else
             {
-                openDialogue("APPUNTO SUL TAVOLO",
-                             "\"Quattro piccole luci dormono qui intorno. La ruota le aspetta.\"",
-                             "\"Chi sta troppo in alto non vede cosa c'e' sotto.\"");
+                for (const auto& object : _levelData.objects)
+                    if (object.scope == "house_interior" && object.interaction == "examine" &&
+                        object.visible && object.interactionRange > 0.0f &&
+                        std::fabs(_houseX - object.x) < object.interactionRange)
+                    {
+                        openDialogue(object.dialogueTitle, object.dialogueLine1, object.dialogueLine2);
+                        break;
+                    }
             }
-            else if (std::fabs(_houseX - HOUSE_WINDOW_X) < 62.0f)
-                openDialogue("FINESTRA",
-                             "Dal vetro si vede il mulino e il cancello.",
-                             "Le impronte piccole vanno proprio da quella parte.");
-            else if (std::fabs(_houseX - HOUSE_FIRE_X) < 90.0f)
-                openDialogue("CAMINO",
-                             "Il fuoco e' acceso da poco. La cenere e' calda.",
-                             "Chi e' passato di qui non e' lontano.");
-            else if (std::fabs(_houseX - HOUSE_NEST_X) < 62.0f)
-                openDialogue("NIDO",
-                             "Due uova al sicuro, contate e segnate.",
-                             "Le altre mancano. Bisogna ritrovarle tutte.");
         }
         else if (nearHouseDoor())
             enterHouse();
@@ -1763,22 +2003,21 @@ void PlatformLevelScene::event(SDL_Event& evt)
         if (_insideHouse)
             exitHouse();
         respawn("tasto R");
-        toast("RESPAWN");
+        toastConfigured("toast_respawn");
         break;
 #ifdef DEBUG
     case SDLK_c:
         _collidersVisible = !_collidersVisible;
-        toast(_collidersVisible ? "COLLIDER ON" : "COLLIDER OFF");
+        toastConfigured(_collidersVisible ? "toast_collider_on" : "toast_collider_off");
         LOG_INFO(false, "Collider ", _collidersVisible ? "ON" : "OFF");
         break;
     case SDLK_g:
         _gridVisible = !_gridVisible;
-        toast(_gridVisible ? "GRIGLIA ON" : "GRIGLIA OFF");
+        toastConfigured(_gridVisible ? "toast_grid_on" : "toast_grid_off");
         break;
     case SDLK_m:
         _cameraManual = !_cameraManual;
-        toast(_cameraManual ? "CAMERA MANUALE: FRECCE + ROTELLA"
-                            : "CAMERA SEGUE COCCODE");
+        toastConfigured(_cameraManual ? "toast_camera_manual" : "toast_camera_follow");
         LOG_INFO(false, "Camera manuale ", _cameraManual ? "ON" : "OFF");
         break;
     case SDLK_F1:
@@ -1790,15 +2029,30 @@ void PlatformLevelScene::event(SDL_Event& evt)
             break; // l'enigma si risolve solo da pollo
         if (_insideHouse)
         {
-            if (_animal && std::fabs(_houseX - HOUSE_TABLE_X) < 100.0f &&
-                _houseFeetY > HOUSE_FLOOR_Y - 63.0f)
+            constexpr float HOUSE_PPM = 64.0f;
+            constexpr float HOUSE_WORLD_HEIGHT = 720.0f;
+            const LevelObjectData* table = findObject("house_table");
+            const float tableTop = table ? table->y - table->height
+                                         : houseObjectY("house_floor_anchor") - 64.0f;
+            if (_animal && table &&
+                std::fabs(_houseX - table->x) < table->width * 0.5f &&
+                _houseFeetY > tableTop + 1.0f)
             {
-                toast("SOTTO IL TAVOLO NON C'E' SPAZIO");
+                toastConfigured("toast_no_space_under_table");
                 break;
             }
+            const PlatformPhysics::Vec2 oldPosition = _housePhysics.playerPosition();
+            const PlatformPhysics::Vec2 oldVelocity = _housePhysics.playerVelocity();
+            const FormSpec oldForm = formSpec(_animal);
+            const float feetY = HOUSE_WORLD_HEIGHT -
+                (oldPosition.y - oldForm.halfH) * HOUSE_PPM;
             _animal = !_animal;
-            if (_animal) _houseVy = std::max(_houseVy, 0.0f);
-            toast(_animal ? "FORMA POLLO" : "FORMA COCCODE");
+            const FormSpec newForm = formSpec(_animal);
+            _housePhysics.createPlayer(
+                { oldPosition.x, (HOUSE_WORLD_HEIGHT - feetY) / HOUSE_PPM },
+                { newForm.halfH, newForm.radius, newForm.centerOffset },
+                oldVelocity);
+            toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
         }
         else
             tryTransform();
@@ -1810,6 +2064,7 @@ void PlatformLevelScene::event(SDL_Event& evt)
 
 void PlatformLevelScene::update(float dt)
 {
+    _levelData.updateObjects(dt);
     if (_pause.open || _leaving)
         return;
     _time += dt;
@@ -1850,14 +2105,14 @@ void PlatformLevelScene::update(float dt)
     // Trigger vicino alla partenza: con l'uovo, da qui in poi
     // Coccode torna a casa camminando da solo.
     if (_eggCollected && !_returning && !_insideHouse && _grounded &&
-        b2Body_GetPosition(_player).x <= RETURN_TRIGGER_X)
+        _physics.playerPosition().x <= RETURN_TRIGGER_X)
         _returning = true;
     if (_returning)
     {
         const FormSpec form = formSpec(_animal);
-        const float x = b2Body_GetPosition(_player).x - 1.4f * std::min(dt, 0.05f);
-        b2Body_SetTransform(_player, { x, groundY(x) + form.halfH }, b2Body_GetRotation(_player));
-        b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
+        const float x = _physics.playerPosition().x - 1.4f * std::min(dt, 0.05f);
+        _physics.setPlayerPosition({x,groundY(x)+form.halfH});
+        _physics.setPlayerVelocity({0.0f,0.0f});
         _dir = -1;
         _grounded = true;
         _runBlend = 0.5f;
@@ -1870,7 +2125,7 @@ void PlatformLevelScene::update(float dt)
             progress.completed[_levelIndex] = true;
             progress.delivering = true;
             _leaving = true;
-            Game::instance()->popSceneLater(); // si torna al pollaio
+            CoccodeGame::game()->popGameplaySceneLater(); // si torna al pollaio
         }
         return;
     }
@@ -1883,8 +2138,8 @@ void PlatformLevelScene::update(float dt)
     _jumpPressed = controls.jumpPressed;
     _jumpWasHeld = _jumpHeld;
 
-    b2Vec2 pos = b2Body_GetPosition(_player);
-    b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     _penetration = 0.0f;
 
     // Terra e muri dai rettangoli veri del livello, con la hitbox
@@ -1902,41 +2157,30 @@ void PlatformLevelScene::update(float dt)
 
     if (_grounded)
     {
-        _coyote = 0.12f;
-        _gliding = false;
         if (_wasAirborne && _prevVelY < -3.5f)
         {
             _squash = std::min(1.15f, -_prevVelY / 13.0f);
             _particles.burst(pos.x * PPM, -pos.y * PPM + 18, 12, CREAM, 120, 4, 260);
         }
     }
-    else
-    {
-        _coyote -= dt;
-    }
     _wasAirborne = !_grounded;
 
-    if (_moveInput != 0.0f)
-        _dir = _moveInput > 0.0f ? 1 : -1;
-    const float targetVx = _moveInput * (_animal ? POLLO_SPEED : RUN_SPEED);
-    const float accel = _grounded ? GROUND_ACCEL : AIR_ACCEL;
-    vel.x += std::clamp(targetVx - vel.x, -accel * dt, accel * dt);
+    // Regole di movimento condivise con gli altri livelli.
+    PlatformMotion motion{ vel.x, vel.y, _coyote, _dir, _gliding };
+    const PlatformJump jump = PlatformController::apply(
+        motion, controls, _animal, _grounded, _wallDir, dt);
+    vel = { motion.vx, motion.vy };
+    _coyote = motion.coyote;
+    _dir = motion.dir;
+    _gliding = motion.gliding;
 
-    // Da pollo non si salta, non si fa wall-jump e non si plana.
-    if (_animal)
-        _coyote = 0.0f;
-    else if (_jumpPressed && _coyote > 0.0f)
+    if (jump == PlatformJump::GROUND)
     {
-        vel.y = JUMP_SPEED;
-        _coyote = 0.0f;
         _squash = -0.7f;
         LOG_INFO(false, "Salto da terra pos=(", pos.x, ",", pos.y, ")");
     }
-    else if (_jumpPressed && _wallDir != 0 && !_grounded)
+    else if (jump == PlatformJump::WALL)
     {
-        vel.y = WALL_JUMP_SPEED;
-        vel.x = -float(_wallDir) * WALL_JUMP_PUSH;
-        _dir = -_wallDir;
         LOG_INFO(false, "Wall-jump dir=", _wallDir,
                  " pos=(", pos.x, ",", pos.y, ")");
     }
@@ -1946,96 +2190,83 @@ void PlatformLevelScene::update(float dt)
                     _grounded ? 1 : 0, " coyote=", _coyote,
                     " wallDir=", _wallDir, " velY=", vel.y);
     }
-    if (!_jumpHeld && vel.y > JUMP_CUT_SPEED)
-        vel.y = JUMP_CUT_SPEED;
 
-    // Planata: in aria tieni premuto salto e scendi piano.
-    _gliding = !_animal && !_grounded && _jumpHeld && vel.y < 1.2f;
-    if (_gliding)
-    {
-        vel.y += (GLIDE_SINK_SPEED - vel.y) * std::min(1.0f, dt * 7.0f);
-        float glideVx = float(_dir) * GLIDE_SPEED;
-        if (_moveInput == -float(_dir))
-            glideVx = float(_dir) * GLIDE_BRAKE_SPEED;
-        vel.x += (glideVx - vel.x) * std::min(1.0f, dt * 2.6f);
-    }
-
-    vel.y = std::max(vel.y, -MAX_FALL_SPEED);
-    b2Body_SetLinearVelocity(_player, vel);
-    b2Body_SetAngularVelocity(_player, 0.0f);
+    _physics.setPlayerVelocity(vel);
+    
 
     // Passo fisico fine: a velocita' massima di caduta si sposta
     // di 0,075 m per step, meno del raggio di entrambe le capsule
     // piccole (0,14 Coccode, 0,10 pollo): niente tunnel nel gate.
-    _accum += std::min(dt, 0.05f);
-    float fastestFallY = vel.y;
-    while (_accum >= PHYSICS_STEP)
-    {
-        const FormSpec form = formSpec(_animal);
-        const b2Vec2 beforePos = b2Body_GetPosition(_player);
-        b2Vec2 beforeVel = b2Body_GetLinearVelocity(_player);
-        beforeVel.y = std::max(beforeVel.y, -MAX_FALL_SPEED);
-        b2Body_SetLinearVelocity(_player, beforeVel);
-        b2Body_SetAngularVelocity(_player, 0.0f);
+    const float fastestFallY = _physics.advance(
+        dt, MAX_FALL_SPEED,
+        [this](PlatformPhysics::Vec2 beforePos, PlatformPhysics::Vec2 beforeVel) {
+            const FormSpec form = formSpec(_animal);
+            const float corrected = resolveGroundPenetration(
+                beforePos.x, beforePos.y - form.halfH, beforeVel.y);
+            _penetration = std::max(_penetration, corrected);
+        });
 
-        b2World_Step(_world, PHYSICS_STEP, 4);
-        fastestFallY = std::min(
-            fastestFallY, b2Body_GetLinearVelocity(_player).y);
-        const float corrected = resolveGroundPenetration(
-            beforePos.x, beforePos.y - form.halfH, beforeVel.y);
-        _penetration = std::max(_penetration, corrected);
-        _accum -= PHYSICS_STEP;
-    }
-
-    pos = b2Body_GetPosition(_player);
-    vel = b2Body_GetLinearVelocity(_player);
+    pos = _physics.playerPosition();
+    vel = _physics.playerVelocity();
     vel.y = std::max(vel.y, -MAX_FALL_SPEED);
-    b2Body_SetLinearVelocity(_player, vel);
+    _physics.setPlayerVelocity(vel);
     refreshGroundState(pos, vel);
     _prevVelY = std::min(vel.y, fastestFallY);
     for (int i = 0; i < 2; i++)
-        if (!_matchFound[i] && std::fabs(pos.x - MATCH_X[i]) < 0.35f &&
-            std::fabs(pos.y - formSpec(_animal).halfH - groundY(MATCH_X[i])) < 0.4f)
+    {
+        const LevelObjectData* pickup = findObject(
+            i == 0 ? "matchstick_pickup_1" : "matchstick_pickup_2");
+        if (!pickup || _matchFound[i] ||
+            std::fabs(pos.x - pickup->x) >= 0.35f ||
+            std::fabs(pos.y - formSpec(_animal).halfH - groundY(pickup->x)) >= 0.4f)
+            continue;
+        if (!_animal) // l'enigma avanza solo da pollo
         {
-            if (!_animal) // l'enigma avanza solo da pollo
-            {
-                toast("DA POLLO PUOI PRENDERLO (T)");
-                continue;
-            }
-            _matchFound[i] = true;
-            toast("FIAMMIFERO PRESO!");
+            toastConfigured("toast_pickup_as_chicken");
+            continue;
         }
-    if (!_checkpointActive && pos.x >= level_clean::CHECKPOINT_X)
+        _matchFound[i] = true;
+        toastConfigured("toast_matchstick_found");
+    }
+    if (!_checkpointActive && pos.x >= _levelData.checkpointX)
     {
         _checkpointActive = true;
-        _respawnX = level_clean::CHECKPOINT_X;
-        _respawnFeetY = level_clean::CHECKPOINT_FEET_Y;
-        toast("CHECKPOINT");
+        _respawnX = _levelData.checkpointX;
+        _respawnFeetY = _levelData.checkpointFeetY;
+        toastConfigured("toast_checkpoint");
         LOG_INFO(false, "Checkpoint casa attivato x=", pos.x);
     }
-    if (pos.x > 23.0f && pos.x < 24.5f && pos.y - formSpec(_animal).halfH < 1.85f)
+    const LevelObjectData* waterChannel = findObject("water_channel");
+    if (waterChannel &&
+        pos.x > waterChannel->x + waterChannel->width - waterChannel->triggerWidth &&
+        pos.x < waterChannel->x + waterChannel->width &&
+        pos.y - formSpec(_animal).halfH < waterChannel->y - waterChannel->triggerOffsetY)
     {
-        b2Body_SetTransform(_player, { 22.3f, 2.5f + formSpec(_animal).halfH }, b2Body_GetRotation(_player));
-        b2Body_SetLinearVelocity(_player, { 0.0f, 0.0f });
-        toast("SPLASH! SALTA PER ATTRAVERSARE");
+        _physics.setPlayerPosition({waterChannel->x+waterChannel->width*0.5f,
+            waterChannel->y+waterChannel->exitOffsetY+formSpec(_animal).halfH});
+        _physics.setPlayerVelocity({0.0f,0.0f});
+        toastConfigured("toast_splash");
         return;
     }
-    if (_gateUnlocked && !_eggCollected &&
-        std::fabs(pos.x - level_clean::EGG_X) < 0.55f &&
+    const LevelObjectData* rewardEgg = findObject("village_egg");
+    if (rewardEgg && _gateUnlocked && !_eggCollected &&
+        std::fabs(pos.x - rewardEgg->x) < rewardEgg->interactionRange &&
         std::fabs((pos.y - formSpec(_animal).halfH) -
-                  (level_clean::EGG_Y - 0.25f)) < 0.85f)
+                  (rewardEgg->y - rewardEgg->interactionOffsetY)) < rewardEgg->interactionVerticalRange)
     {
         _eggCollected = true;
-        toast("HAI L'UOVO! TORNA AL POLLAIO");
+        toastConfigured("toast_egg_found");
         _particles.burst(pos.x * PPM, -pos.y * PPM, 34, YELLOW, 190, 4, 220);
         LOG_INFO(false, "Uovo finale recuperato x=", pos.x, " y=", pos.y);
     }
-    if (pos.y < 0.0f)
+    const LevelObjectData* worldBounds = findObject("mulino_world_bounds");
+    if (!worldBounds) throw std::runtime_error("mulino_world_bounds mancante nel JSON");
+    if (pos.y < worldBounds->y)
     {
         LOG_WARNING(false, "Caduto sotto il livello, respawn. posY=", pos.y);
         respawn("caduta");
-        pos = b2Body_GetPosition(_player);
-        vel = b2Body_GetLinearVelocity(_player);
+        pos = _physics.playerPosition();
+        vel = _physics.playerVelocity();
     }
 
     const float speedX = std::fabs(vel.x);
@@ -2047,21 +2278,24 @@ void PlatformLevelScene::update(float dt)
     _airBlend += ((_grounded ? 0.0f : 1.0f) - _airBlend) * std::min(1.0f, dt * 13.0f);
     _glideBlend += ((_gliding ? 1.0f : 0.0f) - _glideBlend) * std::min(1.0f, dt * 8.0f);
 
+    const LevelObjectData* camera = findObject("mulino_camera");
+    if (!camera) throw std::runtime_error("mulino_camera mancante nel JSON");
     if (_cameraManual)
     {
-        const float camSpeed = 14.0f / _zoom;
+        const float camSpeed = camera->speed / _zoom;
         if (k[SDL_SCANCODE_LEFT])  _camX -= camSpeed * dt;
         if (k[SDL_SCANCODE_RIGHT]) _camX += camSpeed * dt;
         if (k[SDL_SCANCODE_UP])    _camY += camSpeed * dt;
         if (k[SDL_SCANCODE_DOWN])  _camY -= camSpeed * dt;
-        _camX = std::clamp(_camX, 0.0f, 22.0f);
-        _camY = std::clamp(_camY, 1.5f, 7.5f);
+        _camX = std::clamp(_camX, camera->x, camera->x + camera->width);
+        _camY = std::clamp(_camY, camera->y, camera->y + camera->height);
     }
     else
     {
-        const float wantX = std::clamp(pos.x + vel.x * 0.35f, 0.0f, 22.0f);
-        const float wantY = 4.5f;
-        const float lerp = 1.0f - std::exp(-5.0f * dt);
+        const float wantX = std::clamp(pos.x + vel.x * camera->range,
+                                       camera->x, camera->x + camera->width);
+        const float wantY = camera->y + camera->height * 0.5f;
+        const float lerp = 1.0f - std::exp(-camera->phase * dt);
         _camX += (wantX - _camX) * lerp;
         _camY += (wantY - _camY) * lerp;
     }
@@ -2069,16 +2303,83 @@ void PlatformLevelScene::update(float dt)
 
 void PlatformLevelScene::render()
 {
+    auto& hud = CoccodeGame::game()->hud;
+    hud.eggs = CoccodeGame::game()->progress.eggs;
+    hud.feathers = _piume;
+    hud.showMatchProgress = true;
+    hud.visible = !_pause.open && !_puzzleOpen;
+    for (int i = 0; i < 4; ++i) hud.matchesFound[i] = _matchFound[i];
+    hud.objective = _returning ? "RITORNO AL POLLAIO..." :
+        _eggCollected ? "TORNA AL POLLAIO CON L'UOVO" :
+        _gateUnlocked ? "PRENDI L'UOVO OLTRE IL CANCELLO" :
+        _hasKey ? "APRI IL CANCELLO CON LA CHIAVE" :
+        cluesFound() < 3 ? "CERCA I FIAMMIFERI NEL VILLAGGIO" :
+        "VAI AL MULINO E RISOLVI L'ENIGMA";
+
     SDL_Renderer* r = Game::instance()->window()->renderer();
     if (_insideHouse)
     {
         renderHouseInterior(r);
-        if (_paperOpen)
+#ifdef DEBUG
+        if (_collidersVisible)
         {
-            draw::rect(r, 0, 0, 1280, 720, Col{ 24, 20, 18, 165 });
-            blit(r, cachedSprite("paper"), 240, 120, 800, 400);
-            textCenter(r, 640, 590, "E", YELLOW, 2.4f);
+            constexpr float HOUSE_PPM = 64.0f;
+            constexpr float HOUSE_WORLD_HEIGHT = 720.0f;
+            const LevelObjectData* table = findObject("house_table");
+            const LevelObjectData* bounds = findObject("house_room_bounds");
+            const PlatformPhysics::Vec2 pos = _housePhysics.playerPosition();
+            const PlatformPhysics::Vec2 vel = _housePhysics.playerVelocity();
+            const FormSpec form = formSpec(_animal);
+            const auto projectHouse = [=](PlatformPhysics::Vec2 p) {
+                return SDL_FPoint{ p.x * HOUSE_PPM,
+                                   HOUSE_WORLD_HEIGHT - p.y * HOUSE_PPM };
+            };
+            const float floorWorldY =
+                (HOUSE_WORLD_HEIGHT - houseObjectY("house_floor_anchor")) / HOUSE_PPM;
+            if (bounds)
+                platform_debug_draw::segment(r,
+                    { bounds->x / HOUSE_PPM, floorWorldY },
+                    { (bounds->x + bounds->width) / HOUSE_PPM, floorWorldY },
+                    projectHouse, draw::GREEN, 4.0f);
+            if (table)
+            {
+                const float tableTop = table->y - table->height;
+                const float tableWorldY = (HOUSE_WORLD_HEIGHT - tableTop) / HOUSE_PPM;
+                platform_debug_draw::segment(r,
+                    { (table->x - table->width * 0.5f) / HOUSE_PPM, tableWorldY },
+                    { (table->x + table->width * 0.5f) / HOUSE_PPM, tableWorldY },
+                    projectHouse, draw::GREEN, 4.0f);
+            }
+            platform_debug_draw::capsule(r, pos, form.halfH, form.radius,
+                form.centerOffset, projectHouse, _dir, vel);
         }
+#endif
+        if (_paperOpen)
+            for (const auto& object : _levelData.objects)
+            {
+                if (object.scope != "house_interior" || !object.visible) continue;
+                if (object.type == "ui-panel" && object.behavior == "paper-overlay")
+                {
+                    const char* hex = object.color.c_str();
+                    const unsigned long rgb = std::strtoul(
+                        object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                    draw::rect(r, object.x, object.y, object.width, object.height,
+                        Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                             Uint8(rgb & 255), Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f) });
+                }
+                else if (object.type == "ui-sprite" && object.behavior == "paper-image")
+                    blit(r, cachedSprite(object.asset.c_str()), object.x, object.y,
+                         object.width, object.height);
+                else if (object.type == "ui-text" && object.behavior == "paper-continue")
+                {
+                    const char* hex = object.color.c_str();
+                    const unsigned long rgb = std::strtoul(
+                        object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                    textCenter(r, object.x, object.y, object.label,
+                        Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                             Uint8(rgb & 255), 255 }, object.scale);
+                }
+            }
         renderDialogue(r);
         _pause.render(r);
         return;
@@ -2087,54 +2388,83 @@ void PlatformLevelScene::render()
     auto SX = [&](float wx) { return (wx - _camX) * scale + 640.0f; };
     auto SY = [&](float wy) { return 360.0f - (wy - _camY) * scale; };
 
-    // Cielo semplice e uccellini a V, come nella demo HTML.
-    vGradient(r, 0, 0, 1280, 720, SKY, { 255, 224, 178, 255 });
-    for (int i = 0; i < 6; i++)
+    // Ambiente e sfondi sono istanze configurabili nel JSON.
+    constexpr float REST = 486.0f;
+    auto base = [&](float factor) {
+        return REST + (SY(2.5f) - REST) * factor;
+    };
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+
+    for (const auto& object : _levelData.objects)
     {
-        const float speed = 14.0f + hash01(i * 11) * 14.0f;
-        const bool toLeft = i % 3 == 2;
-        constexpr float SPAN = 1560.0f;
-        float bx = std::fmod(i * 317.0f +
-                             (toLeft ? -_time * speed : _time * speed) -
-                             _camX * 5.0f, SPAN);
-        if (bx < 0.0f)
-            bx += SPAN;
-        bx -= 140.0f;
-        const float by = 64.0f + hash01(i * 17 + 3) * 170.0f +
-                         std::sin(_time * 1.4f + i * 2.0f) * 5.0f;
-        const float size = 34.0f + hash01(i * 5) * 14.0f;
-        const int step = int(_time * 7.0f + i * 1.37f) % 4;
-        const int frame = step == 3 ? 1 : step;
-        blit(r, cachedSprite("bird_" + std::to_string((i % 2) * 3 + frame)),
-             bx, by, size, size, toLeft);
+        if (object.scope != "world" || !object.visible) continue;
+        if (object.type == "gradient")
+        {
+            vGradient(r, object.x, object.y, object.width, object.height,
+                      colorFromHex(object.color), colorFromHex(object.color2));
+        }
+        else if (object.type == "bird")
+        {
+            const bool toLeft = object.direction < 0;
+            constexpr float SPAN = 1560.0f;
+            float bx = std::fmod(object.x +
+                (toLeft ? -_time * object.speed : _time * object.speed) -
+                _camX * object.parallax, SPAN);
+            if (bx < 0.0f) bx += SPAN;
+            bx -= 140.0f;
+            const float by = object.y + std::sin(_time * 1.4f + object.phase) * 5.0f;
+            const int step = static_cast<int>(_time * 7.0f + object.phase) % 4;
+            const int frame = step == 3 ? 1 : step;
+            blit(r, cachedSprite("bird_" +
+                 std::to_string((static_cast<int>(object.phase / 1.37f) % 2) * 3 + frame)),
+                 bx, by, object.width, object.height, toLeft);
+        }
+        else if (object.type == "parallax-layer")
+        {
+            const float y = object.behavior == "camera-base"
+                ? base(object.range) + object.y : object.y;
+            float x = -std::fmod(_camX * object.parallax, object.width);
+            if (x > 0.0f) x -= object.width;
+            for (; x < 1280.0f; x += object.width - 1.0f)
+                art(r, object.asset.c_str(), 0, 1, x, y, object.width, object.height);
+        }
+        else if (object.type == "parallax-fx")
+        {
+            const float shift = _camX * object.parallax;
+            const int first = static_cast<int>(std::floor(shift / object.spacing));
+            const float y = base(object.phase) + object.y;
+            for (int i = first - 1; i < first + object.repeatX - 1; ++i)
+            {
+                const float x = i * object.spacing - shift +
+                    hash01(i + 40) * object.range;
+                art(r, object.asset.c_str(), 0, 1, x, y,
+                    object.width, object.height);
+            }
+        }
+        else if (object.type == "fx")
+        {
+            const float x = SX(object.x) - object.width * 0.5f;
+            const float y = SY(groundY(object.x)) - object.height + 4.0f;
+            art(r, object.asset.c_str(), 0, 1, x, y, object.width, object.height);
+        }
+        else if (object.type == "rect")
+        {
+            const float y = object.behavior == "camera-base"
+                ? base(object.range) + object.y : object.y;
+            draw::rect(r, object.x, y, object.width, object.height,
+                       colorFromHex(object.color));
+        }
     }
 
-    // Parallasse: montagne, colline, alberi lontani.
-    auto layer = [&](const char* name, float speed, float y, float w, float h) {
-        float x = -std::fmod(_camX * speed, w);
-        if (x > 0) x -= w;
-        for (; x < 1280.0f; x += w - 1) art(r, name, 0, 1, x, y, w, h);
-    };
-    // Piu' un piano e' lontano, meno segue la telecamera,
-    // in orizzontale e in verticale. Uccelli dietro a tutto.
-    constexpr float REST = 486.0f; // terreno a schermo a camera ferma
-    auto base = [&](float f) { return REST + (SY(2.5f) - REST) * f; };
-    layer("mountains", 4.0f, base(0.15f) - 414, 1024, 400);
-    layer("hills", 12.0f, base(0.35f) - 315, 1024, 400);
-    draw::rect(r, 0, base(0.35f) + 80, 1280, 720, Col{ 102, 160, 100, 255 });
-    const float shift = _camX * 22.0f;
-    const int first = int(std::floor(shift / 190.0f));
-    draw::rect(r, 0, base(0.6f) + 2, 1280, 720, Col{ 88, 142, 90, 255 });
-    draw::rect(r, 0, base(0.6f) + 2, 1280, 4, Col{ 128, 182, 112, 255 });
-    for (int i = first - 1; i < first + 9; i++)
-    {
-        const float x = i * 190.0f - shift + hash01(i + 40) * 80.0f;
-        art(r, "tree_far", 0, 1, x, base(0.6f) - 58, 48, 64);
-    }
-    for (float x : { 4.0f, 14.0f, 29.9f })
-        art(r, "tree", 0, 1, std::floor(SX(x)) - 72, std::floor(SY(groundY(x))) - 188, 144, 192);
     // Griglia mondo: una linea ogni metro, assi piu' forti,
     // coordinate ogni 5 metri.
+#ifdef DEBUG
     if (_gridVisible)
     {
         const float left = _camX - 660.0f / scale;
@@ -2164,19 +2494,26 @@ void PlatformLevelScene::render()
                      "Y" + std::to_string(gy), DARK, 1.5f);
         }
     }
+#endif
 
     renderGround(r, scale);
     renderPuzzleWorld(r, scale);
 
-    const float nestY = SY(groundY(level_clean::EGG_X)) + 2;
-    pix(r, "fieno", SX(level_clean::EGG_X), nestY);
-    if (!_eggCollected)
-        art(r, "egg", 0, 1, SX(level_clean::EGG_X) - 11 * _zoom,
-            nestY - 36 * _zoom, 22 * _zoom, 29 * _zoom);
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope == "world" && object.id == "village_egg" && !_eggCollected)
+        {
+            const float nestY = SY(groundY(object.x)) + 2.0f;
+            art(r, object.asset.c_str(), 0, 1,
+                SX(object.x) - object.width * 0.5f * _zoom,
+                nestY - 36.0f * _zoom,
+                object.width * _zoom, object.height * _zoom);
+        }
+    }
 
     // Coccode sopra il terreno, sotto i collider debug.
-    const b2Vec2 pos = b2Body_GetPosition(_player);
-    const b2Vec2 vel = b2Body_GetLinearVelocity(_player);
+    const PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    const PlatformPhysics::Vec2 vel = _physics.playerVelocity();
     const FormSpec form = formSpec(_animal);
     const float px = SX(pos.x);
     const float feetY = SY(pos.y - form.halfH);
@@ -2199,73 +2536,80 @@ void PlatformLevelScene::render()
         actor.time = _time * 0.5f;
     coccode_actor::drawCoccode(r, px, feetY, SPRITE_H * _zoom, actor);
     if (_eggCollected)
-        art(r, "egg", 0, 1, px - 9 * _zoom, feetY - 56 * _zoom, 18 * _zoom, 24 * _zoom);
     {
-        const float gx = (28.7f - _camX) * scale + 640.0f;
-        const float gy = 360.0f - (2.5f - _camY) * scale;
-        const float open = std::clamp((_gateOpenT - 0.25f) / 0.75f, 0.0f, 1.0f);
-        const SDL_Rect clip{ 0, 0, 1280, int(std::floor(gy)) };
-        SDL_RenderSetClipRect(r, &clip);
-        pix(r, "cancello", gx, gy + open * open * (3 - 2 * open) * 74);
-        SDL_RenderSetClipRect(r, nullptr);
-        draw::rect(r, gx - 19, gy - 3, 38, 6, Col{ 104, 98, 108, 255 });
-        if (_gateOpenT < 0.5f)
-            pix(r, "lucchetto", gx, gy - 24 + _gateOpenT * _gateOpenT * 90);
+        const LevelObjectData* carriedEgg = findObject("carried_egg_visual");
+        if (carriedEgg)
+            art(r, carriedEgg->asset.c_str(), carriedEgg->stateIndex, carriedEgg->frameCount,
+                px + carriedEgg->offsetX * _zoom, feetY + carriedEgg->offsetY * _zoom,
+                carriedEgg->width * _zoom, carriedEgg->height * _zoom, carriedEgg->rotation);
+    }
+    {
+        const LevelObjectData* gate = nullptr;
+        const LevelObjectData* lock = nullptr;
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "world") continue;
+            if (object.id == "mill_gate") gate = &object;
+            else if (object.id == "gate_lock") lock = &object;
+        }
+        if (gate)
+        {
+            const float gx = SX(gate->x);
+            const float gy = SY(gate->y);
+            const float open = std::clamp((_gateOpenT - 0.25f) / 0.75f, 0.0f, 1.0f);
+            const SDL_Rect clip{ 0, 0, 1280, int(std::floor(gy)) };
+            SDL_RenderSetClipRect(r, &clip);
+            pix(r, gate->asset, gx, gy + open * open * (3 - 2 * open) * gate->range,
+                std::max(1, static_cast<int>(std::round(gate->scale))));
+            SDL_RenderSetClipRect(r, nullptr);
+            const char* trackHex = gate->color3.c_str();
+            const unsigned long trackRgb = std::strtoul(
+                gate->color3.size() && gate->color3[0] == '#' ? trackHex + 1 : trackHex,
+                nullptr, 16);
+            draw::rect(r, gx - gate->width * PPM * _zoom * 0.5f,
+                gy - gate->trackOffsetY, gate->width * PPM * _zoom, gate->trackHeight,
+                Col{ Uint8((trackRgb >> 16) & 255), Uint8((trackRgb >> 8) & 255),
+                     Uint8(trackRgb & 255), 255 });
+            if (_gateOpenT < 0.5f && lock)
+                pix(r, lock->asset, SX(lock->x),
+                    SY(lock->y) + _gateOpenT * _gateOpenT * lock->range,
+                    std::max(1, static_cast<int>(std::round(lock->scale))));
+        }
     }
     _particles.render(r, _camX * PPM - 640.0f, -_camY * PPM - 360.0f);
 
-    // Collider veri, gialli spessi come il suo DrawOBB.
+#ifdef DEBUG
     if (_collidersVisible)
     {
-        for (const Solid& p : _solids)
+        const auto projectWorld = [&](PlatformPhysics::Vec2 p) {
+            return SDL_FPoint{ SX(p.x), SY(p.y) };
+        };
+        for (const Solid& solid : _solids)
         {
-            if (p.maxX < _camX - 12.0f || p.minX > _camX + 12.0f)
+            if (solid.maxX < _camX - 12.0f || solid.minX > _camX + 12.0f)
                 continue;
-            const int count = int(p.vertices.size());
-            for (int i = 0; i < count; i++)
-            {
-                const b2Vec2 a = p.vertices[i];
-                const b2Vec2 b = p.vertices[(i + 1) % count];
-                line(r, SX(a.x), SY(a.y), SX(b.x), SY(b.y),
-                     DEBUG_YELLOW, 3.0f);
-            }
-            // Superficie camminabile verde, anche obliqua: i piedi
-            // devono appoggiarsi su questa linea consecutiva.
-            line(r, SX(p.minX), SY(p.surfaceLeftY),
-                 SX(p.maxX), SY(p.surfaceRightY), DEBUG_GREEN, 4.0f);
+            platform_debug_draw::polygon(r, solid.vertices, projectWorld);
+            platform_debug_draw::segment(r,
+                { solid.minX, solid.surfaceLeftY },
+                { solid.maxX, solid.surfaceRightY },
+                projectWorld, draw::GREEN, 4.0f);
         }
-
-        // Capsula vera della forma corrente: due cerchi e lati.
-        const float cx = SX(pos.x);
-        const float cyTop = SY(pos.y + form.centerOffset);
-        const float cyBottom = SY(pos.y - form.centerOffset);
-        const float rad = form.radius * scale;
-        circleOutline(r, cx, cyTop, rad, DEBUG_YELLOW);
-        circleOutline(r, cx, cyBottom, rad, DEBUG_YELLOW);
-        line(r, cx - rad, cyTop, cx - rad, cyBottom, DEBUG_YELLOW, 4.0f);
-        line(r, cx + rad, cyTop, cx + rad, cyBottom, DEBUG_YELLOW, 4.0f);
-
-        cross(r, cx, SY(pos.y), 9.0f, DEBUG_RED);          // centro
-        cross(r, cx, feetY, 8.0f, DEBUG_GREEN);            // piedi
-        cross(r, SX(SPAWN_X), SY(SPAWN_FEET_Y), 12.0f, DEBUG_CYAN);
-        text(r, SX(SPAWN_X) + 14.0f, SY(SPAWN_FEET_Y) - 8.0f,
-             "SPAWN PIEDI", DARK, 1.5f);
-
-        // Direzione guardata e velocita' vera.
-        line(r, cx, SY(pos.y), cx + float(_dir) * 46.0f, SY(pos.y),
-             ORANGE, 4.0f);
-        line(r, cx, SY(pos.y),
-             SX(pos.x + vel.x * 0.25f), SY(pos.y + vel.y * 0.25f),
-             DEBUG_CYAN, 4.0f);
+        platform_debug_draw::capsule(r, pos, form.halfH, form.radius,
+            form.centerOffset, projectWorld, _dir, vel);
+        platform_debug_draw::cross(r, { _levelData.spawnX,
+            _levelData.spawnFeetY + form.halfH }, projectWorld, 12.0f, draw::SKY);
+        const SDL_FPoint spawn = projectWorld(
+            { _levelData.spawnX, _levelData.spawnFeetY + form.halfH });
+        text(r, spawn.x + 14.0f, spawn.y - 8.0f, "SPAWN PIEDI", DARK, 1.5f);
     }
 
-    // Pannello debug: i numeri da guardare quando salta male.
+    // Il pannello diagnostico originale del Mulino resta disponibile con F1.
     if (_debugPanel)
     {
         roundedRect(r, 18, 18, 430, 380, 14, { 24, 24, 28, 205 });
         float y = 34.0f;
-        auto row = [&](const std::string& s, Col c = CREAM) {
-            text(r, 38, y, s, c, 2.0f);
+        auto row = [&](const std::string& s, Col color = CREAM) {
+            text(r, 38, y, s, color, 2.0f);
             y += 27.0f;
         };
         row("LIVELLO CLEAN", YELLOW);
@@ -2290,12 +2634,31 @@ void PlatformLevelScene::render()
         row(std::string("COLLIDER C ") + (_collidersVisible ? "ON" : "OFF") +
             " GRID G " + (_gridVisible ? "ON" : "OFF"));
     }
+#endif
 
     if (_toastTime > 0.0f && !_puzzleOpen)
-    {
-        roundedRect(r, 440, 92, 400, 46, 12, { 24, 24, 28, 205 });
-        textCenter(r, 640, 106, _toast, YELLOW, 2.0f);
-    }
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "world_ui" || !object.visible) continue;
+            if (object.type == "ui-panel" && object.behavior == "toast-panel")
+            {
+                const char* hex = object.color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                roundedRect(r, object.x, object.y, object.width, object.height,
+                    object.range, Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                        Uint8(rgb & 255), Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f) });
+            }
+            else if (object.type == "ui-text" && object.behavior == "toast-text")
+            {
+                const char* hex = object.color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                textCenter(r, object.x, object.y, _toast,
+                    Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                         Uint8(rgb & 255), 255 }, object.scale);
+            }
+        }
     renderDialogue(r);
     if (_puzzleOpen)
         renderPuzzle(r);

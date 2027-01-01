@@ -1,4 +1,6 @@
 #include "PorcileScene.h"
+#include "Physics/PlatformDebugDraw.h"
+#include "PuzzleUI.h"
 #include "Controllers/PlatformController.h"
 #include "CoccodeActor.h"
 #include "CoccodeGame.h"
@@ -6,7 +8,9 @@
 #include <SDL_image.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <map>
+#include <vector>
 
 using namespace lordcambion;
 using namespace draw;
@@ -14,30 +18,39 @@ namespace pp = pig_puzzle;
 
 namespace
 {
-    constexpr float PX = 330, PY = 50;   // recinto nella schermata enigma
+    Col colorFromHex(const std::string& value)
+    {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    }
+
     constexpr int T = 32;                // tile 16x16 disegnato x2
+    constexpr float PHYSICS_PPM = PlatformController::PIXELS_PER_METER;
+    constexpr float WORLD_HEIGHT = 720.0f;
+    constexpr float GROUND_DEPTH = 900.0f;
+
+    struct FormSpec
+    {
+        float halfH;
+        float radius;
+        float centerOffset;
+    };
+    // Stesse capsule del Mulino. Il suo zoom 1.6 con 40 px/m
+    // equivale ai 64 px/m usati dal Porcile.
+    constexpr FormSpec COCCODE_FORM = { 0.36f, 0.17f, 0.19f };
+    constexpr FormSpec POLLO_FORM = { 0.24f, 0.13f, 0.11f };
+
+    FormSpec formSpec(bool animal)
+    {
+        return animal ? POLLO_FORM : COCCODE_FORM;
+    }
+
     // Livello a scorrimento, y verso il basso. Salite di mezzo
     // tile per tile, cosi' i tile combaciano.
-    constexpr float LENGTH = 3392.0f;
-    const float HILLS[][2] = { { 0, 560 }, { 512, 560 }, { 640, 496 }, { 1152, 496 }, { 1280, 560 },
-                               { 2048, 560 }, { 2240, 464 }, { 3392, 464 } };
-    float groundY(float x)
-    {
-        for (int i = 1; i < 8; i++)
-            if (x <= HILLS[i][0])
-                return HILLS[i - 1][1] + (HILLS[i][1] - HILLS[i - 1][1]) *
-                       (x - HILLS[i - 1][0]) / (HILLS[i][0] - HILLS[i - 1][0]);
-        return HILLS[7][1];
-    }
-    // Piattaforme (si reggono solo da sopra): x, larghezza, quota.
-    const float LEDGES[][3] = { { 768, 96, 432 }, { 896, 128, 368 }, { 1024, 192, 304 },  // assi e tettoia
-                                { 2720, 96, 400 }, { 2848, 128, 336 } };                  // balle di fieno
-
     enum Spot { SIGN, SETOLA, BRUNILDE, PIPPO, LINE, PUDDLE, CARROTS, HAY, TROUGH, CRATE, PENGATE, SPOTS };
-    struct Place { float x, y; };        // dove si sta per interagire
-    const Place PLACES[SPOTS] = {
-        { 300, 560 }, { 1360, 560 }, { 2360, 464 }, { 3180, 464 }, { 420, 560 }, { 1216, 528 },
-        { 2580, 464 }, { 2912, 336 }, { 1960, 560 }, { 1130, 304 }, { 1660, 560 } };
 
     // Tutto quello che si vede e' un'immagine: qui stanno le texture.
     SDL_Texture* texture(SDL_Renderer* r, const std::string& name)
@@ -58,20 +71,23 @@ namespace
     }
 
     // Sprite ingrandita k volte, centrata in cx e appoggiata a bottom.
-    void art(SDL_Renderer* r, const std::string& name, float cx, float bottom, int k = 2)
+    void art(SDL_Renderer* r, const std::string& name, float cx, float bottom,
+             float scale = 2.0f, double angle = 0.0, bool flip = false)
     {
         int w = 0, h = 0;
         SDL_Texture* t = texture(r, "art/" + name);
         if (t && !SDL_QueryTexture(t, nullptr, nullptr, &w, &h))
-            image(r, "art/" + name, std::floor(cx) - w * k / 2, bottom - h * k, float(w * k), float(h * k));
+            image(r, "art/" + name, std::floor(cx) - w * scale * 0.5f,
+                  bottom - h * scale, float(w) * scale, float(h) * scale, angle, flip);
     }
 
     // Riempie un rettangolo ripetendo un tile 16x16.
-    void tiles(SDL_Renderer* r, const std::string& name, float x, float y, int cols, int rows)
+    void tiles(SDL_Renderer* r, const std::string& name, float x, float y,
+               int cols, int rows, float size)
     {
         for (int i = 0; i < cols; i++)
             for (int j = 0; j < rows; j++)
-                image(r, "art/porcile/" + name, x + i * T, y + j * T, T, T);
+                image(r, "art/porcile/" + name, x + i * size, y + j * size, size, size);
     }
 
     // Riquadro a nove tasselli: angoli fissi, lati e centro stirati.
@@ -90,32 +106,29 @@ namespace
             }
     }
 
-    void beast(SDL_Renderer* r, const std::string& id, float x, float feet, float size,
-               int dir, float time)
+    void beast(SDL_Renderer* r, const std::string& id, const std::string& shadowAsset,
+               float x, float feet, float size, int dir, float time, float opacity,
+               float shadowOffsetX, float shadowOffsetY, float shadowWidth, float shadowHeight)
     {
-        image(r, "art/porcile/ombra", x - size * 0.28f, feet - size * 0.07f, size * 0.56f, size * 0.14f);
-        coccode_actor::drawAnimal(r, id, x, feet, size, dir, time, 0.84f);
-    }
-
-    // Segni particolari dei tre maiali degli indizi.
-    void pigMark(SDL_Renderer* r, int i, float x, float y)
-    {
-        if (i == pp::BOW) art(r, "porcile/fiocco", x, y - 32);
-        if (i == pp::MUD) art(r, "porcile/macchie", x, y - 8);
-        if (i == pp::HAT) art(r, "porcile/cappello", x, y - 40);
+        if (!shadowAsset.empty())
+            image(r, shadowAsset, x + size * shadowOffsetX, feet + size * shadowOffsetY,
+                  size * shadowWidth, size * shadowHeight);
+        coccode_actor::drawAnimal(r, id, x, feet, size, dir, time, opacity);
     }
 
     // Staccionata in qualsiasi direzione: traverse ripetute e ruotate.
-    void fence(SDL_Renderer* r, float x1, float y1, float x2, float y2)
+    void fence(SDL_Renderer* r, const std::string& asset,
+               float x1, float y1, float x2, float y2,
+               float spacing, float thickness, float offsetY)
     {
         const float len = std::hypot(x2 - x1, y2 - y1);
         const double angle = std::atan2(y2 - y1, x2 - x1) * 180.0 / 3.14159265;
-        const int n = std::max(1, int(len / 32.0f + 0.5f));
+        const int n = std::max(1, int(len / std::max(1.0f, spacing) + 0.5f));
         for (int i = 0; i < n; i++)
         {
             const float f = (i + 0.5f) / n;
-            image(r, "art/porcile/traversa", x1 + (x2 - x1) * f - len / n / 2 - 1,
-                  y1 + (y2 - y1) * f - 6, len / n + 2, 12, angle);
+            image(r, asset, x1 + (x2 - x1) * f - len / n / 2 - 1,
+                  y1 + (y2 - y1) * f - offsetY, len / n + 2, thickness, angle);
         }
     }
 
@@ -124,15 +137,130 @@ namespace
         return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
     }
 
-    // Tasti dell'enigma: conferma, cancella, suggerimento, esci.
-    const SDL_FRect BUTTONS[4] = { { 1000, 560, 240, 60 }, { 1000, 480, 240, 60 },
-                                   { 1000, 80, 240, 60 }, { 1000, 160, 240, 60 } };
+    int interactionIndex(const std::string& id)
+    {
+        if (id == "SIGN") return SIGN;
+        if (id == "SETOLA") return SETOLA;
+        if (id == "BRUNILDE") return BRUNILDE;
+        if (id == "PIPPO") return PIPPO;
+        if (id == "LINE") return LINE;
+        if (id == "PUDDLE") return PUDDLE;
+        if (id == "CARROTS") return CARROTS;
+        if (id == "HAY") return HAY;
+        if (id == "TROUGH") return TROUGH;
+        if (id == "CRATE") return CRATE;
+        if (id == "PENGATE") return PENGATE;
+        return -1;
+    }
+
+
+    // Layout e asset dei controlli dell'enigma provengono dal JSON.
 }
 
-PorcileScene::PorcileScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1))
+PorcileScene::PorcileScene()
+    : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
+      _levelData(LevelData::loadById("porcile"))
 {
+    _x = _levelData.spawnX;
+    _y = _levelData.spawnFeetY;
+
+    buildPhysics();
+    createPlayerBody(_x, _y, { 0.0f, 0.0f });
+
     setBlocking(true);
-    say("COCCODE", "Il porcile di Sora Setola... che parapiglia!", "Sara' meglio guardarsi in giro. E chiedere.");
+    for (const auto& object : _levelData.objects)
+        if (object.id == "scene_intro_dialogue")
+        {
+            say(object.dialogueTitle, object.dialogueLine1, object.dialogueLine2);
+            break;
+        }
+}
+
+PorcileScene::~PorcileScene() = default;
+
+void PorcileScene::buildPhysics()
+{
+    // Il terreno segue gli stessi punti di superficie del JSON.
+    // Ogni tratto diventa un solido Box2D sotto la superficie;
+    // i segmenti condividono esattamente i vertici: nessuna sovrapposizione
+    // che possa creare piccoli gradini/pareti invisibili ai cambi di pendenza.
+    for (std::size_t i = 1; i < _levelData.ground.size(); ++i)
+    {
+        const auto& a = _levelData.ground[i - 1];
+        const auto& b = _levelData.ground[i];
+        const float dx = b[0] - a[0];
+        if (dx <= 0.0f)
+            continue;
+        const float x1 = a[0];
+        const float x2 = b[0];
+        const float y1 = a[1];
+        const float y2 = b[1];
+        _physics.addStaticPolygon({
+            { x1 / PHYSICS_PPM, (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM },
+            { x2 / PHYSICS_PPM, (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM },
+            { x2 / PHYSICS_PPM, (WORLD_HEIGHT - y2) / PHYSICS_PPM },
+            { x1 / PHYSICS_PPM, (WORLD_HEIGHT - y1) / PHYSICS_PPM }
+        });
+    }
+
+    // Le piattaforme del Porcile sono oggetti JSON: il bordo
+    // superiore e' la superficie di appoggio, altezza e larghezza
+    // provengono dall'oggetto grafico.
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "world" || object.type != "platform" ||
+            !object.visible || object.width <= 0.0f)
+            continue;
+        _physics.addOneWayPlatform(
+            object.x / PHYSICS_PPM,
+            (object.x + object.width) / PHYSICS_PPM,
+            (WORLD_HEIGHT - object.y) / PHYSICS_PPM);
+    }
+
+    // Limiti laterali fisici del livello.
+    constexpr float WALL_HALF_WIDTH = 8.0f;
+    const float top = -100.0f;
+    const float bottom = GROUND_DEPTH;
+    for (const float x : { 0.0f, _levelData.length })
+    {
+        _physics.addStaticPolygon({
+            { (x - WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
+            { (x + WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - bottom) / PHYSICS_PPM },
+            { (x + WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - top) / PHYSICS_PPM },
+            { (x - WALL_HALF_WIDTH) / PHYSICS_PPM, (WORLD_HEIGHT - top) / PHYSICS_PPM }
+        });
+    }
+}
+
+void PorcileScene::createPlayerBody(float feetX, float feetY, PlatformPhysics::Vec2 velocity)
+{
+    const FormSpec form = formSpec(_animal);
+    _physics.createPlayer(
+        { feetX / PHYSICS_PPM, (WORLD_HEIGHT - feetY) / PHYSICS_PPM },
+        { form.halfH, form.radius, form.centerOffset }, velocity);
+}
+
+void PorcileScene::transformPlayer()
+{
+    if (!_physics.hasPlayer())
+        return;
+
+    const FormSpec oldForm = formSpec(_animal);
+    const PlatformPhysics::Vec2 position = _physics.playerPosition();
+    const PlatformPhysics::Vec2 velocity = _physics.playerVelocity();
+    const float feetX = position.x * PHYSICS_PPM;
+    const float feetY = WORLD_HEIGHT -
+        (position.y - oldForm.halfH) * PHYSICS_PPM;
+
+    _physics.destroyPlayer();
+    _animal = !_animal;
+    if (_animal)
+        _gliding = false;
+    createPlayerBody(feetX, feetY, velocity);
+    _x = feetX;
+    _y = feetY;
+    _vx = velocity.x * PHYSICS_PPM;
+    _vy = -velocity.y * PHYSICS_PPM;
 }
 
 void PorcileScene::say(const std::string& name, const std::string& a, const std::string& b)
@@ -140,165 +268,318 @@ void PorcileScene::say(const std::string& name, const std::string& a, const std:
     _name = name; _line1 = a; _line2 = b;
 }
 
+float PorcileScene::groundY(float x) const
+{
+    const auto& points = _levelData.ground;
+    for (std::size_t i = 1; i < points.size(); ++i)
+        if (x <= points[i][0])
+        {
+            const float span = points[i][0] - points[i - 1][0];
+            return points[i - 1][1] + (points[i][1] - points[i - 1][1]) * (x - points[i - 1][0]) / span;
+        }
+    return points.back()[1];
+}
+
+float PorcileScene::penOriginX() const
+{
+    return _levelData.penViewport[0];
+}
+
+float PorcileScene::penOriginY() const
+{
+    return _levelData.penViewport[1];
+}
+
+float PorcileScene::penWidth() const
+{
+    return _levelData.penViewport[2];
+}
+
+float PorcileScene::penHeight() const
+{
+    return _levelData.penViewport[3];
+}
+
+
 int PorcileScene::nearest() const
 {
     int best = -1;
-    float dist = 70.0f;
-    for (int i = 0; i < SPOTS; i++)
+    float bestDistance = 1.0e9f;
+    for (const auto& object : _levelData.objects)
     {
-        const float d = std::fabs(_x - PLACES[i].x);
-        if (d < dist && std::fabs(_y - PLACES[i].y) < 40.0f) { dist = d; best = i; }
+        // I trigger sono logica di gioco: la loro attivazione non dipende
+        // dalla visibilita' del relativo elemento grafico.
+        if (object.type != "interaction")
+            continue;
+
+        const int index = interactionIndex(object.interaction);
+        if (index < 0) continue;
+
+        const float dx = std::fabs(_x - object.x);
+        const float dy = std::fabs(_y - object.y);
+        const float range = object.interactionRange > 0.0f
+            ? object.interactionRange : 70.0f;
+        const float verticalRange = object.interactionVerticalRange > 0.0f
+            ? object.interactionVerticalRange : 40.0f;
+        if (dx >= range || dy >= verticalRange) continue;
+
+        if (dx < bestDistance)
+        {
+            bestDistance = dx;
+            best = index;
+        }
     }
     return best;
 }
 
-// Corsa, salto e planata con gli stessi valori del mulino.
-void PorcileScene::step(float dt, float move, bool jump)
+float PorcileScene::resolveGroundPenetration(float previousX,
+                                                   float previousFeetY,
+                                                   float previousVelocityY)
 {
-    const float target = move * (_animal ? 166.0f : 269.0f);
-    const float accel = (_grounded ? 1150.0f : 640.0f) * dt;
-    _vx += std::clamp(target - _vx, -accel, accel);
-    if (move != 0) _dir = move > 0 ? 1 : -1;
-    _coyote = _grounded ? 0.12f : _coyote - dt;
-    if (jump && !_jumpWas && _coyote > 0.0f) { _vy = -563.0f; _coyote = 0.0f; _grounded = false; }
-    if (!jump && _vy < -205.0f) _vy = -205.0f;              // salto corto
-    _jumpWas = jump;
-    _gliding = !_animal && jump && !_grounded && _vy > 0.0f;
-    _vy = std::min(_vy + 1792.0f * dt, _gliding ? 90.0f : 640.0f);
+    // Correzione di sicurezza condivisa con il Mulino: Box2D risolve
+    // il contatto, questo passaggio elimina soltanto la penetrazione
+    // residua quando il personaggio stava cadendo sopra il terreno.
+    const FormSpec form = formSpec(_animal);
+    PlatformPhysics::Vec2 pos = _physics.playerPosition();
+    PlatformPhysics::Vec2 vel = _physics.playerVelocity();
+    const float feet = pos.y - form.halfH;
+    const float surfaceY = (WORLD_HEIGHT - groundY(pos.x * PHYSICS_PPM)) /
+                           PHYSICS_PPM;
+    const float previousSurfaceY =
+        (WORLD_HEIGHT - groundY(previousX * PHYSICS_PPM)) / PHYSICS_PPM;
+    const bool cameFromAbove = previousFeetY >= previousSurfaceY - 0.04f;
+    const bool fallingOrResting =
+        previousVelocityY <= 0.6f && vel.y <= 0.6f;
+    const float penetration = surfaceY - feet;
 
-    const float prevY = _y;
-    const bool wasGrounded = _grounded;
-    _x = std::clamp(_x + _vx * dt, 24.0f, LENGTH - 24.0f);
-    _y += _vy * dt;
-    _grounded = false;
+    if (!cameFromAbove || !fallingOrResting ||
+        penetration <= 0.001f || penetration > 0.60f)
+        return 0.0f;
+
+    pos.y = surfaceY + form.halfH + 0.002f;
+    if (vel.y < 0.0f)
+        vel.y = 0.0f;
+    _physics.setPlayerPosition(pos);
+    _physics.setPlayerVelocity(vel);
+    return penetration;
+}
+
+// Movimento deciso dal controller condiviso; gravita', contatti e
+// risoluzione delle collisioni sono gestiti interamente da Box2D.
+void PorcileScene::step(float dt, const PlatformInput& input)
+{
+    const FormSpec form = formSpec(_animal);
+    PlatformPhysics::Vec2 velocity = _physics.playerVelocity();
+
+    PlatformMotion motion{
+        velocity.x, velocity.y, _coyote, _dir, _gliding
+    };
+    const PlatformJump jump = PlatformController::apply(
+        motion, input, _animal, _grounded, 0, dt);
+    if (jump == PlatformJump::GROUND)
+        _grounded = false;
+
+    velocity = { motion.vx, motion.vy };
+    _physics.setPlayerVelocity(velocity);
+    
+    _coyote = motion.coyote;
+    _dir = motion.dir;
+    _gliding = motion.gliding;
+    _jumpWas = input.jumpHeld;
+
+    _physics.advance(dt, PlatformController::MAX_FALL_SPEED,
+        [this](PlatformPhysics::Vec2 previousPosition,
+               PlatformPhysics::Vec2 previousVelocity) {
+            const FormSpec currentForm = formSpec(_animal);
+            resolveGroundPenetration(
+                previousPosition.x,
+                previousPosition.y - currentForm.halfH,
+                previousVelocity.y);
+        });
+
+    const PlatformPhysics::Vec2 position = _physics.playerPosition();
+    velocity = _physics.playerVelocity();
+    _x = position.x * PHYSICS_PPM;
+    _y = WORLD_HEIGHT -
+        (position.y - form.halfH) * PHYSICS_PPM;
+    _vx = velocity.x * PHYSICS_PPM;
+    _vy = -velocity.y * PHYSICS_PPM;
+
+    // Grounded e coyote time usano la superficie reale configurata
+    // nel JSON, ma la posizione e' risolta dal solver Box2D.
     float floor = groundY(_x);
-    for (const auto& l : LEDGES)
-        if (_x > l[0] - 8 && _x < l[0] + l[1] + 8 && prevY <= l[2] + 1.0f && l[2] < floor)
-            floor = l[2];
-    // In discesa resta attaccato al terreno.
-    if (_vy >= 0.0f && (_y >= floor || (wasGrounded && floor - _y < 10.0f)))
+    const float radiusPixels = form.radius * PHYSICS_PPM;
+    for (const auto& platform : _levelData.platforms)
     {
-        _y = floor;
-        _vy = 0.0f;
-        _grounded = true;
+        if (_x > platform[0] - radiusPixels &&
+            _x < platform[0] + platform[1] + radiusPixels &&
+            _y <= platform[2] + 3.0f &&
+            platform[2] < floor)
+            floor = platform[2];
     }
-    if (_grounded && std::fabs(_vx) > 5.0f) _walk += dt * 10.0f;
+    _grounded = std::fabs(_y - floor) <= 3.0f && velocity.y <= 0.6f;
+    if (_grounded && std::fabs(_vx) > 5.0f)
+        _walk += dt * 10.0f;
 }
 
 // Gli animali si capiscono solo in forma di pollo, come all'hub.
+// I dialoghi sono dati di scena: il codice decide soltanto quale ramo mostrare.
 void PorcileScene::examine(int s)
 {
+    const LevelObjectData* source = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.type == "interaction" &&
+            interactionIndex(object.interaction) == s)
+        {
+            source = &object;
+            break;
+        }
+    if (!source) return;
+
+    auto sayConfigured = [&](bool alternate = false) {
+        const std::string& line1 = alternate && !source->dialogueAltLine1.empty()
+            ? source->dialogueAltLine1 : source->dialogueLine1;
+        const std::string& line2 = alternate && !source->dialogueAltLine2.empty()
+            ? source->dialogueAltLine2 : source->dialogueLine2;
+        say(source->dialogueTitle, line1, line2);
+    };
     if ((s == SETOLA || s == BRUNILDE || s == PIPPO) && !_animal)
     {
-        say(s == SETOLA ? "SORA SETOLA" : s == BRUNILDE ? "BRUNILDE" : "PIPPO",
-            s == SETOLA ? "GRUNF! GRU-GRUNF!" : s == BRUNILDE ? "MUUUU. MU." : "...SNIF.",
-            "Da eroe non ci capisci niente. Con T diventi pollo.");
+        say(source->dialogueTitle, source->dialogueHumanLine1,
+             source->dialogueHumanLine2);
         return;
     }
-    auto feather = [&](int i, const std::string& where) {
+    auto feather = [&](int i) {
         if (_feather[i]) return false;
         _feather[i] = true;
-        say(where, "Tra le assi spunta qualcosa di leggero...", "Hai trovato una PIUMA INDIZIO!");
+        say(source->dialogueTitle, source->dialogueFoundLine1,
+             source->dialogueFoundLine2);
         return true;
     };
     switch (s)
     {
     case SIGN:
         _clue[0] = true;
-        say("CARTELLO", "TRE STACCIONATE, DRITTE, DA PALETTO A PALETTO.",
-            "E MAI SOPRA UNA BESTIA: LA DIREZIONE.");
+        sayConfigured();
         break;
     case SETOLA:
         _clue[1] = true;
-        say("SORA SETOLA", "I miei sette tesori? Due nello stesso angolo e sono musate!",
-            "E la pecora e' tornata color cioccolato. Si strofina, quella.");
+        sayConfigured();
         break;
     case BRUNILDE:
-        say("BRUNILDE", "Io non spettegolo. Pero' la rana stanotte russava sul morbido.",
-            "Sul morbido e sul ROSSO. Muu-to come un pesce, eh.");
+        sayConfigured();
         break;
     case PIPPO:
-        say("PIPPO", "Il coniglio odia il sole. Cerca ombra, anche quella che cammina.",
-            "Il mazzuolo? Un manico spunta dal fieno. Io non mangio manici.");
+        sayConfigured();
         break;
     case LINE:
         _clue[2] = true;
-        say("STENDINO", "Due mollette vuote e un cartellino: FIOCCO ROSSO DELLA DOMENICA.",
-            "Impronte a zoccoletto portano dritte al porcile.");
+        sayConfigured();
         break;
     case PUDDLE:
         _clue[3] = true;
-        say("POZZANGHERA", "Fango rimestato e ciuffi di lana impiastricciati.",
-            "Qualcuno si e' rotolato qui, e la pecora gli si e' appiccicata.");
+        sayConfigured();
         break;
     case CARROTS:
         _clue[4] = true;
-        say("CAROTE ROSICCHIATE", "Fili di paglia intrecciata e pelo di coniglio.",
-            "Il chiodo del cappello di Sora Setola, li' accanto, e' vuoto.");
+        sayConfigured();
         break;
     case HAY:
         if (!_hammer)
         {
             _hammer = true;
-            say("FIENO", "Sotto il fieno c'e' un MAZZUOLO di legno!",
-                "Ora si possono piantare le staccionate.");
+            sayConfigured();
         }
-        else if (!feather(0, "FIENO"))
-            say("FIENO", "Solo fieno. E uno starnuto.", "");
+        else if (!feather(0))
+            sayConfigured(true);
         break;
     case TROUGH:
-        if (!feather(1, "ABBEVERATOIO"))
-            say("ABBEVERATOIO", "Acqua pulita. Strano, per un porcile.", "");
+        if (!feather(1))
+            sayConfigured(true);
         break;
     case CRATE:
-        if (!feather(2, "CASSE"))
-            say("CASSE", "C'e' scritto GHIANDE SCELTE. Dentro: bucce.", "");
+        if (!feather(2))
+            sayConfigured(true);
+        break;
+    case PENGATE:
+        _puzzleOpen = true;
+        _first = -1;
+        _msg.clear();
         break;
     default:
         _puzzleOpen = true;
         _first = -1;
         _msg.clear();
+        break;
     }
 }
 
 void PorcileScene::puzzleClick(float mx, float my)
 {
-    if (inside(mx, my, BUTTONS[3])) { _puzzleOpen = false; return; }
-    if (inside(mx, my, BUTTONS[1])) { _count = 0; _first = -1; return; }
-    if (inside(mx, my, BUTTONS[2]))
+    auto showMessage = [&](const char* id) {
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-message" && object.id == id)
+            {
+                message(object.label);
+                return;
+            }
+        _msg.clear();
+        _msgTime = 0.0f;
+    };
+    auto hitButton = [&](const char* id) {
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-button" && object.id == id)
+                return inside(mx, my, { object.x, object.y, object.width, object.height });
+        return false;
+    };
+    if (hitButton("puzzle_exit")) { _puzzleOpen = false; return; }
+    if (hitButton("puzzle_clear")) { _count = 0; _first = -1; return; }
+    if (hitButton("puzzle_hint"))
     {
         const int found = _feather[0] + _feather[1] + _feather[2];
-        if (_hints >= found) message("SERVE UN'ALTRA PIUMA INDIZIO");
+        if (_hints >= found) showMessage("puzzle_msg_need_hint");
         else _hints++;
         return;
     }
-    if (inside(mx, my, BUTTONS[0]))
+    if (hitButton("puzzle_confirm"))
     {
-        static const char* text_[] = {
-            "", "SERVONO TUTTE E TRE LE STACCIONATE", "DUE MAIALI INSIEME: VOLANO MUSATE!",
-            "LA RANA GRACIDA OFFESA: VUOLE IL SUO VICINO",
-            "LA PECORA BELA: NON E' COL SUO AMICO", "IL CONIGLIO PESTA LA ZAMPA: E IL MIO POSTO?" };
-        const pp::Result res = pp::check(_fences, _count);
+        static const char* messageIds[] = {
+            "", "puzzle_msg_missing_fences", "puzzle_msg_pigs_together",
+            "puzzle_msg_frog_wrong", "puzzle_msg_sheep_wrong", "puzzle_msg_rabbit_wrong"
+        };
+        const pp::Result res = pp::check(_fences, _count, _levelData.penAnimals, _levelData.penPosts);
         if (res == pp::OK)
         {
             _solved = true;
             _puzzleOpen = false;
-            say("SORA SETOLA", "Grunf! Ognuno a casa sua! Guarda cosa covava il coniglio...",
-                "Un UOVO del villaggio! Riportalo al pollaio.");
+            for (const auto& object : _levelData.objects)
+                if (object.id == "puzzle_solved_dialogue")
+                {
+                    say(object.dialogueTitle, object.dialogueLine1, object.dialogueLine2);
+                    break;
+                }
         }
-        else message(text_[res]);
+        else showMessage(messageIds[res]);
         return;
     }
-    if (!_hammer) { message("SENZA MAZZUOLO LE STACCIONATE NON SI PIANTANO"); return; }
-    for (int i = 0; i < pp::POSTS; i++)
+    if (!_hammer) { showMessage("puzzle_msg_need_hammer"); return; }
+    for (int i = 0; i < static_cast<int>(_levelData.penPosts.size()); i++)
     {
-        const auto p = pp::post(i);
-        if (std::hypot(mx - PX - p[0], my - PY - p[1]) > 22) continue;
+        const auto& p = _levelData.penPosts[i];
+        float radius = 22.0f;
+        for (const auto& post : _levelData.objects)
+            if (post.scope == "pen" && post.type == "post" &&
+                post.stateIndex == i)
+            {
+                if (post.range > 0.0f) radius = post.range;
+                break;
+            }
+        if (std::hypot(mx - penOriginX() - p[0], my - penOriginY() - p[1]) > radius) continue;
         if (_first < 0 || _first == i) _first = _first == i ? -1 : i;
-        else if (_count == 3) { message("HAI GIA' TRE STACCIONATE"); _first = -1; }
+        else if (_count == 3) { showMessage("puzzle_msg_three_fences"); _first = -1; }
         else
         {
-            if (!pp::allowed({ _first, i })) message("DI LI' NON PASSA: STESSO LATO O BESTIA DI MEZZO");
+            if (!pp::allowed({ _first, i }, _levelData.penAnimals, _levelData.penPosts)) showMessage("puzzle_msg_invalid_fence");
             else { _fences[_count++] = { _first, i }; _msgTime = 0; }
             _first = -1;
         }
@@ -306,8 +587,8 @@ void PorcileScene::puzzleClick(float mx, float my)
     }
     // Click su una staccionata gia' piantata: la si toglie.
     for (int j = 0; j < _count; j++)
-        if (std::fabs(pp::side(_fences[j], mx - PX, my - PY)) < 10 &&
-            inside(mx, my, { PX, PY, pp::SIZE, pp::SIZE }))
+        if (std::fabs(pp::side(_fences[j], mx - penOriginX(), my - penOriginY(), _levelData.penPosts)) < 10 &&
+            inside(mx, my, { penOriginX(), penOriginY(), penWidth(), penHeight() }))
         {
             _fences[j] = _fences[--_count];
             return;
@@ -321,10 +602,7 @@ void PorcileScene::event(SDL_Event& evt)
     if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
     {
         if (action == PauseMenu::MAIN_MENU) // porcile, pollaio
-        {
-            Game::instance()->popSceneLater();
-            Game::instance()->popSceneLater();
-        }
+            CoccodeGame::game()->popGameplaySceneLater(2);
         return;
     }
     const bool click = evt.type == SDL_MOUSEBUTTONDOWN && evt.button.button == SDL_BUTTON_LEFT;
@@ -341,13 +619,17 @@ void PorcileScene::event(SDL_Event& evt)
         return;
     }
     if (k == SDLK_ESCAPE) { _pause.open = true; _pause.sel = 0; }
+#ifdef DEBUG
+    else if (k == SDLK_c) _collidersVisible = !_collidersVisible;
+#endif
     else if (_solved) return;
-    else if (k == SDLK_t) _animal = !_animal;
+    else if (k == SDLK_t) transformPlayer();
     else if (k == SDLK_e && nearest() >= 0) examine(nearest());
 }
 
 void PorcileScene::update(float dt)
 {
+    _levelData.updateObjects(dt);
     if (_pause.open) return;
     dt = std::min(dt, 0.033f);
     _time += dt;
@@ -360,128 +642,170 @@ void PorcileScene::update(float dt)
         {
             _leaving = true;
             CoccodeGame::game()->progress.stage = 2;
-            Game::instance()->popSceneLater();
+            CoccodeGame::game()->popGameplaySceneLater();
         }
         return;
     }
     if (_puzzleOpen || !_name.empty()) return;
     const PlatformInput controls = PlatformController::read(false, _jumpWas);
-    // step() aggiorna _jumpWas dopo aver verificato il fronte di salita.
-    step(dt, controls.move, controls.jumpHeld);
-    _camX += (std::clamp(_x - 640.0f + _dir * 80.0f, 0.0f, LENGTH - 1280.0f) - _camX) *
+    step(dt, controls);
+    _camX += (std::clamp(_x - 640.0f + _dir * 80.0f, 0.0f, _levelData.length - 1280.0f) - _camX) *
              std::min(1.0f, dt * 5.0f);
 }
 
 void PorcileScene::renderWorld(SDL_Renderer* r)
 {
     const float cam = std::floor(_camX);
-    image(r, "art/cielo_giorno", 0, 0, 1280, 720);
-    for (int i = 0; i < 4; i++)
-        art(r, i % 2 ? "nuvola1" : "nuvola0",
-            std::fmod(i * 430.0f + _time * (8 + i * 3) - cam * 0.05f + 1760.0f, 1600.0f) - 160.0f,
-            130.0f + (i * 67) % 120, 1);
-    for (int i = 0; i < 5; i++)   // uccellini
-    {
-        const float bx = std::fmod(i * 317.0f + _time * (18.0f + i * 3) - cam * 0.08f + 1560.0f, 1560.0f) - 140.0f;
-        const float by = 70.0f + (i * 71) % 150 + std::sin(_time * 1.4f + i * 2.0f) * 5.0f;
-        Sprite* bird = coccode_actor::sprite("bird_" + std::to_string((i % 2) * 3 + int(_time * 7 + i) % 3));
-        if (bird)
-            bird->render(r, RectF(bx, by, 40, 40), [](const Vec2Df& p) { return p; },
-                         Point(1, 1), 0.0f, SDL_FLIP_NONE);
-    }
-    // Parallasse come al mulino: montagne, colline, alberi lontani.
-    auto layer = [&](const char* name, float speed, float y) {
-        for (float x = -std::fmod(cam * speed, 1024.0f); x < 1280.0f; x += 1023)
-            image(r, name, x, y, 1024, 400);
-    };
-    layer("fx/mountains", 0.1f, 72);
-    layer("fx/hills", 0.3f, 251);
-    draw::rect(r, 0, 540, 1280, 180, Col{ 88, 142, 90, 255 });  // argine
-    draw::rect(r, 0, 540, 1280, 4, Col{ 128, 182, 112, 255 });
-    for (int i = 0; i < 16; i++)
-        image(r, "fx/tree_far", i * 190.0f - cam * 0.55f, 480, 48, 64);
-    for (float x : { 120.0f, 2130.0f, 3300.0f })
-        image(r, "fx/tree", x - cam - 72, groundY(x) - 188, 144, 192);
+    const float tileSize = _levelData.terrainStyle.tileSize;
+    // Catalogo ordinato per profondita': gli elementi con depth < 0
+    // vengono disegnati dietro al terreno, gli altri davanti.
+    std::vector<const LevelObjectData*> orderedObjects;
+    orderedObjects.reserve(_levelData.objects.size());
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world" && object.visible)
+            orderedObjects.push_back(&object);
+    std::stable_sort(orderedObjects.begin(), orderedObjects.end(),
+        [](const LevelObjectData* a, const LevelObjectData* b) {
+            return a->depth < b->depth;
+        });
 
-    // Terreno a tile: erba (piana o in pendenza), terra, strato fondo.
-    const int first = int(cam) / T;
-    for (int c = first; c <= first + 40; c++)
+    auto renderLevelObject = [&](const LevelObjectData& object) {
+        if (object.condition == "solved" && !_solved) return;
+        const float worldX = object.x;
+        const float parallaxX = worldX - cam * object.parallax;
+        if (object.type == "art")
+        {
+            if (object.behavior == "drift")
+            {
+                const float wrapWidth = object.range > 0.0f ? object.range : 1600.0f;
+                const float margin = object.offsetX != 0.0f ? object.offsetX : 160.0f;
+                const float x = std::fmod(worldX + _time * object.speed -
+                    cam * object.parallax + wrapWidth + margin, wrapWidth) - margin;
+                art(r, object.asset, x, object.y, object.scale,
+                    object.rotation, object.flipX);
+            }
+            else if (object.width > 0.0f && object.height > 0.0f)
+                image(r, "art/" + object.asset, parallaxX - object.width * 0.5f,
+                      object.y - object.height, object.width, object.height,
+                      object.rotation, object.flipX);
+            else
+                art(r, object.asset, parallaxX, object.y, object.scale,
+                    object.rotation, object.flipX);
+        }
+        else if (object.type == "image")
+        {
+            image(r, object.asset, parallaxX - object.width * 0.5f,
+                  object.y, object.width, object.height,
+                  object.rotation, object.flipX);
+        }
+        else if (object.type == "parallax-layer")
+        {
+            const float width = object.width;
+            const float offset = std::fmod(cam * object.parallax, width);
+            for (float x = -offset; x < 1280.0f; x += width - 1.0f)
+                image(r, object.asset, x, object.y, width, object.height);
+        }
+        else if (object.type == "bird")
+        {
+            const float x = std::fmod(worldX + _time * object.speed -
+                cam * object.parallax + 1560.0f, 1560.0f) - 140.0f;
+            const float y = object.y + std::sin(_time *
+                (object.speedY > 0.0f ? object.speedY : 1.4f) + object.phase) *
+                (object.rangeY > 0.0f ? object.rangeY : 5.0f);
+            const int framesPerDirection = object.frameCount > 0 ? object.frameCount : 3;
+            const int directionCount = object.stateIndex > 0 ? object.stateIndex : 2;
+            const int frame = (static_cast<int>(object.phase) % directionCount) * framesPerDirection +
+                static_cast<int>(_time * (object.frameRate > 0.0f ? object.frameRate : 7.0f) +
+                                 object.phase) % framesPerDirection;
+            Sprite* bird = coccode_actor::sprite(object.asset + "_" + std::to_string(frame));
+            if (bird)
+                bird->render(r, RectF(x, y, object.width, object.height),
+                    [](const Vec2Df& p) { return p; }, Point(1, 1), 0.0f, SDL_FLIP_NONE);
+        }
+        else if (object.type == "rect")
+        {
+            const char* hex = object.color.c_str();
+            unsigned long rgb = std::strtoul(
+                object.color.size() && object.color[0] == '#' ? hex + 1 : hex,
+                nullptr, 16);
+            draw::rect(r, parallaxX, object.y, object.width, object.height,
+                Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                     Uint8(rgb & 255), 255 });
+        }
+        else if (object.type == "animal")
+        {
+            float x = worldX;
+            float feet = object.y;
+            int direction = object.direction;
+            if (object.behavior == "patrol" && object.range > 0.0f)
+            {
+                const float phase = _time * 0.5f + object.phase;
+                x += std::sin(phase) * object.range;
+                direction = std::cos(phase) >= 0.0f ? 1 : -1;
+                feet = groundY(x);
+            }
+            std::string animation = object.animation.empty() ? "idle" : object.animation;
+            if (!object.solvedAnimation.empty() && _solved)
+                animation = object.solvedAnimation;
+            beast(r, object.asset + "_" + animation, object.shadowAsset,
+                  x - cam, feet, object.width > 0.0f ? object.width : 72.0f,
+                  direction, _time, object.opacity, object.shadowOffsetX, object.shadowOffsetY,
+                  object.shadowWidth, object.shadowHeight);
+        }
+        else if (object.type == "fence")
+        {
+            fence(r, object.asset, worldX - cam, object.y,
+                  worldX + object.width - cam, object.y + object.height,
+                  object.spacing, object.thickness, object.offsetY);
+        }
+        else if (object.type == "tile-strip")
+        {
+            const int columns = std::max(1, static_cast<int>(std::ceil(object.width / tileSize)));
+            const int rows = std::max(1, static_cast<int>(std::ceil(object.height / tileSize)));
+            tiles(r, object.asset, worldX - cam, object.y, columns, rows, tileSize);
+        }
+        else if (object.type == "platform")
+        {
+            for (float offset = 0.0f; offset < object.width; offset += tileSize)
+            {
+                const float drawWidth = std::min(tileSize, object.width - offset);
+                image(r, "art/" + object.asset, worldX - cam + offset,
+                      object.y, drawWidth, object.height);
+            }
+        }
+
+    };
+    for (const LevelObjectData* object : orderedObjects)
+        if (object->depth < 0.0f) renderLevelObject(*object);
+
+    // Terreno procedurale: profilo, materiali e offset arrivano dal JSON.
+    const auto& terrain = _levelData.terrainStyle;
+    const int first = int(cam / tileSize);
+    const int visibleTiles = static_cast<int>(std::ceil(1280.0f / tileSize)) + 2;
+    for (int c = first; c <= first + visibleTiles; c++)
     {
-        const float x = c * T - cam, left = groundY(float(c * T)), right = groundY(float((c + 1) * T));
+        const float x = c * tileSize - cam;
+        const float left = groundY(float(c * tileSize));
+        const float right = groundY(float((c + 1) * tileSize));
         const float top = std::min(left, right);
-        for (float y = std::max(left, right) + 44; y < 720; y += T)
-            tiles(r, y > 660 ? "terra_fonda" : "terra", x, y, 1, 1);
-        tiles(r, "strato", x, 672, 1, 1);
+        for (float y = std::max(left, right) + terrain.soilOffset; y < 720; y += tileSize)
+            tiles(r, y > terrain.deepSoilY ? terrain.deepSoil : terrain.soil, x, y, 1, 1, tileSize);
+        tiles(r, terrain.base, x, terrain.baseY, 1, 1, tileSize);
         if (left == right)
-            image(r, c % 3 ? "art/porcile/erba" : "art/porcile/erba2", x, top - 20, T, 64);
+        {
+            const std::string& surface = c % 3 ? terrain.flatSurfaceA : terrain.flatSurfaceB;
+            image(r, surface, x, top - terrain.surfaceOffset, tileSize, 64);
+        }
         else
         {
             const float low = std::max(left, right);
-            image(r, "art/porcile/erba_salita", x, low - 20, T, 64, 0.0, right > left);
+            image(r, terrain.slopeSurface, x, low - terrain.surfaceOffset,
+                  tileSize, 64, 0.0, right > left);
         }
     }
-    // Sorprese sottoterra, come al mulino.
-    static const char* finds[6] = { "sasso", "osso", "teschio", "sasso", "tesoro", "osso" };
-    for (int i = 0; i < 6; i++)
-        art(r, finds[i], 260.0f + i * 560 - cam, 650.0f - (i % 3) * 12);
-    // Casa di Sora Setola, pali della tettoia, casse e piattaforme.
-    art(r, "casa", 1376 - cam, 560, 2);
-    for (float x : { 1040.0f, 1200.0f })
-        for (int j = 0; j < 6; j++) art(r, "porcile/palo", x - cam, 496.0f - j * 32);
-    // Impalcatura delle assi: montanti fino a terra e casse accatastate.
-    for (float x : { 776.0f, 856.0f, 904.0f, 1016.0f })
-        for (float y = groundY(x); y > (x < 890.0f ? 432.0f : 368.0f) + 20; y -= 32)
-            art(r, "porcile/palo", x - cam, y);
-    for (float x : { 816.0f, 944.0f, 976.0f })
-        for (int j = 0; j < (x == 976.0f ? 1 : 2); j++)
-            art(r, "cassa", x - cam, groundY(x) - j * 32);
-    // Balle di fieno accatastate sotto quelle su cui si sale.
-    if (SDL_Texture* bale = texture(r, "art/porcile/balla"))
-    {
-        SDL_SetTextureColorMod(bale, 205, 190, 170); // in ombra, dietro
-        for (const auto& l : LEDGES)
-            if (l[0] > 2000)
-                for (float y = l[2] + 32; y < groundY(l[0]); y += 32)
-                    for (int i = 0; i * T < l[1]; i++)
-                        image(r, "art/porcile/balla", l[0] - cam + i * T, y, T, 34);
-        SDL_SetTextureColorMod(bale, 255, 255, 255);
-    }
-    for (const auto& l : LEDGES)
-        for (int i = 0; i * T < l[1]; i++)
-            if (l[0] > 2000) image(r, "art/porcile/balla", l[0] - cam + i * T, l[2], T, 34);
-            else image(r, "art/porcile/asse", l[0] - cam + i * T, l[2], T, 20);
-    // Il porcile: fango, ospiti e staccionata bassa davanti.
-    tiles(r, "fango", 1472 - cam, 548, 14, 1);
-    static const char* ids[3] = { "rana", "pecora", "coniglio" };
-    for (int i = 0; i < pp::ANIMALS; i++)
-    {
-        const std::string id = i < pp::PIGS ? "maiale" : ids[i - pp::PIGS];
-        beast(r, id + (_solved ? "_azione" : "_idle"), 1500.0f + i * 43 - cam,
-              i % 2 ? 546.0f : 558.0f, 72, i % 2 ? 1 : -1, _time);
-    }
-    fence(r, 1472 - cam, 536, 1920 - cam, 536);
-    for (int i = 0; i <= 7; i++) art(r, "porcile/paletto", 1472 + i * 64.0f - cam, 562);
-    // Oggetti da esaminare.
-    art(r, "cartello", 300 - cam, 562);
-    art(r, "porcile/stendino", 420 - cam, 562);
-    art(r, "porcile/pozzanghera", 1216 - cam, groundY(1216) + 16);
-    art(r, "porcile/abbeveratoio", 1960 - cam, 564);
-    art(r, "porcile/carote", 2580 - cam, 468);
-    art(r, "fieno", 2912 - cam, 338);
-    for (float x : { 200.0f, 660.0f, 2080.0f, 2680.0f, 3330.0f })
-        art(r, "cespuglio", x - cam, groundY(x) + 4, 3);
-    for (float x : { 60.0f, 560.0f, 2000.0f, 2460.0f, 3040.0f })
-        art(r, "fiori", x - cam, groundY(x) + 2);
-    // Abitanti.
-    beast(r, "maiale_idle", 1420 - cam, 560, 112, -1, _time);
-    beast(r, "mucca_azione", 2420 - cam, 464, 128, -1, _time);
-    beast(r, "cerbiatto_idle", 3240 - cam, 464, 96, -1, _time);
-    for (int i = 0; i < 3; i++)      // pulcini in passeggiata
-    {
-        const float phase = _time * 0.5f + i * 0.5f;
-        const float x = 2150 + std::sin(phase) * 60;
-        beast(r, "pulcino_walk", x - cam, groundY(x), 48, std::cos(phase) > 0 ? 1 : -1, _time);
-    }
+    for (const LevelObjectData* object : orderedObjects)
+        if (object->depth >= 0.0f) renderLevelObject(*object);
+
     coccode_actor::State actor;
     actor.time = _time; actor.walk = _walk; actor.dir = _dir; actor.animal = _animal;
     actor.run = _grounded && std::fabs(_vx) > 5 ? 0.8f : 0.0f;
@@ -492,93 +816,300 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
     const int n = nearest();
     if (n >= 0 && _name.empty() && !_solved)
     {
-        panel(r, "etichetta", PLACES[n].x - cam - 24, PLACES[n].y - 130, 48, 36);
-        textCenter(r, PLACES[n].x - cam, PLACES[n].y - 119, "E", YELLOW, 1.8f);
+        const LevelObjectData* trigger = nullptr;
+        for (const auto& object : _levelData.objects)
+            if (object.type == "interaction" &&
+                interactionIndex(object.interaction) == n)
+            {
+                trigger = &object;
+                break;
+            }
+
+        if (trigger)
+        {
+            for (const auto& object : _levelData.objects)
+            {
+                if (object.scope == "world_ui" && object.type == "ui-panel" &&
+                    object.behavior == "interaction-prompt" && object.visible)
+                    panel(r, object.asset, trigger->x - cam + object.offsetX,
+                          trigger->y + object.offsetY, object.width, object.height);
+                else if (object.scope == "world_ui" && object.type == "ui-text" &&
+                         object.behavior == "interaction-key" && object.visible)
+                    textCenter(r, trigger->x - cam + object.offsetX,
+                               trigger->y + object.offsetY, object.label, YELLOW, 1.8f);
+            }
+        }
     }
-    if (_solved) image(r, "fx/egg", 1676 - cam, 440, 48, 64);
-    panel(r, "pannello", 390, 12, 500, 46);
-    textCenter(r, 640, 27, "DIVIDI IL PORCILE", DBROWN, 2.4f);
-    textCenter(r, 640, 698, "A/D MUOVI   SPAZIO SALTA E PLANA   T FORMA   E AGISCI", WHITE, 1.6f);
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope == "world_ui" && object.type == "ui-panel" &&
+            object.behavior == "center-label" && object.visible)
+        {
+            panel(r, object.asset, object.x, object.y, object.width, object.height);
+            textCenter(r, object.x + object.width / 2.0f,
+                       object.y + object.offsetY, object.label, DBROWN, 2.4f);
+        }
+        else if (object.scope == "world_ui" && object.type == "ui-text" &&
+                 object.visible && object.behavior == "center-label")
+            textCenter(r, object.x, object.y, object.label, WHITE, 1.6f);
+    }
+#ifdef DEBUG
+    if (_collidersVisible)
+    {
+        const auto projectWorld = [cam](PlatformPhysics::Vec2 p) {
+            return SDL_FPoint{ p.x * PHYSICS_PPM - cam,
+                               WORLD_HEIGHT - p.y * PHYSICS_PPM };
+        };
+
+        // Stesso stile del Mulino: contorno giallo, superfici verdi,
+        // capsula gialla con centro rosso, piedi verdi e vettori.
+        const float terrainBottom = (WORLD_HEIGHT - GROUND_DEPTH) / PHYSICS_PPM;
+        for (std::size_t i = 1; i < _levelData.ground.size(); ++i)
+        {
+            const auto& a = _levelData.ground[i - 1];
+            const auto& b = _levelData.ground[i];
+            const PlatformPhysics::Vec2 pa{
+                a[0] / PHYSICS_PPM, (WORLD_HEIGHT - a[1]) / PHYSICS_PPM };
+            const PlatformPhysics::Vec2 pb{
+                b[0] / PHYSICS_PPM, (WORLD_HEIGHT - b[1]) / PHYSICS_PPM };
+            const std::vector<PlatformPhysics::Vec2> groundPolygon{
+                { a[0] / PHYSICS_PPM, terrainBottom },
+                { b[0] / PHYSICS_PPM, terrainBottom },
+                pb, pa
+            };
+            platform_debug_draw::polygon(r, groundPolygon, projectWorld);
+            platform_debug_draw::segment(r, pa, pb, projectWorld,
+                                         draw::GREEN, 4.0f);
+        }
+
+        // Anche i due muri di contenimento sono collider solidi Box2D.
+        const float wallTop = (WORLD_HEIGHT + 100.0f) / PHYSICS_PPM;
+        constexpr float wallHalfWidth = 8.0f / PHYSICS_PPM;
+        for (const float wallX : { 0.0f, _levelData.length / PHYSICS_PPM })
+        {
+            const std::vector<PlatformPhysics::Vec2> wall{
+                { wallX - wallHalfWidth, terrainBottom },
+                { wallX + wallHalfWidth, terrainBottom },
+                { wallX + wallHalfWidth, wallTop },
+                { wallX - wallHalfWidth, wallTop }
+            };
+            platform_debug_draw::polygon(r, wall, projectWorld);
+        }
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "world" || object.type != "platform" ||
+                !object.visible || object.width <= 0.0f)
+                continue;
+            const float surfaceY = (WORLD_HEIGHT - object.y) / PHYSICS_PPM;
+            platform_debug_draw::segment(r,
+                { object.x / PHYSICS_PPM, surfaceY },
+                { (object.x + object.width) / PHYSICS_PPM, surfaceY },
+                projectWorld, draw::GREEN, 4.0f);
+        }
+
+        const PlatformPhysics::Vec2 pos = _physics.playerPosition();
+        const PlatformPhysics::Vec2 vel = _physics.playerVelocity();
+        const FormSpec form = formSpec(_animal);
+        platform_debug_draw::capsule(r, pos, form.halfH, form.radius,
+            form.centerOffset, projectWorld, _dir, vel);
+        platform_debug_draw::cross(r,
+            { _levelData.spawnX / PHYSICS_PPM,
+              (WORLD_HEIGHT - _levelData.spawnFeetY) / PHYSICS_PPM + form.halfH },
+            projectWorld, 12.0f, draw::SKY);
+    }
+#endif
 }
 
 void PorcileScene::renderPuzzle(SDL_Renderer* r)
 {
-    tiles(r, "parete", 0, 0, 40, 23);
-    tiles(r, "prato", PX - 22, PY - 22, 21, 21);
-    for (int i = 0; i < 18; i++)
-        art(r, "ciuffo", PX + float((i * 241) % 600), PY + 40 + float((i * 139) % 560));
+    // Fondale, vegetazione e animali del recinto sono oggetti JSON
+    // con scope "pen". Le tre staccionate restano stato di gioco:
+    // i loro estremi fanno riferimento agli oggetti post del JSON.
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "tile-grid" && object.visible)
+            tiles(r, object.asset, object.x, object.y,
+                  static_cast<int>(object.width), static_cast<int>(object.height),
+                  object.tileSize > 0.0f ? object.tileSize : float(T));
+
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "art" &&
+            object.depth < 2.0f && object.visible)
+            art(r, object.asset, penOriginX() + object.x, penOriginY() + object.y,
+                object.scale, object.rotation, object.flipX);
+
     for (int j = 0; j < _count; j++)
     {
-        const auto a = pp::post(_fences[j].first), b = pp::post(_fences[j].second);
-        fence(r, PX + a[0], PY + a[1], PX + b[0], PY + b[1]);
+        const auto& a = _levelData.penPosts.at(_fences[j].first);
+        const auto& b = _levelData.penPosts.at(_fences[j].second);
+        fence(r, _levelData.penFenceAsset, penOriginX() + a[0], penOriginY() + a[1],
+              penOriginX() + b[0], penOriginY() + b[1],
+              _levelData.penFenceSpacing, _levelData.penFenceThickness, _levelData.penFenceOffsetY);
     }
-    static const char* ids[3] = { "rana_idle", "pecora_idle", "coniglio_idle" };
-    for (int i = 0; i < pp::ANIMALS; i++)
+
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "animal" && object.visible)
+            beast(r, object.asset + "_" + object.animation, object.shadowAsset,
+                  penOriginX() + object.x + object.offsetX,
+                  penOriginY() + object.y + object.offsetY,
+                  object.width,
+                  object.direction, _time, object.opacity, object.shadowOffsetX, object.shadowOffsetY,
+                  object.shadowWidth, object.shadowHeight);
+
+    std::vector<const LevelObjectData*> orderedPosts;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "post" && object.visible)
+            orderedPosts.push_back(&object);
+    std::stable_sort(orderedPosts.begin(), orderedPosts.end(),
+        [](const LevelObjectData* a, const LevelObjectData* b) {
+            return a->stateIndex < b->stateIndex;
+        });
+    for (std::size_t postIndex = 0; postIndex < orderedPosts.size(); ++postIndex)
     {
-        const float x = PX + pp::POS[i][0], y = PY + pp::POS[i][1] + 24;
-        beast(r, i < pp::PIGS ? "maiale_idle" : ids[i - pp::PIGS], x, y, 96, i % 2 ? 1 : -1, _time);
-        if (i < pp::PIGS) pigMark(r, i, x, y);
+        const auto& object = *orderedPosts[postIndex];
+        const float x = penOriginX() + object.x + object.offsetX;
+        const float y = penOriginY() + object.y;
+        if (static_cast<int>(postIndex) == _first && !object.selectedAsset.empty())
+            art(r, object.selectedAsset, x, y + object.selectedOffsetY, object.scale);
+        art(r, object.asset, x, y + object.offsetY,
+            object.scale, object.rotation, object.flipX);
     }
-    for (int i = 0; i < pp::POSTS; i++)
+
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "pen" && object.type == "art" &&
+            object.depth >= 2.0f && object.visible)
+            art(r, object.asset, penOriginX() + object.x, penOriginY() + object.y,
+                object.scale, object.rotation, object.flipX);
+
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-panel" &&
+            object.id == "puzzle_controls_panel" && object.visible)
+            _puzzleUI.renderPanel(r, object);
+
+    const LevelObjectData* notebook = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-panel" &&
+            object.id == "puzzle_notebook" && object.visible)
+        {
+            notebook = &object;
+            _puzzleUI.renderPanel(r, object);
+            if (!object.label.empty())
+                _puzzleUI.renderTextAt(r, object, object.label,
+                                   object.x + object.offsetX, object.y + object.offsetY);
+            break;
+        }
+    if (notebook)
     {
-        const auto p = pp::post(i);
-        if (i == _first) art(r, "porcile/paletto_scelto", PX + p[0], PY + p[1] + 16);
-        art(r, "porcile/paletto", PX + p[0], PY + p[1] + 12);
+        for (int i = 0; i < 5; i++)
+        {
+            const LevelObjectData* clue = nullptr;
+            for (const auto& object : _levelData.objects)
+                if (object.stateIndex == i && !object.clueLine1.empty())
+                { clue = &object; break; }
+            const std::string line1 = clue ? clue->clueLine1 : std::string{};
+            const std::string line2 = clue ? clue->clueLine2 : std::string{};
+            const float x = notebook->x + notebook->offsetX;
+            const float y = notebook->y + notebook->offsetY +
+                notebook->promptHeight + i * notebook->spacing;
+            if (clue)
+            {
+                const char* hex = clue->color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    clue->color.size() && clue->color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                const Col color{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                                 Uint8(rgb & 255), 255 };
+                text(r, x, y, _clue[i] && !line1.empty() ? line1 : clue->label,
+                     color, clue->scale);
+            }
+            if (_clue[i] && !line2.empty())
+                text(r, x, y + notebook->range, line2,
+                     clue ? colorFromHex(clue->color) : DBROWN,
+                     clue ? clue->scale : 1.8f);
+        }
     }
-    static const char* notes[5][2] = {
-        { "3 STACCIONATE DRITTE", "" }, { "UN MAIALE PER ZONA", "" },
-        { "RANA: COL FIOCCO", "ROSSO" }, { "PECORA: COL MAIALE", "INFANGATO" },
-        { "CONIGLIO: ALL'OMBRA", "DEL CAPPELLO" } };
-    panel(r, "pannello", 20, 60, 264, 420);
-    text(r, 40, 80, "TACCUINO", PETROL, 2.6f);
-    for (int i = 0; i < 5; i++)
+    for (const auto& object : _levelData.objects)
     {
-        text(r, 36, 130 + i * 68.0f, _clue[i] ? notes[i][0] : "???", DBROWN, 1.8f);
-        if (_clue[i]) text(r, 36, 152 + i * 68.0f, notes[i][1], DBROWN, 1.8f);
+        if (object.scope != "puzzle_ui" || object.type != "ui-button" || !object.visible)
+            continue;
+        _puzzleUI.renderButton(r, object);
     }
-    const char* labels[4] = { "CONFERMA", "CANCELLA", "SUGGERIMENTO", "ESCI" };
-    for (int i = 0; i < 4; i++)
-    {
-        const SDL_FRect& b = BUTTONS[i];
-        panel(r, i == 0 ? "bottone_arancio" : "bottone", b.x, b.y, b.w, b.h);
-        textCenter(r, b.x + b.w / 2, b.y + 22, labels[i], WHITE, 2.4f);
-    }
-    static const char* hints[3][2] = {
-        { "PRIMA I SOLI MAIALI:", "3 TAGLI, 7 ZONE" },
-        { "I TAGLI FORMANO UN", "TRIANGOLO AL CENTRO" },
-        { "QUEL TRIANGOLO DEVE", "AVERE IL SUO MAIALE" } };
-    for (int i = 0; i < _hints; i++)
-        for (int l = 0; l < 2; l++)
-            text(r, 1000, 240 + i * 70.0f + l * 24, hints[i][l], CREAM, 1.7f);
-    text(r, 20, 510, "PALETTO, PALETTO:", CREAM, 1.7f);
-    text(r, 20, 534, "STACCIONATA.", CREAM, 1.7f);
-    text(r, 20, 558, "CLICK SOPRA: TOGLI", CREAM, 1.7f);
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
+            object.visible && _hints >= object.requiredHints)
+            _puzzleUI.renderText(r, object);
     if (_msgTime > 0)
     {
-        panel(r, "etichetta", 290, 320, 700, 56);
-        textCenter(r, 640, 340, _msg, CREAM, 1.8f);
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-panel" &&
+                object.id == "puzzle_message_panel" && object.visible)
+                _puzzleUI.renderPanel(r, object);
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
+                object.behavior == "runtime-message" && object.visible)
+                _puzzleUI.renderTextCentered(r, object, _msg);
     }
 }
 
 void PorcileScene::render()
 {
+    const int feathers = int(_feather[0]) + int(_feather[1]) + int(_feather[2]);
+    auto& hud = CoccodeGame::game()->hud;
+    hud.eggs = CoccodeGame::game()->progress.eggs;
+    hud.feathers = feathers;
+    hud.objective = "RISOLVI L ENIGMA DEL RECINTO";
+    hud.showMatchProgress = false;
+    hud.visible = !_pause.open && !_puzzleOpen && _name.empty();
+
     SDL_Renderer* r = Game::instance()->window()->renderer();
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
     if (_puzzleOpen) renderPuzzle(r);
     else renderWorld(r);
     if (!_name.empty())
     {
-        panel(r, "pannello", 190, 520, 900, 170);
-        text(r, 230, 542, _name, PETROL, 3);
-        text(r, 230, 592, _line1, DARK, 1.9f);
-        text(r, 230, 626, _line2, DARK, 1.9f);
-        text(r, 930, 660, "E AVANTI", GREY, 2);
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.scope != "world_ui" || !object.visible) continue;
+            if (object.type == "ui-panel" && object.behavior == "dialogue-panel")
+                panel(r, object.asset, object.x, object.y, object.width, object.height);
+            else if (object.type == "ui-text")
+            {
+                if (object.behavior == "dialogue-title")
+                    text(r, object.x, object.y, _name, colorFromHex(object.color), object.scale);
+                else if (object.behavior == "dialogue-line1")
+                    text(r, object.x, object.y, _line1, colorFromHex(object.color), object.scale);
+                else if (object.behavior == "dialogue-line2")
+                    text(r, object.x, object.y, _line2, colorFromHex(object.color), object.scale);
+                else if (object.behavior == "dialogue-advance")
+                    text(r, object.x, object.y, object.label, colorFromHex(object.color), object.scale);
+            }
+        }
     }
     if (_endT > 0)
     {
-        // Dissolvenza: non e' un oggetto, solo un velo sullo schermo.
-        draw::rect(r, 0, 0, 1280, 720, { 10, 8, 16, Uint8(std::min(255.0f, _endT * 100.0f)) });
-        textCenter(r, 640, 340, "UN ALTRO UOVO! SI TORNA AL POLLAIO...", CREAM, 2.6f);
+        for (const auto& fade : _levelData.objects)
+            if (fade.scope == "world_ui" && fade.type == "ui-panel" &&
+                fade.behavior == "end-fade" && fade.visible)
+            {
+                const char* hex = fade.color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    fade.color.size() && fade.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                draw::rect(r, fade.x, fade.y, fade.width, fade.height,
+                    { Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                      Uint8(rgb & 255), Uint8(std::min(255.0f,
+                          _endT * (fade.speed > 0.0f ? fade.speed : 100.0f))) });
+            }
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "world_ui" && object.type == "ui-text" &&
+                object.behavior == "end-message" && object.visible)
+            {
+                const char* hex = object.color.c_str();
+                const unsigned long rgb = std::strtoul(
+                    object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
+                textCenter(r, object.x, object.y, object.label,
+                    object.color.empty() ? CREAM : Col{
+                        Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                        Uint8(rgb & 255), 255 },
+                    object.scale > 0.0f ? object.scale : 2.6f);
+            }
     }
     _pause.render(r);
 }

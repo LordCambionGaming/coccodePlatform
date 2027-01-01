@@ -1,37 +1,45 @@
 #pragma once
 #include <cmath>
+#include <array>
 
 // Enigma 001, "L'uovo nella coppa": spostando 2 fiammiferi la coppa si
 // capovolge e l'uovo resta fuori. Unita' = lunghezza di un fiammifero,
 // y verso l'alto, uovo in (0.5, 0.5).
 namespace match_puzzle
 {
-struct Slot { float x1, y1, x2, y2; };
-inline constexpr int SLOTS = 13;
-// 0-2 orizzontali, 3-7 verticali sopra la linea, 8-12 sotto.
-inline constexpr Slot SLOT[SLOTS] = {
-    {-.5f,0,.5f,0}, {0,0,1,0}, {.5f,0,1.5f,0},
-    {-.5f,0,-.5f,1}, {0,0,0,1}, {.5f,0,.5f,1}, {1,0,1,1}, {1.5f,0,1.5f,1},
-    {-.5f,-1,-.5f,0}, {0,-1,0,0}, {.5f,-1,.5f,0}, {1,-1,1,0}, {1.5f,-1,1.5f,0},
-};
-inline constexpr int START[4] = { 1, 4, 6, 10 };
-
 struct Puzzle
 {
     int phase = 0; // 0 da risolvere, 1 risolto
-    int at[4] = { START[0], START[1], START[2], START[3] };
+    std::array<int, 4> startSlots{ 0, 0, 0, 0 };
+    std::array<int, 4> solutionA{ 0, 0, 0, 0 };
+    std::array<int, 4> solutionB{ 0, 0, 0, 0 };
+    int at[4] = { 0, 0, 0, 0 };
 
+    void setStartSlots(const std::array<int, 4>& slots)
+    {
+        startSlots = slots;
+        reset();
+    }
+    void setSolutionSlots(const std::array<int, 4>& a, const std::array<int, 4>& b)
+    {
+        solutionA = a;
+        solutionB = b;
+    }
     bool used(int slot) const
     {
         for (int a : at) if (a == slot) return true;
         return false;
     }
-    void reset() { for (int i = 0; i < 4; i++) at[i] = START[i]; }
-    // Due soluzioni speculari (scorrimento a destra o a sinistra).
+    void reset() { for (int i = 0; i < 4; i++) at[i] = startSlots[i]; }
+    // Le soluzioni sono configurate dal JSON del livello.
     bool correct() const
     {
-        return (used(2) && used(6) && used(10) && used(12)) ||
-               (used(0) && used(4) && used(8) && used(10));
+        auto matches = [&](const std::array<int, 4>& solution) {
+            for (int slot : solution)
+                if (!used(slot)) return false;
+            return true;
+        };
+        return matches(solutionA) || matches(solutionB);
     }
     bool solved() const { return phase >= 1; }
     bool advanceFree()

@@ -58,9 +58,19 @@ add_executable(Coccode
     Coccode/PorcileScene.cpp
     Coccode/PorcileScene.h
     Coccode/PigPuzzle.h
+    Coccode/PuzzleUI.cpp
+    Coccode/PuzzleUI.h
+    Coccode/GameHUDScene.cpp
+    Coccode/GameHUDScene.h
     Coccode/HubScene.h
     Coccode/WorldMapScene.cpp
     Coccode/WorldMapScene.h
+    Coccode/LevelData.cpp
+    Coccode/LevelObject.cpp
+    Coccode/LevelData.h
+    Coccode/LevelObject.h
+    Coccode/LevelObjectData.cpp
+    Coccode/LevelObjectData.h
     Coccode/PlatformLevelScene.cpp
     Coccode/PlatformLevelScene.h
     Coccode/Draw.h
@@ -72,6 +82,9 @@ add_executable(Coccode
     Coccode/Controllers/InputManager.cpp
     Coccode/Controllers/InputManager.h
     Coccode/Controllers/PlatformController.cpp
+    Coccode/Physics/PlatformPhysics.cpp
+    Coccode/Physics/PlatformPhysics.h
+    Coccode/Physics/PlatformDebugDraw.h
     Coccode/Controllers/PlatformController.h
     Coccode/Controllers/RoleplayController.cpp
     Coccode/Controllers/RoleplayController.h

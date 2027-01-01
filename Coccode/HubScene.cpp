@@ -5,6 +5,8 @@
 #include "PlatformLevelScene.h"
 #include "CoccodeGame.h"
 #include "PauseMenu.h"
+#include "LevelData.h"
+#include <stdexcept>
 #include "SaveGame.h"
 #include <SDL_image.h>
 #include <map>
@@ -12,57 +14,44 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <utility>
 using namespace lordcambion;
 using namespace draw;
 namespace
 {
     void spr(SDL_Renderer* r, const std::string& id,
-             float x, float y, float w, float h)
+             float x, float y, float w, float h, bool flipX = false)
     {
         Sprite* s = coccode_actor::sprite(id);
         if (s) s->render(r, RectF(x, y, w, h),
                          [](const Vec2Df& p) { return p; },
-                         Point(1, 1), 0.0f, SDL_FLIP_NONE);
+                         Point(1, 1), 0.0f,
+                         flipX ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
     }
-    // Collidable dell'hub: pollaio, alberi, pozzo, casse,
-    // abbeveratoio e staccionata. Non ci si cammina attraverso.
-    struct Box { float x, y, w, h; };
-    // Ogni collider segue il rettangolo disegnato: niente
-    // blocchi nel vuoto e niente oggetti solidi attraversabili.
-    // Impronte a terra complete, non una linea ai piedi:
-    // il rettangolo debug e' esattamente l'area che blocca.
-    const Box COLLIDERS[] = {
-        { 76, 300, 304, 104 },     // pollaio intero
-        { 486, 300, 18, 106 },     // tronco albero sinistra
-        { 1036, 300, 18, 106 },    // tronco albero destra
-        { 824, 340, 64, 62 },      // pozzo
-        { 605, 586, 56, 55 },      // cassa
-        { 674, 588, 36, 49 },      // barile
-        { 256, 578, 84, 28 },      // abbeveratoio
-        { 0, 656, 1085, 44 },      // staccionata fino al varco
-        { 1174, 656, 106, 44 },    // staccionata dopo il varco
-    };
     // Scene Object senza hitbox: fieno, nido, lampioni,
     // cartello, fiori, ciuffi e decorazioni piccole.
     // Hitbox diverse: Coccode vero 34x50, pollo piccolo
     // 28x40. I piedi restano il riferimento comune.
     // Varco fra i due pali: lo chiude il cancelletto.
-    constexpr float GATE_X = 1085.0f, GATE_W = 89.0f;
-    bool hitsGate(float px, float feetY, bool animal)
+    bool hitsGate(float px, float feetY, bool animal, const LevelObjectData& gate)
     {
         const float halfW = animal ? 14.0f : 17.0f;
-        return px + halfW > GATE_X && px - halfW < GATE_X + GATE_W && feetY > 656.0f;
+        return px + halfW > gate.x && px - halfW < gate.x + gate.width && feetY > gate.y;
     }
-    bool hits(float px, float feetY, bool animal)
+    template <typename TObject>
+    bool hits(float px, float feetY, bool animal,
+              const std::vector<TObject>& objects)
     {
         // Visto dall'alto conta solo l'impronta dei piedi.
         const float halfW = animal ? 14.0f : 17.0f;
         const float height = 14.0f;
         const float left = px - halfW, right = px + halfW;
         const float top = feetY - height, bottom = feetY;
-        for (const Box& b : COLLIDERS)
-            if (right > b.x && left < b.x + b.w &&
-                bottom > b.y && top < b.y + b.h)
+        for (const auto& b : objects)
+            if (b.scope == "world" && b.type == "collision-box" &&
+                b.condition != "gate_closed" &&
+                right > b.x && left < b.x + b.width &&
+                bottom > b.y && top < b.y + b.height)
                 return true;
         return false;
     }
@@ -81,20 +70,76 @@ namespace
         draw::ellipse(r, cx, cy, rx, rx * 0.22f, Col{ 30, 60, 20, 70 });
     }
 }
-HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1))
+HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
+    _levelData(LevelData::loadById("hub"))
 {
     setBlocking(true);
-    _npcs = {
-        { 520, 380, -1, "chicken_idle", 16, "NONNA CHIOCCIA",
-          { "QUALCUNO HA RUBATO LE UOVA DEL VILLAGGIO.", "IERI SERA NE HO CONTATE SEI, UNA PER UNA.", "STAMATTINA NEL POLLAIO NON CE N'ERA NEMMENO UNA." }, 520, 380, 0.0f },
-        { 760, 520, 1, "chicken_idle", 16, "PINA",
-          { "DUE UOVA SONO AL SICURO IN CASA.", "LE ALTRE SONO SPARITE NELLA NOTTE.", "SEGUI LE IMPRONTE, MA NON FIDARTI DEI CONTI." }, 760, 520, 2.1f },
-        { 980, 470, -1, "chicken_idle", 16, "IL GALLO VECCHIO",
-          { "HO VISTO UN'OMBRA ANDARE VERSO IL MULINO.", "SEMPRE UN PASSO AVANTI, MAI A COMBATTERE.", "USA LA TESTA, COCCODE." }, 980, 470, 4.2f },
-    };
+    const auto spawn = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "player_spawn"; });
+    if (spawn == _levelData.objects.end())
+        throw std::runtime_error("player_spawn mancante nel JSON");
+    _px = _levelData.spawnX;
+    _playerFeetOffset = spawn->feetOffset;
+    _py = _levelData.spawnFeetY - _playerFeetOffset;
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.id == "hub_dog")
+        {
+            _dogX = object.x; _dogY = object.y; _dogDir = object.direction;
+            _dogTx = object.targetX; _dogTy = object.targetY;
+            _dogIntroX = object.offsetX; _dogIntroY = object.offsetY;
+            _dogRangeX = object.range; _dogRangeY = object.rangeY;
+            _dogPatrolX = object.patrolX; _dogPatrolY = object.patrolY;
+            _dogPause = object.pauseInitial;
+        }
+        else if (object.id == "hub_cat")
+        {
+            _catX = _catCenterX = object.x; _catY = _catCenterY = object.y;
+            _catDir = object.direction;
+            _catRangeX = object.range; _catRangeY = object.rangeY;
+            _catSpeedX = object.speed; _catSpeedY = object.speedY;
+        }
+        else if (object.id == "hub_duck")
+        {
+            _duckX = _duckCenterX = object.x; _duckY = _duckCenterY = object.y;
+            _duckRangeX = object.range; _duckRangeY = object.rangeY;
+            _duckSpeedX = object.speed; _duckSpeedY = object.speedY;
+            _duckDir = object.direction;
+        }
+    }
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world" && object.type == "npc" &&
+            object.id != "hub_cat" && object.id != "hub_duck")
+        {
+            // Gatto e anatra hanno un aggiornamento e un rendering dedicati
+            // più sotto: non devono entrare anche nel contenitore NPC generico.
+            Npc npc;
+            npc.x = npc.homeX = object.x;
+            npc.y = npc.homeY = object.y;
+            npc.dir = object.direction;
+            npc.sheet = object.asset;
+            npc.frameSize = object.frameSize;
+            npc.name = object.label;
+            npc.lines = { object.dialogueLine1, object.dialogueLine2, object.dialogueLine3 };
+            npc.alternateLines = { object.dialogueAltLine1, object.dialogueAltLine2, object.dialogueAltLine3 };
+            npc.humanLines = { object.dialogueHumanLine1, object.dialogueHumanLine2 };
+            npc.phase = object.phase;
+            npc.range = object.range;
+            npc.speed = object.speed;
+            npc.renderSize = object.height;
+            npc.shadowSize = object.shadowSize;
+            npc.feetOffset = object.offsetY;
+            npc.interactionRange = object.interactionRange;
+            npc.promptOffsetY = object.promptOffsetY;
+            npc.promptScale = object.scale;
+            npc.promptColor = object.color;
+            npc.promptLabel = object.promptLabel;
+            _npcs.push_back(std::move(npc));
+        }
 }
 void HubScene::update(float dt)
 {
+    _levelData.updateObjects(dt);
     if (_pause.open) return;
     _time += dt;
     updateGate(dt);
@@ -115,9 +160,13 @@ void HubScene::update(float dt)
     if (!progress.introSeen)
     {
         _introT += dt;
-        _dogX = 600.0f; _dogY = 480.0f; _dogDir = -1;
+        _dogX = _dogIntroX; _dogY = _dogIntroY; _dogDir = -1;
         _dogBarking = _dogWalking = false;
-        if (_introT > 17.0f)
+        const auto introCamera = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "intro_camera"; });
+        const float introEndTime = introCamera != _levelData.objects.end()
+            ? introCamera->endTime : 17.0f;
+        if (_introT > introEndTime)
         {
             progress.introSeen = true;
             _introT = 0.0f;
@@ -134,14 +183,20 @@ void HubScene::update(float dt)
         if (_deliverStep == 0)
         {
             _deliverStep = 1;
-            _px = 700.0f; _py = 450.0f;
+            const auto start = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                [](const LevelObjectData& o) { return o.id == "delivery_start"; });
+            if (start == _levelData.objects.end()) throw std::runtime_error("delivery_start mancante");
+            _px = start->x; _py = start->y;
             _talkNpc = -1;
         }
         // Coccode torna da solo al nido fuori dal pollaio.
-        const float tx = _deliverStep == 1 ? 560.0f : 386.0f;
-        const float ty = _deliverStep == 1 ? 390.0f : 374.0f;
+        const char* targetId = _deliverStep == 1 ? "delivery_waypoint_1" : "delivery_waypoint_2";
+        const auto target = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [&](const LevelObjectData& o) { return o.id == targetId; });
+        if (target == _levelData.objects.end()) throw std::runtime_error(std::string(targetId) + " mancante");
+        const float tx = target->x, ty = target->y;
         const float dx = tx - _px, dy = ty - _py, dl = std::hypot(dx, dy);
-        const float step = 90.0f * dt;
+        const float step = (target->speed > 0.0f ? target->speed : 90.0f) * dt;
         _dir = dx > 0 ? 1 : -1;
         _moving = true;
         _walk += dt * 5.0f;
@@ -174,30 +229,63 @@ void HubScene::update(float dt)
         const float len = std::hypot(vx, vy);
         const float nx = _px + vx / len * 190.0f * dt;
         const float ny = _py + vy / len * 190.0f * dt;
-        const float feet = _py + 52.0f;
+        const float feet = _py + _playerFeetOffset;
         const bool shut = _gate < 0.95f;
-        if (!hits(nx, feet, _animal) && !(shut && hitsGate(nx, feet, _animal))) _px = nx;
-        if (!hits(_px, ny + 52.0f, _animal) && !(shut && hitsGate(_px, ny + 52.0f, _animal))) _py = ny;
+        const auto gateIt = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "hub_gate_collision"; });
+        if (gateIt == _levelData.objects.end())
+            throw std::runtime_error("hub_gate_collision mancante nel JSON");
+        if (!hits(nx, feet, _animal, _levelData.objects) &&
+            !(shut && hitsGate(nx, feet, _animal, *gateIt))) _px = nx;
+        if (!hits(_px, ny + _playerFeetOffset, _animal, _levelData.objects) &&
+            !(shut && hitsGate(_px, ny + _playerFeetOffset, _animal, *gateIt))) _py = ny;
         if (vx != 0) _dir = vx > 0 ? 1 : -1;
         _walk += dt * 8.0f;
     }
-    _px = std::clamp(_px, 70.0f, 1220.0f);
-    _py = std::clamp(_py, 300.0f, 665.0f);
+    const auto bounds = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_bounds"; });
+    if (bounds == _levelData.objects.end())
+        throw std::runtime_error("hub_bounds mancante nel JSON");
+    _px = std::clamp(_px, bounds->x, bounds->x + bounds->width);
+    _py = std::clamp(_py, bounds->y, bounds->y + bounds->height);
     // Alla mappa si va scendendo dal varco in basso nella
     // staccionata, senza click o E su un cartello.
     const bool atNight = CoccodeGame::game()->progress.stage >= 2;
-    if (_px > 1098.0f && _px < 1160.0f && (_py > 640.0f || (atNight && vy > 0 && _py > 598.0f)))
+    const auto exitGate = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_gate"; });
+    if (exitGate == _levelData.objects.end())
+        throw std::runtime_error("hub_gate mancante nel JSON");
+    const float exitLeft = exitGate->x + exitGate->exitOffsetX;
+    const float exitRight = exitLeft + exitGate->exitWidth;
+    if (_px > exitLeft && _px < exitRight &&
+        (_py > exitGate->exitY || (atNight && vy > 0 && _py > exitGate->exitNightY)))
     {
-        // Niente mappa: si riprende dal punto dell'avventura.
+        // La destinazione della scena e' definita dal catalogo JSON.
         const int stage = CoccodeGame::game()->progress.stage;
-        if (stage == 0)
-            Game::instance()->pushScene(new PlatformLevelScene(0));
-        else if (stage == 1)
-            Game::instance()->pushScene(new PorcileScene());
+        if (stage < 2)
+        {
+            const std::string exitCondition = "stage-" + std::to_string(stage);
+            const auto destination = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                [&](const LevelObjectData& object) {
+                    return object.type == "exit" && object.condition == exitCondition;
+                });
+            if (destination == _levelData.objects.end())
+                throw std::runtime_error("Destinazione scena mancante nel JSON: " + exitCondition);
+            if (destination->destinationType == "platform")
+                CoccodeGame::game()->pushGameplayScene(new PlatformLevelScene(stage, destination->destinationId));
+            else if (destination->destinationType == "porcile")
+                CoccodeGame::game()->pushGameplayScene(new PorcileScene());
+            else
+                throw std::runtime_error("Tipo destinazione non supportato: " + destination->destinationType);
+        }
         else
         {
-            _py = 590.0f;
-            _dogLine = "Di notte non si va da nessuna parte... (continua)";
+            const auto returnPoint = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                [](const LevelObjectData& o) { return o.id == "night_return"; });
+            if (returnPoint != _levelData.objects.end()) _py = returnPoint->y;
+            const auto dog = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                [](const LevelObjectData& o) { return o.id == "hub_dog"; });
+            _dogLine = dog != _levelData.objects.end() ? dog->dialogueExitLine : std::string{};
             _talkNpc = 90;
         }
     }
@@ -206,7 +294,7 @@ void HubScene::update(float dt)
         // Avanti e indietro con una pausa agli estremi: cammina solo
         // quando si sposta davvero, altrimenti sta ferma.
         const float oldX = n.x;
-        n.x = n.homeX + std::clamp(std::sin(_time * 0.45f + n.phase) * 1.8f, -1.0f, 1.0f) * 34.0f;
+        n.x = n.homeX + std::clamp(std::sin(_time * n.speed + n.phase) * 1.8f, -1.0f, 1.0f) * n.range;
         n.walking = std::fabs(n.x - oldX) > 0.01f;
         if (n.walking)
             n.dir = n.x > oldX ? 1 : -1;
@@ -214,17 +302,23 @@ void HubScene::update(float dt)
     if (progress.stage >= 2) return;
     // Cane: da Coccode vero abbaia e lo segue, fermandosi vicino;
     // da pollo lo ignora e gironzola con delle pause.
-    const float toPlayer = std::hypot(_px - _dogX, _py + 52 - _dogY);
+    const auto dogObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_dog"; });
+    const float toPlayer = std::hypot(_px - _dogX, _py + _playerFeetOffset - _dogY);
     const bool wasBarking = _dogBarking;
-    _dogBarking = !_animal && toPlayer < (wasBarking ? 260.0f : 230.0f);
-    float tx = _dogTx, ty = _dogTy, speed = 55.0f;
+    _dogBarking = dogObject != _levelData.objects.end() && !_animal &&
+        toPlayer < (wasBarking ? dogObject->barkReleaseRange : dogObject->barkRange);
+    float tx = _dogTx, ty = _dogTy;
+    float speed = dogObject != _levelData.objects.end() ? dogObject->speed : 0.0f;
     if (_dogBarking)
     {
-        tx = _px; ty = _py + 52; speed = 135.0f;
+        tx = _px; ty = _py + _playerFeetOffset;
+        speed = dogObject != _levelData.objects.end() ? dogObject->speedY : 0.0f;
         // Due soglie diverse: niente tremolio al limite.
-        if (toPlayer > 130.0f) _dogWalking = true;
-        if (toPlayer < 90.0f) _dogWalking = false;
-        if (!_dogWalking && std::fabs(_px - _dogX) > 12.0f) _dogDir = _px > _dogX ? 1 : -1;
+        if (toPlayer > dogObject->followStartRange) _dogWalking = true;
+        if (toPlayer < dogObject->followStopRange) _dogWalking = false;
+        if (!_dogWalking && std::fabs(_px - _dogX) > dogObject->directionDeadzone)
+            _dogDir = _px > _dogX ? 1 : -1;
     }
     else
     {
@@ -235,25 +329,26 @@ void HubScene::update(float dt)
     {
         const float dx = tx - _dogX, dy = ty - _dogY;
         const float dl = std::hypot(dx, dy);
-        if (dl > 8.0f)
+        if (dl > (dogObject != _levelData.objects.end() ? dogObject->stopDistance : 8.0f))
         {
             _dogX += dx / dl * speed * dt;
             _dogY += dy / dl * speed * dt;
-            if (std::fabs(dx) > 6.0f) _dogDir = dx > 0 ? 1 : -1;
+            if (dogObject != _levelData.objects.end() && std::fabs(dx) > dogObject->directionDeadzone)
+                _dogDir = dx > 0 ? 1 : -1;
         }
         else if (!_dogBarking)
         {
-            _dogPause = 2.5f;
+            _dogPause = dogObject != _levelData.objects.end() ? dogObject->pauseDuration : 0.0f;
             _dogWalking = false;
-            _dogTx = 880.0f + float(int(_time * 37) % 240);
-            _dogTy = 500.0f + float(int(_time * 53) % 110);
+            _dogTx = _dogPatrolX + float(int(_time * 37) % int(std::max(1.0f, _dogRangeX)));
+            _dogTy = _dogPatrolY + float(int(_time * 53) % int(std::max(1.0f, _dogRangeY)));
         }
     }
     const float oldCatX = _catX, oldDuckX = _duckX;
-    _catX = 430.0f + std::sin(_time * 0.35f) * 55.0f;
-    _catY = 580.0f + std::cos(_time * 0.28f) * 12.0f;
-    _duckX = 660.0f + std::sin(_time * 0.5f + 2.0f) * 45.0f;
-    _duckY = 430.0f + std::cos(_time * 0.4f) * 18.0f;
+    _catX = _catCenterX + std::sin(_time * _catSpeedX) * _catRangeX;
+    _catY = _catCenterY + std::cos(_time * _catSpeedY) * _catRangeY;
+    _duckX = _duckCenterX + std::sin(_time * _duckSpeedX + 2.0f) * _duckRangeX;
+    _duckY = _duckCenterY + std::cos(_time * _duckSpeedY) * _duckRangeY;
     if (std::fabs(_catX - oldCatX) > 0.01f) _catDir = _catX > oldCatX ? 1 : -1;
     if (std::fabs(_duckX - oldDuckX) > 0.01f) _duckDir = _duckX > oldDuckX ? 1 : -1;
 }
@@ -262,12 +357,19 @@ void HubScene::update(float dt)
 void HubScene::updateGate(float dt)
 {
     const auto& progress = CoccodeGame::game()->progress;
-    const float feet = _py + 52.0f;
+    const float feet = _py + _playerFeetOffset;
+    const auto gateIt = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_gate_collision"; });
+    const auto gateObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_gate"; });
+    if (gateIt == _levelData.objects.end() || gateObject == _levelData.objects.end())
+        throw std::runtime_error("Oggetti del cancelletto mancanti nel JSON");
     const bool day = progress.introSeen && progress.stage < 2 && !progress.delivering;
-    const bool near = std::fabs(_px - (GATE_X + GATE_W / 2)) < 130.0f && feet > 560.0f;
-    const bool inside = hitsGate(_px, feet, _animal);
+    const bool near = std::fabs(_px - (gateObject->x + gateObject->width / 2)) <
+                      gateObject->interactionRange && feet > gateObject->y - gateObject->interactionOffsetY;
+    const bool inside = hitsGate(_px, feet, _animal, *gateIt);
     const float target = inside || (day && near) ? 1.0f : 0.0f;
-    _gate = std::clamp(_gate + (target > _gate ? 2.5f : -2.5f) * dt, 0.0f, 1.0f);
+    _gate = std::clamp(_gate + (target > _gate ? gateObject->speed : -gateObject->speed) * dt, 0.0f, 1.0f);
 }
 
 bool HubScene::walkTo(float x, float y, float dt)
@@ -293,16 +395,19 @@ void HubScene::updateCutscene(float dt)
     if (_cut == 0)
     {
         _cut = 1; _line = 0; _talkNpc = -1; _animal = false;
-        _px = 900.0f; _py = 470.0f;
-        _dogX = 600.0f; _dogY = 480.0f; _dogDir = -1;
+        const auto start = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "cutscene_start"; });
+        if (start == _levelData.objects.end()) throw std::runtime_error("cutscene_start mancante");
+        _px = start->x; _py = start->y;
+        _dogX = _dogIntroX; _dogY = _dogIntroY; _dogDir = -1;
         _dogBarking = _dogWalking = false;
     }
-    else if (_cut == 1 && walkTo(386.0f, 374.0f, dt))
+    else if (_cut == 1 && [&] { const auto point = std::find_if(_levelData.objects.begin(), _levelData.objects.end(), [](const LevelObjectData& o) { return o.id == "delivery_waypoint_2"; }); return point != _levelData.objects.end() && walkTo(point->x, point->y, dt); }())
     {
         CoccodeGame::game()->progress.eggs = 1;
         _cut = 2; _dir = -1;
     }
-    else if (_cut == 3 && walkTo(528.0f, 428.0f, dt))
+    else if (_cut == 3 && [&] { const auto point = std::find_if(_levelData.objects.begin(), _levelData.objects.end(), [](const LevelObjectData& o) { return o.id == "cutscene_talk"; }); return point != _levelData.objects.end() && walkTo(point->x, point->y, dt); }())
     {
         // Da pollo ci si capisce con gli animali.
         _cut = 4; _dir = 1; _animal = true;
@@ -322,8 +427,8 @@ void HubScene::advanceCutscene()
 void HubScene::hintForest()
 {
     for (auto& n : _npcs)
-        n.lines = { "Un uovo e' tornato, ma ne mancano altri.",
-                    "Al porcile di Setola c'e' parapiglia: va' a vedere." };
+        if (!n.alternateLines.empty() && !n.alternateLines.front().empty())
+            n.lines = n.alternateLines;
 }
 
 void HubScene::event(SDL_Event& evt)
@@ -332,7 +437,7 @@ void HubScene::event(SDL_Event& evt)
     PauseMenu::Action action;
     if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
     {
-        if (action == PauseMenu::MAIN_MENU) Game::instance()->popSceneLater();
+        if (action == PauseMenu::MAIN_MENU) CoccodeGame::game()->popGameplaySceneLater();
         return;
     }
     const bool click = evt.type == SDL_MOUSEBUTTONDOWN && evt.button.button == SDL_BUTTON_LEFT;
@@ -368,7 +473,7 @@ void HubScene::event(SDL_Event& evt)
     {
         // Parla con l'animale piu' vicino davanti a Coccode:
         // il cane non ruba piu' la priorita' agli NPC.
-        const float feet = _py + 52.0f;
+        const float feet = _py + _playerFeetOffset;
         int bestNpc = -1;
         float bestDist = 105.0f;
         const bool night = CoccodeGame::game()->progress.stage >= 2;
@@ -376,8 +481,10 @@ void HubScene::event(SDL_Event& evt)
         {
             if (std::hypot(_px - _dogX, feet - _dogY) < 120.0f)
             {
-                _dogLine = _animal ? "Qui resto di guardia. A domattina."
-                                   : "BAU. BAU BAU... BAU.";
+                const auto dog = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+                    [](const LevelObjectData& o) { return o.id == "hub_dog"; });
+                if (dog != _levelData.objects.end())
+                    _dogLine = _animal ? dog->dialogueNightAltLine1 : dog->dialogueNightLine1;
                 _talkNpc = 90;
             }
             return;
@@ -388,26 +495,30 @@ void HubScene::event(SDL_Event& evt)
                                        feet - (_npcs[i].y + 44.0f));
             if (d < bestDist) { bestDist = d; bestNpc = i; }
         }
+        const auto dog = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "hub_dog"; });
+        const auto cat = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "hub_cat"; });
+        const auto duck = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+            [](const LevelObjectData& o) { return o.id == "hub_duck"; });
         const float dogDist = std::hypot(_px - _dogX, feet - _dogY);
         const float catDist = std::hypot(_px - _catX, feet - _catY);
         const float duckDist = std::hypot(_px - _duckX, feet - _duckY);
-        if (dogDist < bestDist && dogDist <= catDist && dogDist <= duckDist)
+        if (dog != _levelData.objects.end() && dogDist < std::min(bestDist, dog->interactionRange) &&
+            dogDist <= catDist && dogDist <= duckDist)
         {
-            _dogLine = _animal
-                ? "BAU! (Da pollo ti capisco: l'ombra e' andata verso il mulino.)"
-                : "BAU BAU! BAU-BAU BAU!";
+            _dogLine = _animal ? dog->dialogueAltLine1 : dog->dialogueLine1;
             _talkNpc = 90;
         }
-        else if (catDist < bestDist && catDist <= duckDist)
+        else if (cat != _levelData.objects.end() && catDist < std::min(bestDist, cat->interactionRange) &&
+                 catDist <= duckDist)
         {
-            _dogLine = _animal ? "MIAO. (Le impronte girano intorno alla casa.)"
-                               : "MIAO? MRRR... MIAO MIAO.";
+            _dogLine = _animal ? cat->dialogueAltLine1 : cat->dialogueLine1;
             _talkNpc = 91;
         }
-        else if (duckDist < bestDist)
+        else if (duck != _levelData.objects.end() && duckDist < std::min(bestDist, duck->interactionRange))
         {
-            _dogLine = _animal ? "QUA. (Due uova sono rimaste in casa.)"
-                               : "QUA QUA! QUA-QUA QUA!";
+            _dogLine = _animal ? duck->dialogueAltLine1 : duck->dialogueLine1;
             _talkNpc = 92;
         }
         else if (bestNpc >= 0)
@@ -418,178 +529,304 @@ void HubScene::event(SDL_Event& evt)
 // Il ladro: sempre e solo una sagoma, non si capisce chi sia.
 void HubScene::renderThief(SDL_Renderer* r)
 {
+    const LevelObjectData* thief = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.id == "hub_thief") { thief = &object; break; }
+    if (!thief) return;
     const float t = _introT;
-    if (t < 6.5f || t > 14.5f) return;
-    float x = 385.0f, y = 436.0f;
-    int frame;
+    const float start = thief->phase;
+    const float approachEnd = thief->targetY;
+    const float stealEnd = thief->interactionRange;
+    if (t < start || t > thief->endTime) return;
+
+    float x = thief->x, y = thief->y;
+    int frame = 0;
     bool right = false;
-    if (t < 8.0f) // arriva furtivo
+    if (t < approachEnd)
     {
-        x = 500.0f - (t - 6.5f) / 1.5f * 115.0f;
-        frame = int(t * 6.0f) % 4;
+        const float duration = std::max(0.001f, approachEnd - start);
+        x = thief->targetX - (t - start) / duration * thief->range;
+        frame = int(t * thief->frameRate) % 4;
     }
-    else if (t < 10.4f) // due uova nel sacco
+    else if (t < stealEnd)
+        frame = 4 + int((t - approachEnd) / 0.3f) % 3;
+    else
     {
-        frame = 4 + int((t - 8.0f) / 0.3f) % 3;
-    }
-    else // scappa col sacco
-    {
-        x = 385.0f + (t - 10.4f) * 230.0f;
-        y -= std::fabs(std::sin(t * 9.0f)) * 5.0f;
-        frame = 7 + int(t * 10.0f) % 4;
+        x = thief->x + (t - stealEnd) * thief->speed;
+        y -= std::fabs(std::sin(t * thief->speedY)) * thief->rangeY;
+        frame = 7 + int(t * thief->frameRateAlt) % 4;
         right = true;
     }
-    static SDL_Texture* sheet = nullptr;
-    if (!sheet) sheet = IMG_LoadTexture(r, "assets/art/ladro.png");
-    const SDL_Rect src{ frame * 40, 0, 40, 36 };
-    const SDL_Rect dst{ int(x) - 60, int(y) - 108, 120, 108 };
-    SDL_RenderCopyEx(r, sheet, &src, &dst, 0.0, nullptr, right ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL);
+
+    static std::map<std::string, SDL_Texture*> textures;
+    auto& sheet = textures[thief->asset];
+    if (!sheet)
+        sheet = IMG_LoadTexture(r, ("assets/art/" + thief->asset + ".png").c_str());
+    if (!sheet) return;
+    const int fw = thief->frameSize, fh = thief->frameHeight;
+    const SDL_Rect src{ frame * fw, 0, fw, fh };
+    const SDL_Rect dst{ int(x - thief->width * 0.5f), int(y - thief->height),
+                        int(thief->width), int(thief->height) };
+    SDL_RenderCopyEx(r, sheet, &src, &dst, 0.0, nullptr,
+                     right ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL);
 }
 
 // Cielo notturno fermo sullo schermo: luna dipinta, stelle che
 // ogni tanto si accendono, sfumano e ricompaiono altrove.
-static void nightSky(SDL_Renderer* r, float time)
+template <typename TObject>
+static void nightSky(SDL_Renderer* r, float time, const std::vector<TObject>& objects)
 {
-    static SDL_Texture* sky = nullptr;
-    if (!sky) sky = IMG_LoadTexture(r, "assets/art/cielo_notte.png");
-    SDL_RenderCopy(r, sky, nullptr, nullptr);
-    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    for (int i = 0; i < 34; i++)
+    static std::map<std::string, SDL_Texture*> textures;
+    SDL_Texture* sky = nullptr;
+    for (const auto& object : objects)
+        if (object.scope == "sky" && object.id == "night_sky")
+        {
+            auto& cached = textures[object.asset];
+            if (!cached) cached = IMG_LoadTexture(r, ("assets/art/" + object.asset + ".png").c_str());
+            sky = cached;
+            break;
+        }
+    if (sky)
     {
-        const float period = 3.0f + float(i * 37 % 50) / 10.0f;
-        const float t = time / period + float(i * 61 % 100) / 100.0f;
+        const auto object = std::find_if(objects.begin(), objects.end(),
+            [](const LevelObjectData& o) { return o.id == "night_sky"; });
+        if (object != objects.end() && object->width > 0.0f && object->height > 0.0f)
+        {
+            const SDL_Rect destination{ int(object->x), int(object->y),
+                                         int(object->width), int(object->height) };
+            SDL_RenderCopy(r, sky, nullptr, &destination);
+        }
+        else SDL_RenderCopy(r, sky, nullptr, nullptr);
+    }
+    const LevelObjectData* stars = nullptr;
+    for (const auto& object : objects)
+        if (object.id == "hub_starfield") { stars = &object; break; }
+    if (!stars) return;
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    const unsigned long rgb = std::strtoul(
+        stars->color.size() && stars->color[0] == '#'
+            ? stars->color.c_str() + 1 : stars->color.c_str(), nullptr, 16);
+    const Uint8 red = Uint8((rgb >> 16) & 255), green = Uint8((rgb >> 8) & 255),
+                 blue = Uint8(rgb & 255);
+    for (int i = 0; i < stars->frameCount; i++)
+    {
+        const float period = stars->speed +
+            float(int(i * stars->frameRate) % int(std::max(1.0f, stars->range))) / 10.0f;
+        const float t = time / period +
+            float(int(i * stars->frameRateAlt) % 100) / 100.0f;
         const int turn = int(t);
-        const float phase = (t - turn) / 0.65f; // il resto del giro e' spenta
+        const float phase = (t - turn) / std::max(0.01f, stars->speedY);
         if (phase >= 1.0f) continue;
         const unsigned h = (i * 2654435761u) ^ (turn * 2246822519u);
-        const float x = float(h % 1280), y = float((h >> 11) % 330);
-        if (std::hypot(x - 1085.0f, y - 108.0f) < 80.0f) continue;
+        const float x = float(h % int(stars->width));
+        const float y = float((h >> 11) % int(stars->height));
+        if (std::hypot(x - stars->interactionX, y - stars->interactionY) <
+            stars->interactionRange) continue;
         const float glow = std::pow(std::sin(phase * 3.14159f), 2.0f);
-        SDL_SetRenderDrawColor(r, 255, 250, 228, Uint8(255 * glow));
-        const SDL_FRect dot{ x - 1, y - 1, 3, 3 };
+        SDL_SetRenderDrawColor(r, red, green, blue, Uint8(255 * glow));
+        const SDL_FRect dot{ x - stars->shadowSize * 0.5f,
+                             y - stars->shadowSize * 0.5f,
+                             stars->shadowSize, stars->shadowSize };
         SDL_RenderFillRectF(r, &dot);
-        if (i % 5 == 0) // qualcuna brilla a croce
+        if (i % 5 == 0)
         {
-            SDL_SetRenderDrawColor(r, 255, 250, 228, Uint8(120 * glow));
-            SDL_RenderDrawLineF(r, x - 6, y, x + 6, y);
-            SDL_RenderDrawLineF(r, x, y - 6, x, y + 6);
+            SDL_SetRenderDrawColor(r, red, green, blue,
+                Uint8(stars->opacity * 255.0f * glow));
+            SDL_RenderDrawLineF(r, x - stars->thickness, y,
+                                x + stars->thickness, y);
+            SDL_RenderDrawLineF(r, x, y - stars->thickness,
+                                x, y + stars->thickness);
         }
     }
+
 }
 
 void HubScene::render()
 {
     SDL_Renderer* r = Game::instance()->window()->renderer();
     const bool intro = !CoccodeGame::game()->progress.introSeen;
+    auto& hud = CoccodeGame::game()->hud;
+    hud.eggs = CoccodeGame::game()->progress.eggs;
+    hud.feathers = 0;
+    hud.objective = "ESPLORA IL POLLAIO";
+    hud.showMatchProgress = false;
+    hud.visible = false;
     if (!intro)
     {
         renderWorld(r);
+
         _pause.render(r);
         return;
     }
     // Si parte dal cielo stellato e si scende sul pollaio.
-    const float p = std::clamp(_introT / 4.5f, 0.0f, 1.0f);
-    const int down = int(240.0f * (1.0f - p * p * (3.0f - 2.0f * p)));
-    nightSky(r, _time);
+    const LevelObjectData* introCamera = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.id == "intro_camera") { introCamera = &object; break; }
+    const float cameraDuration = introCamera && introCamera->speed > 0.0f ? introCamera->speed : 4.5f;
+    const float cameraTravel = introCamera && introCamera->range > 0.0f ? introCamera->range : 240.0f;
+    const float p = std::clamp(_introT / cameraDuration, 0.0f, 1.0f);
+    const int down = int(cameraTravel * (1.0f - p * p * (3.0f - 2.0f * p)));
+    nightSky(r, _time, _levelData.objects);
     renderWorld(r, down);
-    const char* caption = _introT > 14.0f ? "QUELLA NOTTE, LE UOVA SPARIRONO..."
-                          : _introT > 6.0f && _introT < 9.5f ? "FRUSH... FRUSH..." : "";
-    if (*caption)
+    auto colorFromHex = [](const std::string& value) {
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? value.c_str() + 1 : value.c_str(), nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    const LevelObjectData* caption = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "intro_ui" && object.type == "ui-text")
+        {
+            if (object.id == "intro_caption_final" && _introT > object.phase) caption = &object;
+            else if (object.id == "intro_caption_thief" &&
+                     _introT > object.phase && _introT < object.endTime) caption = &object;
+        }
+    if (caption)
     {
-        draw::rect(r, 0, 640, 1280, 80, Col{ 0, 0, 0, 200 });
-        textCenter(r, 640, 668, caption, Col{ 248, 232, 196, 255 }, 2.6f);
+        const LevelObjectData* band = nullptr;
+        for (const auto& object : _levelData.objects)
+            if (object.id == "intro_caption_band") { band = &object; break; }
+        if (band)
+        {
+            Col color = colorFromHex(band->color);
+            color.a = Uint8(std::clamp(band->opacity, 0.0f, 1.0f) * 255.0f);
+            draw::rect(r, band->x, band->y, band->width, band->height, color);
+        }
+        textCenter(r, caption->x, caption->y, caption->label,
+                   colorFromHex(caption->color), caption->scale);
     }
-    text(r, 1040, 20, "SPAZIO SALTA", GREY, 1.6f);
-    if (_introT > 15.8f)
-        draw::rect(r, 0, 0, 1280, 720, Col{ 0, 0, 0, Uint8(std::min(255.0f, (_introT - 15.8f) * 220.0f)) });
+    for (const auto& object : _levelData.objects)
+        if (object.id == "intro_controls" && object.visible)
+            text(r, object.x, object.y, object.label, colorFromHex(object.color), object.scale);
+    for (const auto& object : _levelData.objects)
+        if (object.id == "intro_fade" && _introT > object.phase)
+        {
+            Col color = colorFromHex(object.color);
+            color.a = Uint8(std::clamp((_introT - object.phase) * object.speed, 0.0f, 255.0f));
+            draw::rect(r, object.x, object.y, object.width, object.height, color);
+        }
     _pause.render(r);
 }
 
 // Cielo di giorno: sole dipinto, nuvole che scorrono e uccellini
 // a V come nel livello.
-static void daySky(SDL_Renderer* r, float time)
+template <typename TObject>
+static void daySky(SDL_Renderer* r, float time, const std::vector<TObject>& objects)
 {
-    static SDL_Texture* sky = nullptr;
-    static SDL_Texture* clouds[2] = {};
-    if (!sky)
-    {
-        sky = IMG_LoadTexture(r, "assets/art/cielo_giorno.png");
-        clouds[0] = IMG_LoadTexture(r, "assets/art/nuvola0.png");
-        clouds[1] = IMG_LoadTexture(r, "assets/art/nuvola1.png");
-    }
-    SDL_RenderCopy(r, sky, nullptr, nullptr);
-    // tipo, partenza, quota, pixel al secondo
-    const float drift[5][4] = { { 0, 180, 40, 9 }, { 1, 520, 110, 14 }, { 0, 830, 22, 7 },
-                                { 1, 1150, 165, 11 }, { 1, 1420, 66, 16 } };
-    for (const auto& c : drift)
-    {
-        const int kind = int(c[0]);
-        const int w = kind ? 112 : 160, h = kind ? 56 : 72;
-        const float x = std::fmod(c[1] + time * c[3], 1600.0f) - 180.0f;
-        const SDL_Rect d{ int(x), int(c[2]), w, h };
-        SDL_RenderCopy(r, clouds[kind], nullptr, &d);
-    }
-    for (int i = 0; i < 5; i++)
-    {
-        const bool toLeft = i % 3 == 2;
-        const float speed = 30.0f + float(i * 17 % 26);
-        float x = std::fmod(i * 317.0f + (toLeft ? -time : time) * speed, 1560.0f);
-        if (x < 0.0f) x += 1560.0f;
-        const float y = 70.0f + float(i * 71 % 140) + std::sin(time * 1.4f + i * 2.0f) * 5.0f;
-        const float size = 34.0f + float(i * 7 % 14);
-        const int step = int(time * 7.0f + i * 1.37f) % 4;
-        Sprite* bird = coccode_actor::sprite("bird_" + std::to_string((i % 2) * 3 + (step == 3 ? 1 : step)));
-        if (bird)
-            bird->render(r, RectF(x - 140.0f, y, size, size), [](const Vec2Df& p) { return p; },
-                         Point(1, 1), 0.0f, toLeft ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
-    }
+    static std::map<std::string, SDL_Texture*> textures;
+    for (const auto& object : objects)
+        if (object.scope == "sky" && object.id == "day_sky")
+        {
+            auto& cached = textures[object.asset];
+            if (!cached) cached = IMG_LoadTexture(r, ("assets/art/" + object.asset + ".png").c_str());
+            if (cached)
+            {
+                if (object.width > 0.0f && object.height > 0.0f)
+                {
+                    const SDL_Rect destination{ int(object.x), int(object.y),
+                                                 int(object.width), int(object.height) };
+                    SDL_RenderCopy(r, cached, nullptr, &destination);
+                }
+                else SDL_RenderCopy(r, cached, nullptr, nullptr);
+            }
+        }
+    for (const auto& object : objects)
+        if (object.scope == "sky" && object.type == "cloud" && object.visible)
+        {
+            auto& cached = textures[object.asset];
+            if (!cached) cached = IMG_LoadTexture(r, ("assets/art/" + object.asset + ".png").c_str());
+            if (!cached) continue;
+            const float span = object.range > 0.0f ? object.range : 1600.0f;
+            const float x = std::fmod(object.x + time * object.speed, span) + object.offsetX;
+            const SDL_Rect dst{ int(x), int(object.y), int(object.width), int(object.height) };
+            SDL_RenderCopy(r, cached, nullptr, &dst);
+        }
+    for (const auto& object : objects)
+        if (object.scope == "sky" && object.type == "bird" && object.visible)
+        {
+            const int index = object.stateIndex;
+            const bool toLeft = object.direction < 0;
+            const float span = object.range > 0.0f ? object.range : 1560.0f;
+            float x = std::fmod(object.x + (toLeft ? -time : time) * object.speed, span);
+            if (x < 0.0f) x += span;
+            const float y = object.y + std::sin(time * object.speedY + object.phase) * object.rangeY;
+            const int frameCount = object.frameCount > 0 ? object.frameCount : 4;
+            const int step = int(time * object.frameRate + index * 1.37f) % frameCount;
+            Sprite* bird = coccode_actor::sprite(object.asset + "_" +
+                std::to_string((index % 2) * 3 + (step == frameCount - 1 ? 1 : step)));
+            if (bird)
+                bird->render(r, RectF(x + object.offsetX, y, object.width, object.height),
+                    [](const Vec2Df& p) { return p; }, Point(1, 1), 0.0f,
+                    toLeft ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+        }
 }
 
 // Nebbia che scorre piano: la stessa immagine ripetuta senza cuciture.
-static void fog(SDL_Renderer* r, float time, float speed, int y, int h, Uint8 alpha)
+static void fog(SDL_Renderer* r, float time, const LevelObjectData& layer, int down)
 {
-    static SDL_Texture* mist = nullptr;
+    static std::map<std::string, SDL_Texture*> textures;
+    auto& mist = textures[layer.asset];
     if (!mist)
     {
-        mist = IMG_LoadTexture(r, "assets/art/nebbia.png");
-        SDL_SetTextureScaleMode(mist, SDL_ScaleModeLinear); // morbida
+        mist = IMG_LoadTexture(r, ("assets/art/" + layer.asset + ".png").c_str());
+        if (mist) SDL_SetTextureScaleMode(mist, SDL_ScaleModeLinear);
     }
-    SDL_SetTextureAlphaMod(mist, alpha);
-    const float w = 1024.0f;
-    float x = std::fmod(time * speed, w);
+    if (!mist) return;
+    SDL_SetTextureAlphaMod(mist, Uint8(std::clamp(layer.opacity, 0.0f, 1.0f) * 255.0f));
+    const float w = layer.width > 0.0f ? layer.width : 1024.0f;
+    float x = std::fmod((time + layer.phase) * layer.speed, w);
     if (x > 0) x -= w;
     for (; x < 1280.0f; x += w)
     {
-        // Pixel interi: posizioni frazionarie lasciano una riga tra le copie.
-        const SDL_Rect d{ int(std::floor(x)), y, int(w), h };
-        SDL_RenderCopy(r, mist, nullptr, &d);
+        const SDL_Rect dst{ int(std::floor(x)), int(layer.y + down),
+                            int(w), int(layer.height) };
+        SDL_RenderCopy(r, mist, nullptr, &dst);
     }
+    SDL_SetTextureAlphaMod(mist, 255);
 }
 
-// Nebbia di terra: fitta verso l'orizzonte, il cielo resta libero e
-// il primo piano limpido. Sopra, pochi filamenti lentissimi.
-static void lowFog(SDL_Renderer* r, float time, int down)
+template <typename TObject>
+static void lowFog(SDL_Renderer* r, float time, int down,
+                  const std::vector<TObject>& objects)
 {
+    const LevelObjectData* gradient = nullptr;
+    for (const auto& object : objects)
+        if (object.type == "fog-gradient") { gradient = &object; break; }
+    if (!gradient) return;
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    const float peak = 372.0f + down;
-    for (int y = 180 + down; y < 640 + down && y < 720; y += 2)
+    const float peak = gradient->peakY + down;
+    const int step = std::max(1, int(gradient->thickness));
+    const unsigned long rgb = std::strtoul(
+        gradient->color.size() && gradient->color[0] == '#'
+            ? gradient->color.c_str() + 1 : gradient->color.c_str(), nullptr, 16);
+    const Uint8 red = Uint8((rgb >> 16) & 255);
+    const Uint8 green = Uint8((rgb >> 8) & 255);
+    const Uint8 blue = Uint8(rgb & 255);
+    for (int y = int(gradient->startY + down); y < int(gradient->endY + down) && y < 720; y += step)
     {
-        const float d = (y - peak) / (y < peak ? 62.0f : 95.0f);
-        const float breath = 1.0f + 0.04f * std::sin(time * 0.5f);
-        SDL_SetRenderDrawColor(r, 112, 126, 164, Uint8(165.0f * breath * std::exp(-d * d)));
-        const SDL_Rect row{ 0, y, 1280, 2 };
+        const float sigma = y < peak ? gradient->sigmaTop : gradient->sigmaBottom;
+        const float d = (y - peak) / std::max(1.0f, sigma);
+        const float breath = 1.0f + gradient->breath * std::sin(time * gradient->speed);
+        const Uint8 alpha = Uint8(std::clamp(gradient->opacity * breath *
+            std::exp(-d * d), 0.0f, 1.0f) * 255.0f);
+        const SDL_Rect row{ 0, y, 1280, step };
+        SDL_SetRenderDrawColor(r, red, green, blue, alpha);
         SDL_RenderFillRect(r, &row);
     }
-    for (int y = 560 + down; y < 720; y += 2) // banco sul varco
+    for (int y = int(gradient->bankStartY + down); y < 720; y += step)
     {
-        const float d = (y - 668.0f - down) / 52.0f;
-        SDL_SetRenderDrawColor(r, 112, 126, 164, Uint8(125.0f * std::exp(-d * d)));
-        const SDL_Rect row{ 0, y, 1280, 2 };
+        const float d = (y - gradient->bankCenterY - down) /
+                        std::max(1.0f, gradient->bankSigma);
+        const Uint8 alpha = Uint8(std::clamp(gradient->bankOpacity *
+            std::exp(-d * d), 0.0f, 1.0f) * 255.0f);
+        const SDL_Rect row{ 0, y, 1280, step };
+        SDL_SetRenderDrawColor(r, red, green, blue, alpha);
         SDL_RenderFillRect(r, &row);
     }
-    fog(r, time + 30.0f, 6.0f, 600 + down, 130, 70);
-    fog(r, time, 7.0f, 290 + down, 130, 75);
-    fog(r, time + 90.0f, -5.0f, 350 + down, 160, 60);
+    for (const auto& layer : objects)
+        if (layer.scope == "fog" && layer.type == "fog-layer" && layer.visible)
+            fog(r, time, layer, down);
 }
 
 // Tre lettere che si alternano zZz / ZzZ salendo un poco.
@@ -622,29 +859,31 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             SDL_SetTextureBlendMode(layer, SDL_BLENDMODE_BLEND);
             SDL_SetTextureColorMod(layer, 118, 128, 185);
         }
-        if (!intro) nightSky(r, _time);
+        if (!intro) nightSky(r, _time, _levelData.objects);
         SDL_SetRenderTarget(r, layer);
         SDL_SetRenderDrawColor(r, 0, 0, 0, 0);
         SDL_RenderClear(r);
     }
     else
     {
-        daySky(r, _time);
+        daySky(r, _time, _levelData.objects);
     }
-    static SDL_Texture* peaks = nullptr;
-    if (!peaks) peaks = IMG_LoadTexture(r, "assets/fx/mountains.png");
-    for (int i = 0; i < 2; i++)
-    {
-        const SDL_Rect d{ i * 1023, 80 + down * 7 / 20, 1024, 400 };
-        SDL_RenderCopy(r, peaks, nullptr, &d);
-    }
-    static SDL_Texture* hills = nullptr;
-    if (!hills) hills = IMG_LoadTexture(r, "assets/fx/hills.png");
-    for (int i = 0; i < 2; i++)
-    {
-        const SDL_Rect d{ i * 1023, 170 + down * 13 / 20, 1024, 400 };
-        SDL_RenderCopy(r, hills, nullptr, &d);
-    }
+    static std::map<std::string, SDL_Texture*> fxTextures;
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "sky_background" && object.type == "parallax-image" && object.visible)
+        {
+            auto& cached = fxTextures[object.asset];
+            if (!cached) cached = IMG_LoadTexture(r, ("assets/fx/" + object.asset + ".png").c_str());
+            if (!cached) continue;
+            const int copies = std::max(1, object.repeatX);
+            for (int i = 0; i < copies; i++)
+            {
+                const SDL_Rect dst{ int(object.x + i * object.spacing),
+                    int(object.y + down * object.parallax),
+                    int(object.width), int(object.height) };
+                SDL_RenderCopy(r, cached, nullptr, &dst);
+            }
+        }
     // Da qui in giu' tutto scende con la camera.
     const SDL_Rect ground{ 0, down, 1280, 720 };
     // Nel villaggio normale down e' zero: non impostare una viewport
@@ -653,100 +892,173 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     // La viewport serve soltanto durante la discesa della cutscene.
     if (down != 0)
         SDL_RenderSetViewport(r, &ground);
-    // Prato a tinta piatta con il bordo nero, come il livello.
-    draw::rect(r, 0, 336, 1280, 384, Col{ 24, 18, 14, 255 });
-    draw::rect(r, 0, 340, 1280, 380, Col{ 126, 211, 33, 255 });
-    for (int i = 0; i < 22; i++) // erba: fa parte del prato, sotto a tutto
-        art(r, "ciuffo", float((i * 241 + 40) % 1260), 380.0f + float((i * 89) % 330));
-    const float way[10][2] = { { 244, 398 }, { 244, 406 }, { 300, 486 }, { 470, 524 }, { 700, 522 },
-                               { 940, 538 }, { 1112, 594 }, { 1130, 656 }, { 1130, 730 }, { 1130, 800 } };
-    auto along = [&](int i, float t, int a) { // Catmull-Rom
-        const float p0 = way[i - 1][a], p1 = way[i][a], p2 = way[i + 1][a], p3 = way[i + 2][a];
-        return 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t +
-                       (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+    auto colorFromHex = [](const std::string& value) {
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? value.c_str() + 1 : value.c_str(), nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
     };
-    auto trail = [&](float radius, Col color) {
-        for (int i = 1; i < 8; i++)
-            for (int k = 0; k <= 40; k++)
-                circle(r, along(i, k / 40.0f, 0), along(i, k / 40.0f, 1), radius, color);
-    };
-    trail(37.0f, Col{ 150, 116, 72, 255 });   // bordo
-    trail(32.0f, Col{ 214, 180, 120, 255 });  // terra battuta
-    for (int i = 2; i < 7; i++)               // sassolini che seguono la curva
-        for (int k = 0; k < 6; k++)
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world_background" && object.visible)
         {
-            const float off = float((i * 37 + k * 53) % 36) - 18.0f;
-            draw::rect(r, along(i, k / 6.0f, 0) + off * 0.4f, along(i, k / 6.0f, 1) + off, 4, 3,
-                       Col{ 170, 136, 90, 255 });
+            if (object.type == "rect")
+                draw::rect(r, object.x, object.y, object.width, object.height,
+                           colorFromHex(object.color));
+            else if (object.type == "art")
+                art(r, object.asset, object.x, object.y,
+                    std::max(1, int(object.scale)));
         }
+    std::vector<const LevelObjectData*> waypoints;
+    const LevelObjectData* pathStyle = nullptr;
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.type == "path-point" && object.scope == "world_path")
+            waypoints.push_back(&object);
+        else if (object.id == "hub_path_style")
+            pathStyle = &object;
+    }
+    std::sort(waypoints.begin(), waypoints.end(),
+        [](const LevelObjectData* a, const LevelObjectData* b) {
+            return a->stateIndex < b->stateIndex;
+        });
+    if (pathStyle && waypoints.size() >= 4)
+    {
+        auto along = [&](int i, float t, bool xAxis) {
+            const float p0 = xAxis ? waypoints[i - 1]->x : waypoints[i - 1]->y;
+            const float p1 = xAxis ? waypoints[i]->x : waypoints[i]->y;
+            const float p2 = xAxis ? waypoints[i + 1]->x : waypoints[i + 1]->y;
+            const float p3 = xAxis ? waypoints[i + 2]->x : waypoints[i + 2]->y;
+            return 0.5f * (2 * p1 + (p2 - p0) * t +
+                (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t +
+                (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+        };
+        auto trail = [&](float radius, Col color) {
+            for (int i = 1; i < int(waypoints.size()) - 2; i++)
+                for (int k = 0; k <= int(pathStyle->spacing); k++)
+                {
+                    const float t = float(k) / pathStyle->spacing;
+                    circle(r, along(i, t, true), along(i, t, false), radius, color);
+                }
+        };
+        trail(pathStyle->width, colorFromHex(pathStyle->color));
+        trail(pathStyle->height, colorFromHex(pathStyle->color2));
+    }
+    for (const auto& stone : _levelData.objects)
+        if (stone.scope == "world_path" && stone.type == "rect" && stone.visible)
+            draw::rect(r, stone.x, stone.y, stone.width, stone.height,
+                       colorFromHex(stone.color));
     // Animali vivi: cane utile, gatto e anatra si muovono.
     const bool dogAsleep = intro || (night && CoccodeGame::game()->progress.stage == 2 && _line < 3);
     // Chi sta piu' in basso sul prato copre chi sta piu' in alto:
     // si disegna tutto in ordine di piedi, cespugli compresi.
     std::vector<std::pair<float, std::function<void()>>> order;
-    // Oggetti di scena: la chiave e' il punto in cui toccano terra.
-    auto prop = [&](const std::string& id, float x, float y, float w, float h, float base) {
-        order.push_back({ base, [=] {
-            if (id != "interior_14") shadow(r, x + w / 2, base - 3, w * 0.45f);
-            spr(r, id, x, y, w, h);
-        } });
-    };
-    auto pic = [&](const char* name, float cx, float bottom) {
-        order.push_back({ bottom, [=] { art(r, name, cx, bottom); } });
-    };
-    pic("hub_pollaio", 228, 408);
-    // Il nido parte vuoto: l'uovo compare dopo la consegna.
-    // La sera il nido resta vuoto finche' Coccode non posa l'uovo.
     const bool carrying = CoccodeGame::game()->progress.stage == 2 && _cut < 2;
-    if ((CoccodeGame::game()->progress.eggs > 0 && !carrying) || (intro && _introT < 9.9f))
-        prop("interior_14", 306, 356, 40, 40, 409);
-    if ((intro && _introT < 9.0f) || (CoccodeGame::game()->progress.eggs > 1 && !carrying))
-        prop("interior_14", 330, 360, 40, 40, 409);
-    pic("hub_albero", 495, 408);
-    pic("hub_albero", 1045, 408);
-    prop("village_7", 820, 330, 72, 72, 402);
-    prop("village_8", 600, 578, 64, 64, 641);
-    prop("village_9", 664, 584, 56, 56, 637);
-    prop("village_4", 250, 552, 96, 56, 606);
-    prop("village_3", 450, 610, 84, 56, 659);
-    prop("village_5", 760, 620, 72, 48, 667);
-    prop("village_14", 500, 430, 56, 56, 486);
-    prop("village_6", 720, 350, 56, 56, 406);
-    prop("village_6", 160, 470, 56, 56, 526);
-    prop("village_11", 930, 600, 96, 56, 652);
-    prop("village_10", 350, 588, 56, 56, 640);
-    prop("village_10", 880, 436, 56, 56, 488);
-    order.push_back({ _dogY, [&] {
-        shadow(r, _dogX, _dogY, 30);
-        if (dogAsleep)
+    const auto& progress = CoccodeGame::game()->progress;
+    // Posizione runtime del ladro durante l'intro: viene usata anche
+    // dagli oggetti ambientali con behavior "rustle".
+    float thiefX = -1000000.0f;
+    if (intro)
+    {
+        for (const auto& thief : _levelData.objects)
         {
-            static SDL_Texture* lying = nullptr;
-            if (!lying) lying = IMG_LoadTexture(r, "assets/art/cane_dorme.png");
-            const SDL_Rect src{ (int(_time * 1.2f) % 2) * 32, 0, 32, 32 };
-            // Stessa scala e stesso appoggio del cane in piedi.
-            const SDL_Rect dst{ int(_dogX) - 48, int(_dogY) - 81, 96, 96 };
-            SDL_RenderCopyEx(r, lying, &src, &dst, 0.0, nullptr,
-                             _dogDir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+            if (thief.id != "hub_thief") continue;
+            const float t = _introT;
+            if (t >= thief.phase && t <= thief.endTime)
+            {
+                if (t < thief.targetY)
+                {
+                    const float duration = std::max(0.001f, thief.targetY - thief.phase);
+                    thiefX = thief.targetX - (t - thief.phase) / duration * thief.range;
+                }
+                else if (t < thief.interactionRange)
+                    thiefX = thief.targetX - thief.range;
+                else
+                    thiefX = thief.x + (t - thief.interactionRange) * thief.speed;
+            }
+            break;
         }
-        else
-            coccode_actor::drawAnimal(r, _dogWalking ? "dog_walk" : "dog_idle", _dogX, _dogY, 96,
-                                      _dogDir, _time, 0.84f);
-    } });
+    }
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "world" ||
+            (object.type != "art" && object.type != "sprite")) continue;
+        bool visible = object.visible;
+        if (object.condition == "egg_one")
+            visible = visible && ((progress.eggs > 0 && !carrying) ||
+                (intro && _introT < object.endTime));
+        else if (object.condition == "egg_two")
+            visible = visible && ((progress.eggs > 1 && !carrying) ||
+                (intro && _introT < object.endTime));
+        if (!visible) continue;
+        float x = object.x;
+        if (object.behavior == "rustle")
+        {
+            const bool crossed = _moving && std::fabs(_px - object.x) < object.interactionRange &&
+                _py + _playerFeetOffset > object.y - 36.0f && _py + _playerFeetOffset < object.y + 24.0f;
+            if (crossed || std::fabs(thiefX - object.x) < object.range)
+                x += coccode_actor::rustle(_time);
+        }
+        const float base = object.depth > 0.0f ? object.depth : object.y + object.height;
+        order.push_back({ base, [&, object, x, base] {
+            if (object.type == "art")
+                art(r, object.asset, x, object.y, std::max(1, int(object.scale)));
+            else
+            {
+                if (object.shadowSize > 0.0f)
+                    shadow(r, x + object.width * 0.5f, base - 3.0f, object.shadowSize);
+                spr(r, object.asset, x, object.y, object.width, object.height, object.flipX);
+            }
+        } });
+    }
+    const auto actorData = [&](const char* id) -> const LevelObjectData* {
+        for (const auto& object : _levelData.objects) if (object.id == id) return &object;
+        return nullptr;
+    };
+    const LevelObjectData* dogData = actorData("hub_dog");
+    const LevelObjectData* catData = actorData("hub_cat");
+    const LevelObjectData* duckData = actorData("hub_duck");
+    if (dogData)
+        order.push_back({ _dogY, [&] {
+            shadow(r, _dogX, _dogY, dogData->shadowSize);
+            if (dogAsleep)
+            {
+                static SDL_Texture* lying = nullptr;
+                if (!lying && !dogData->selectedAsset.empty())
+                    lying = IMG_LoadTexture(r, ("assets/art/" + dogData->selectedAsset + ".png").c_str());
+                const int frame = std::max(1, dogData->frameSize);
+                const int frameCount = std::max(1, dogData->frameCount);
+                const float frameRate = dogData->frameRate > 0.0f ? dogData->frameRate : 1.2f;
+                const SDL_Rect src{ (int(_time * frameRate) % frameCount) * frame,
+                                    0, frame, dogData->frameHeight > 0 ? dogData->frameHeight : frame };
+                const int size = int(dogData->height);
+                const SDL_Rect dst{ int(_dogX - size * 0.5f),
+                                    int(_dogY - dogData->feetOffset), size, size };
+                if (lying) SDL_RenderCopyEx(r, lying, &src, &dst, 0.0, nullptr,
+                    _dogDir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+            }
+            else
+                coccode_actor::drawAnimal(r, dogData->asset + (_dogWalking ? "_walk" : "_idle"),
+                    _dogX, _dogY, dogData->height, _dogDir, _time, dogData->opacity);
+        } });
     if (!night)
     {
-        order.push_back({ _catY, [&] {
-            shadow(r, _catX, _catY, 26);
-            coccode_actor::drawAnimal(r, "cat_walk", _catX, _catY, 84, _catDir, _time, 0.84f);
-        } });
-        order.push_back({ _duckY, [&] {
-            shadow(r, _duckX, _duckY, 20);
-            coccode_actor::drawAnimal(r, "duck_walk", _duckX, _duckY, 62, _duckDir, _time, 0.875f);
-        } });
+        if (catData)
+            order.push_back({ _catY, [&] {
+                shadow(r, _catX, _catY, catData->shadowSize);
+                coccode_actor::drawAnimal(r, catData->asset + "_walk", _catX, _catY,
+                    catData->height, _catDir, _time, catData->opacity);
+            } });
+        if (duckData)
+            order.push_back({ _duckY, [&] {
+                shadow(r, _duckX, _duckY, duckData->shadowSize);
+                coccode_actor::drawAnimal(r, duckData->asset + "_walk", _duckX, _duckY,
+                    duckData->height, _duckDir, _time, duckData->opacity);
+            } });
         for (auto& n : _npcs)
-            order.push_back({ n.y + 44, [&] {
-                shadow(r, n.x, n.y + 44, 24);
-                coccode_actor::drawAnimal(r, n.walking ? "chicken_walk" : "chicken_idle", n.x, n.y + 44,
-                                          78, n.dir, _time);
+            order.push_back({ n.y + n.feetOffset, [&] {
+                shadow(r, n.x, n.y + n.feetOffset, n.shadowSize);
+                coccode_actor::drawAnimal(r, n.sheet + (n.walking ? "_walk" : "_idle"),
+                                          n.x, n.y + n.feetOffset, n.renderSize, n.dir, _time);
             } });
     }
     coccode_actor::State actor;
@@ -754,63 +1066,69 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     actor.run = _moving ? 0.55f : 0.0f; actor.animal = _animal;
     if (CoccodeGame::game()->progress.delivering) actor.time = _time * 0.5f; // passo lento
     if (!intro)
-        order.push_back({ _py + 52, [&] {
-            shadow(r, _px, _py + 52, 24);
-            coccode_actor::drawCoccode(r, _px, _py + 52, coccode_actor::HUB_COCCODE_H, actor,
+        order.push_back({ _py + _playerFeetOffset, [&] {
+            shadow(r, _px, _py + _playerFeetOffset, 24);
+            coccode_actor::drawCoccode(r, _px, _py + _playerFeetOffset, coccode_actor::HUB_COCCODE_H, actor,
                                        coccode_actor::HUB_POLLO_H);
         } });
-    const float thiefX = !intro || _introT < 6.5f || _introT > 14.5f ? -999.0f
-                       : _introT < 8.0f ? 500.0f - (_introT - 6.5f) / 1.5f * 115.0f
-                       : _introT < 10.4f ? 385.0f : 385.0f + (_introT - 10.4f) * 230.0f;
-    order.push_back({ 436.0f, [&] { renderThief(r); } });
-    const float bushes[6][2] = { { 455, 446 }, { 590, 446 }, { 760, 448 }, { 930, 446 }, { 1150, 448 }, { 45, 450 } };
-    for (const auto& b : bushes)
-    {
-        // Si muove se ci passa il ladro o se Coccode lo attraversa camminando.
-        const bool crossed = _moving && std::fabs(_px - b[0]) < 55.0f &&
-                             _py + 52 > b[1] - 36.0f && _py + 52 < b[1] + 24.0f;
-        const float x = b[0] + (crossed || std::fabs(thiefX - b[0]) < 70.0f
-                                ? coccode_actor::rustle(_time) : 0.0f);
-        const float bottom = b[1];
-        order.push_back({ bottom, [r, x, bottom] { art(r, "cespuglio", x, bottom, 4); } });
-    }
+    const auto thiefObject = std::find_if(_levelData.objects.begin(), _levelData.objects.end(),
+        [](const LevelObjectData& o) { return o.id == "hub_thief"; });
+    if (thiefObject != _levelData.objects.end())
+        order.push_back({ thiefObject->depth > 0.0f ? thiefObject->depth : thiefObject->y,
+                          [&] { renderThief(r); } });
     std::stable_sort(order.begin(), order.end(),
                      [](const auto& a, const auto& b) { return a.first < b.first; });
     for (const auto& item : order) item.second();
     if (!night)
         for (const auto& n : _npcs)
-            if (std::hypot(_px - n.x, _py - n.y) < 82 && _talkNpc < 0 && !CoccodeGame::game()->progress.delivering && std::hypot(_px - _dogX, _py + 50 - _dogY) > std::hypot(_px - n.x, _py - n.y))
-                textCenter(r, n.x, n.y - 34, "E", YELLOW, 3);
-    // Staccionata davanti a chi sta nel prato. Il palo destro e' lo
-    // stesso del sinistro specchiato, cosi' niente assi nel varco.
-    for (float x = -34; x < 1040; x += 64)
-        spr(r, "village_0", x, 636, 64, 64);
-    spr(r, "village_15", 1046, 636, 64, 64);
-    if (Sprite* post = coccode_actor::sprite("village_15"))
-        post->render(r, RectF(1149, 636, 64, 64), [](const Vec2Df& p) { return p; },
-                     Point(1, 1), 0.0f, SDL_FLIP_HORIZONTAL);
-    spr(r, "village_0", 1210, 636, 64, 64);
-    spr(r, "village_0", 1270, 636, 64, 64);
+            if (std::hypot(_px - n.x, _py - n.y) < n.interactionRange && _talkNpc < 0 &&
+                !CoccodeGame::game()->progress.delivering &&
+                std::hypot(_px - _dogX, _py + 50 - _dogY) > std::hypot(_px - n.x, _py - n.y))
+                textCenter(r, n.x, n.y + n.promptOffsetY, n.promptLabel,
+                           colorFromHex(n.promptColor), n.promptScale);
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world_front" && object.type == "sprite" && object.visible)
+            spr(r, object.asset, object.x, object.y, object.width, object.height, object.flipX);
+    const LevelObjectData* gateObject = nullptr;
+    for (const auto& object : _levelData.objects)
+        if (object.id == "hub_gate") { gateObject = &object; break; }
     static SDL_Texture* gate = nullptr;
-    if (!gate) gate = IMG_LoadTexture(r, "assets/art/cancelletto.png");
-    const SDL_Rect leaf{ int(_gate * 4.0f + 0.5f) * 89, 0, 89, 92 };
-    const SDL_Rect spot{ int(GATE_X), 636 - 28, 89, 92 };
-    SDL_RenderCopy(r, gate, &leaf, &spot);
-    if (_dogBarking)
-        textCenter(r, _dogX, _dogY - 112, "BAU BAU!", YELLOW, 2.4f);
+    if (!gate && gateObject && !gateObject->asset.empty())
+        gate = IMG_LoadTexture(r, ("assets/art/" + gateObject->asset + ".png").c_str());
+    if (gateObject && gate)
+    {
+        if (gateObject->frameSize <= 0 || gateObject->frameHeight <= 0 ||
+            gateObject->frameCount <= 0 || gateObject->width <= 0 || gateObject->height <= 0)
+            throw std::runtime_error("Configurazione animazione hub_gate non valida nel JSON");
+        const SDL_Rect leaf{ int(_gate * (gateObject->frameCount - 1) + 0.5f) *
+                             gateObject->frameSize, 0,
+                             gateObject->frameSize, gateObject->frameHeight };
+        const SDL_Rect spot{ int(gateObject->x), int(gateObject->y),
+                             int(gateObject->width), int(gateObject->height) };
+        SDL_RenderCopy(r, gate, &leaf, &spot);
+    }
+    if (_dogBarking && dogData && !dogData->label.empty())
+        textCenter(r, _dogX, _dogY + dogData->promptOffsetY,
+                   dogData->label, colorFromHex(dogData->color), dogData->scale);
     if (night)
     {
         SDL_SetRenderTarget(r, nullptr);
         const SDL_Rect where{ 0, down, 1280, 720 };
         SDL_RenderCopy(r, layer, nullptr, nullptr);
-        lowFog(r, _time, down);
+        lowFog(r, _time, down, _levelData.objects);
         // Le scritte sopra il mondo scendono insieme a lui soltanto
         // durante la cutscene; a down == 0 si conserva la viewport SDL.
         if (down != 0)
             SDL_RenderSetViewport(r, &where);
-        snore(r, 228, 180, _time);
-        if (dogAsleep)
-            snore(r, _dogX + 30, _dogY - 50, _time + 0.4f);
+        for (const auto& effect : _levelData.objects)
+            if (effect.scope == "world_fx" && effect.type == "effect" &&
+                effect.behavior == "snore" && effect.visible)
+            {
+                if (effect.parent.empty())
+                    snore(r, effect.x, effect.y, _time);
+                else if (effect.parent == "hub_dog" && dogAsleep)
+                    snore(r, _dogX + effect.offsetX, _dogY + effect.offsetY, _time + effect.phase);
+            }
     }
     // Ripristina la viewport logica centrata (1280x720), non quella
     // fisica dell'intera finestra. SDL_RenderSetViewport(nullptr) qui
@@ -818,73 +1136,104 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
     // spostava HUD e dialoghi verso il bordo sinistro in fullscreen.
     SDL_RenderSetLogicalSize(r, 1280, 720);
     SDL_RenderSetIntegerScale(r, SDL_FALSE);
+#ifdef DEBUG
     if (_collidersVisible)
     {
-        for (const Box& b : COLLIDERS)
-        {
-            rectOutline(r, b.x, b.y, b.w, b.h,
-                        Col{ 255, 235, 0, 255 }, 6);
-            rectOutline(r, b.x + 8, b.y + 8, b.w - 16, b.h - 16,
-                        Col{ 255, 235, 0, 255 }, 2);
-        }
+        for (const auto& b : _levelData.objects)
+            if (b.scope == "world" && b.type == "collision-box")
+            {
+                rectOutline(r, b.x, b.y, b.width, b.height,
+                            Col{ 255, 235, 0, 255 }, 6);
+                rectOutline(r, b.x + 8, b.y + 8, b.width - 16, b.height - 16,
+                            Col{ 255, 235, 0, 255 }, 2);
+            }
         // Hitbox vera di Coccode, attorno al corpo visibile.
         const float hw = _animal ? 14.0f : 17.0f;
         const float hh = 14.0f;
-        rectOutline(r, _px - hw, _py + 52 - hh, hw * 2, hh,
+        rectOutline(r, _px - hw, _py + _playerFeetOffset - hh, hw * 2, hh,
                     Col{ 0, 220, 255, 255 }, 5);
     }
+    text(r, 12, 700, _collidersVisible ? "C: COLLISIONI ON" : "C: COLLISIONI",
+         WHITE, 1.0f);
+#endif
     if (intro) return;
-    // HUD piccolo sprite: uovo + numero, niente barra nera.
-    spr(r, "interior_14", 22, 18, 42, 42);
-    text(r, 70, 30, "x " + std::to_string(CoccodeGame::game()->progress.eggs), DBROWN, 3);
+    auto findUI = [&](const char* id) -> const LevelObjectData* {
+        for (const auto& object : _levelData.objects)
+            if (object.id == id) return &object;
+        return nullptr;
+    };
+    auto drawPanel = [&](const char* id) {
+        const LevelObjectData* object = findUI(id);
+        if (!object || !object->visible) return;
+        roundedRect(r, object->x, object->y, object->width, object->height,
+                    object->range, colorFromHex(object->color));
+        if (object->thickness > 0.0f)
+            rectOutline(r, object->x, object->y, object->width, object->height,
+                        colorFromHex(object->color2), object->thickness);
+    };
+    auto drawText = [&](const char* id, const std::string& value) {
+        const LevelObjectData* object = findUI(id);
+        if (!object || !object->visible) return;
+        const Col color = colorFromHex(object->color);
+        if (object->behavior == "center")
+            textCenter(r, object->x, object->y, value, color, object->scale);
+        else
+            text(r, object->x, object->y, value, color, object->scale);
+    };
+
+
     if (CoccodeGame::game()->progress.stage == 2 && (_cut == 2 || _cut == 4))
     {
-        static const char* nest[2][2] = {
-            { "COCCODE", "Ecco, l'uovo e' al suo posto." },
-            { "COCCODE", "Un momento... ne manca un altro! Era qui poco fa." } };
-        static const char* dog[7][2] = {
-            { "COCCODE", "Ehi! Svegliati!" },
-            { "COCCODE", "Svegliati, dai!" },
-            { "IL CANE", "Zzz... uff... che succede?" },
-            { "COCCODE", "Guarda che manca un uovo!" },
-            { "IL CANE", "Cosa?! Mi ero appisolato solo un attimo..." },
-            { "IL CANE", "Chiunque sia stato, non puo' essere lontano." },
-            { "COCCODE", "Domattina si riparte." } };
-        const char* const* line = _cut == 2 ? nest[_line] : dog[_line];
-        roundedRect(r, 190, 540, 900, 140, 22, Col{ 255, 250, 238, 245 });
-        text(r, 230, 562, line[0], PETROL, 3);
-        text(r, 230, 610, line[1], DARK, 2);
-        text(r, 930, 646, "E AVANTI", GREY, 2);
+        drawPanel("hub_cutscene_panel");
+        for (const auto& object : _levelData.objects)
+            if (object.scope == "hub_cutscene" && object.type == "dialogue" &&
+                object.stateIndex == _cut && object.direction == _line)
+            {
+                drawText("hub_cutscene_name", object.dialogueTitle);
+                drawText("hub_cutscene_line", object.dialogueLine1);
+                break;
+            }
+        const LevelObjectData* advance = findUI("hub_cutscene_continue");
+        if (advance) drawText("hub_cutscene_continue", advance->label);
     }
     if (_talkNpc >= 0)
     {
-        roundedRect(r, 190, 500, 900, 180, 22, Col{ 255, 250, 238, 245 });
+        drawPanel("hub_talk_panel");
         if (_talkNpc >= 90)
         {
-            text(r, 230, 526, _talkNpc == 90 ? "IL CANE" : (_talkNpc == 91 ? "IL GATTO" : "L'ANATRA"), PETROL, 3);
-            text(r, 230, 576, _dogLine, DARK, 2);
+            const char* actorId = _talkNpc == 90 ? "hub_dog" : (_talkNpc == 91 ? "hub_cat" : "hub_duck");
+            const LevelObjectData* actor = findUI(actorId);
+            drawText("hub_talk_name", actor ? actor->dialogueTitle : std::string{});
+            drawText("hub_talk_line", _dogLine);
         }
         else
         {
-            auto& n = _npcs[_talkNpc];
-            text(r, 230, 526, n.name, PETROL, 3);
-            float y = 576;
-            // Le galline si capiscono solo da pollo (T e' bloccato a dialogo aperto).
-            if (_animal)
-                for (auto& lineText : n.lines) { text(r, 230, y, lineText, DARK, 2); y += 30; }
-            else
-            {
-                text(r, 230, y, "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!", DARK, 2);
-                text(r, 230, y + 30, "Non capisci. Con T diventi pollo.", GREY, 2);
-            }
+            const auto& npc = _npcs[_talkNpc];
+            drawText("hub_talk_name", npc.name);
+            const auto& lines = _animal ? npc.lines : npc.humanLines;
+            const LevelObjectData* textLayout = findUI("hub_talk_line");
+            float y = textLayout ? textLayout->y : 576.0f;
+            const float spacing = textLayout && textLayout->spacing > 0.0f ? textLayout->spacing : 30.0f;
+            for (const auto& lineText : lines)
+                if (!lineText.empty())
+                {
+                    if (textLayout) text(r, textLayout->x, y, lineText,
+                        colorFromHex(textLayout->color), textLayout->scale);
+                    y += spacing;
+                }
         }
-        text(r, 950, 640, "E CHIUDI", GREY, 2);
+        const LevelObjectData* close = findUI("hub_talk_close");
+        if (close) drawText("hub_talk_close", close->label);
     }
-    if (CoccodeGame::game()->progress.delivering || (!intro && carrying))
-        spr(r, "interior_14", _px - 16, _py - 36, 32, 32);
+    const LevelObjectData* heldEgg = findUI("hub_held_egg");
+    if (heldEgg && (CoccodeGame::game()->progress.delivering || (!intro && carrying)))
+        spr(r, heldEgg->asset, _px + heldEgg->offsetX, _py + heldEgg->offsetY,
+            heldEgg->width, heldEgg->height, heldEgg->flipX);
     if (_doneT > 0.0f)
     {
-        roundedRect(r, 340, 90, 600, 60, 14, Col{ 248, 232, 196, 245 });
-        textCenter(r, 640, 110, "UOVO NEL NIDO! SENTI LE GALLINE", DBROWN, 2.4f);
+        drawPanel("hub_done_panel");
+        const LevelObjectData* doneText = findUI("hub_done_text");
+        if (doneText) drawText("hub_done_text", doneText->label);
     }
+
 }

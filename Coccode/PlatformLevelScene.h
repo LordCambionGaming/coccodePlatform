@@ -3,7 +3,9 @@
 #include "Draw.h"
 #include "PauseMenu.h"
 #include "MatchPuzzle.h"
-#include <box2d/box2d.h>
+#include "PuzzleUI.h"
+#include "LevelData.h"
+#include "Physics/PlatformPhysics.h"
 #include <string>
 #include <vector>
 
@@ -15,11 +17,6 @@ namespace lordcambion { class PlatformLevelScene; }
 class lordcambion::PlatformLevelScene : public Scene
 {
 private:
-    // Come nel gioco di lordcambion ci sono due tipi di oggetti:
-    // Collidable, con corpo Box2D che blocca Coccode, e Scene
-    // Object, solo disegnato nella scena senza collisioni.
-    enum class ObjectKind { Collidable, SceneObject };
-
     // Collidable vero Box2D: terreno, piattaforme, pendenze,
     // tetto della casa, ponte e cancello enigma. Per le
     // pendenze la superficie
@@ -27,31 +24,22 @@ private:
     // (maxX, surfaceRightY).
     struct Solid
     {
-        std::vector<b2Vec2> vertices;
+        std::vector<PlatformPhysics::Vec2> vertices;
         float minX = 0.0f, maxX = 0.0f;
         float minY = 0.0f, maxY = 0.0f;
         float surfaceLeftY = 0.0f, surfaceRightY = 0.0f;
         int collision = 1;
-        ObjectKind kind = ObjectKind::Collidable;
         std::string label;
-        b2BodyId body{};
+        PlatformPhysics::ColliderId collider=0;
     };
 
-    // Scene Object: muri e fondazione casa, alberi,
-    // decorazioni, cartelli. Nessun corpo Box2D, debug C non
-    // li disegna come collider. Il tetto non sta qui: e'
-    // Collidable e Coccode ci cammina sopra.
-    struct SceneObject
-    {
-        ObjectKind kind = ObjectKind::SceneObject;
-        std::string label;
-    };
 
     int _levelIndex;
-    b2WorldId _world{};
-    b2BodyId _player{};
+    bool _fromWorldMap = false;
+    LevelData _levelData;
+    PlatformPhysics _physics{};
+    PlatformPhysics _housePhysics{};
     std::vector<Solid> _solids;            // solo Collidable
-    std::vector<SceneObject> _sceneObjects;
 
     float _camX = 10.0f, _camY = 4.5f;
     float _zoom = 1.6f;
@@ -70,7 +58,6 @@ private:
     float _penetration = 0.0f;  // massima correzione in questo frame
     float _prevVelY = 0.0f;
     float _time = 0.0f;
-    float _accum = 0.0f;
     float _lastDt = 0.0f;
     float _fps = 0.0f;
     float _moveInput = 0.0f;
@@ -86,6 +73,7 @@ private:
     bool _hasKey = false;
     bool _gateUnlocked = false;
     PauseMenu _pause;
+    PuzzleUI _puzzleUI;
     bool _returning = false;   // ritorno automatico con l'uovo
     bool _leaving = false;
 
@@ -136,8 +124,9 @@ private:
     bool _insideHouse = false;
     float _houseX = 360.0f;       // pixel logici, centro Coccode
     float _houseFeetY = 590.0f;   // pavimento interno
-    float _houseVy = 0.0f;
     bool _houseGrounded = true;
+    PlatformPhysics::ColliderId _houseFloorCollider = 0;
+    PlatformPhysics::ColliderId _houseTableCollider = 0;
     float _outsideX = 0.0f;
     float _outsideFeetY = 0.0f;
     float _outsideVelX = 0.0f;
@@ -153,9 +142,9 @@ private:
     void buildLevel();
     void addSolid(const Solid& solid);
     float surfaceYAt(const Solid& solid, float x) const;
-    void createPlayerBody(float feetX, float feetY, b2Vec2 velocity);
+    void createPlayerBody(float feetX, float feetY, PlatformPhysics::Vec2 velocity);
     bool tryTransform();
-    void refreshGroundState(b2Vec2 pos, b2Vec2 vel);
+    void refreshGroundState(PlatformPhysics::Vec2 pos, PlatformPhysics::Vec2 vel);
     float resolveGroundPenetration(float previousX, float previousFeetY,
                                    float previousVelY);
     void respawn(const char* why);
@@ -172,6 +161,12 @@ private:
     int cluesFound() const;
     void checkPuzzleAdvance();
     void answerPuzzle();
+    const LevelObjectData* findObject(const std::string& id) const;
+    const LevelObjectData* findPuzzleSlot(int stateIndex) const;
+    int puzzleSlotCount() const;
+    const LevelObjectData* hotspotAt(int index) const;
+    float houseObjectX(const std::string& id) const;
+    float houseObjectY(const std::string& id) const;
     int nearestHotspot() const;
     void examineHotspot(int index);
     void openDialogue(const std::string& name, const std::string& line1,
@@ -182,9 +177,11 @@ private:
     void renderGround(SDL_Renderer* r, float scale);
     void renderPuzzleWorld(SDL_Renderer* r, float scale);
     void toast(const std::string& msg) { _toast = msg; _toastTime = 2.5f; }
+    void toastConfigured(const std::string& id);
 
 public:
-    explicit PlatformLevelScene(int levelIndex);
+    explicit PlatformLevelScene(int levelIndex, const std::string& levelId = "mulino",
+                                bool fromWorldMap = false);
     ~PlatformLevelScene() override;
     void update(float dt) override;
     void render() override;

@@ -134,10 +134,7 @@ void ForestScene::event(SDL_Event& evt)
     if (_pause.handle(Game::instance()->window()->renderer(), evt, action))
     {
         if (action == PauseMenu::MAIN_MENU) // bosco, pollaio
-        {
-            Game::instance()->popSceneLater();
-            Game::instance()->popSceneLater();
-        }
+            CoccodeGame::game()->popGameplaySceneLater(2);
         return;
     }
     if (evt.type != SDL_KEYDOWN || evt.key.repeat) return;
@@ -171,7 +168,7 @@ void ForestScene::update(float dt)
         {
             _leaving = true;
             CoccodeGame::game()->progress.stage = 2;
-            Game::instance()->popSceneLater();
+            CoccodeGame::game()->popGameplaySceneLater();
         }
         return;
     }
@@ -246,6 +243,13 @@ void ForestScene::update(float dt)
 
 void ForestScene::render()
 {
+    auto& hud = CoccodeGame::game()->hud;
+    hud.eggs = CoccodeGame::game()->progress.eggs;
+    hud.feathers = 0;
+    hud.objective = "RAGGIUNGI L UOVO DORATO";
+    hud.showMatchProgress = false;
+    hud.visible = !_pause.open;
+
     SDL_Renderer* r = Game::instance()->window()->renderer();
     const float cam = std::floor(_camX);
     // Piu' si va avanti, piu' il bosco si fa scuro.
@@ -363,7 +367,6 @@ void ForestScene::render()
 
     for (int i = 0; i < 3; i++)
         draw::circle(r, 34.0f + i * 34, 32, 12, i < _hearts ? Col{ 222, 70, 60, 255 } : Col{ 70, 50, 50, 255 });
-    draw::textCenter(r, 640, 694, "T FORMA   J BECCATA   E AGISCI   SPAZIO SALTA E PLANA", CREAM_T, 1.4f);
     if (_toastTime > 0)
     {
         draw::roundedRect(r, 240, 70, 800, 46, 12, Col{ 24, 24, 28, 215 });
