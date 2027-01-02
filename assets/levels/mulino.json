@@ -7315,11 +7315,12 @@
       "x": 28.7,
       "y": 3,
       "width": 0.6,
-      "height": 1,
+      "height": 2,
+      "scale": 2,
       "depth": 7,
       "range": 74,
-      "trackHeight": 6,
-      "trackOffsetY": 3,
+      "trackHeight": 12,
+      "trackOffsetY": 6,
       "color3": "#68626C"
     },
     {
@@ -9543,6 +9544,12 @@
     "deepSoilY": 0.8,
     "soilOffset": 0.7,
     "baseY": 0.4,
-    "surfaceOffset": 0.3
+    "surfaceOffset": 0.3,
+    "wellSlopeStart": 16.5,
+    "wellSlopeEnd": 17.0,
+    "wellSlopeSurface": "art/porcile/erba",
+    "waterWheelGroundStart": 20.0,
+    "waterWheelGroundEnd": 24.5,
+    "waterWheelGroundSurface": "art/porcile/terra"
   }
 }
