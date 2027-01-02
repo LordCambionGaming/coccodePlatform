@@ -7313,13 +7313,14 @@
       "type": "gate",
       "asset": "cancello",
       "x": 28.7,
-      "y": 3,
+      "y": 2.5,
       "width": 0.6,
-      "height": 1,
+      "height": 2,
+      "scale": 2,
       "depth": 7,
       "range": 74,
-      "trackHeight": 6,
-      "trackOffsetY": 3,
+      "trackHeight": 12,
+      "trackOffsetY": 6,
       "color3": "#68626C"
     },
     {
@@ -7327,7 +7328,7 @@
       "type": "pix",
       "asset": "lucchetto",
       "x": 28.7,
-      "y": 2.6,
+      "y": 2.85,
       "behavior": "world",
       "scale": 2,
       "condition": "gate_locked",
@@ -7948,7 +7949,7 @@
       "type": "hotspot",
       "asset": "",
       "x": 28.55,
-      "y": 3,
+      "y": 2.5,
       "height": 82,
       "label": "CANCELLO",
       "depth": 0,
@@ -8023,7 +8024,7 @@
       "type": "collision-box",
       "asset": "",
       "x": 28.5,
-      "y": 3,
+      "y": 2.5,
       "width": 0.4,
       "height": 6.5,
       "label": "CANCELLO MULINO",
@@ -9530,38 +9531,24 @@
       "height": 648,
       "range": 16,
       "color": "#FAF0D6"
-    },
-    {
-      "id": "well_slope_surface_material",
-      "type": "terrain-material",
-      "asset": "art/porcile/erba",
-      "x": 16.5,
-      "y": 0,
-      "width": 0.5,
-      "behavior": "slope-only",
-      "depth": 0
-    },
-    {
-      "id": "water_wheel_ground_material",
-      "type": "terrain-material",
-      "asset": "art/porcile/terra",
-      "x": 22.5,
-      "y": 0,
-      "width": 2,
-      "behavior": "all",
-      "depth": 0
     }
   ],
   "terrainStyle": {
     "soil": "terra",
     "deepSoil": "terra_fonda",
-    "base": "__texture_disabled__",
+    "base": "",
     "flatSurfaceA": "art/porcile/erba",
     "flatSurfaceB": "art/porcile/erba2",
     "slopeSurface": "art/porcile/erba_salita",
     "deepSoilY": 0.8,
     "soilOffset": 0.7,
     "baseY": 0.4,
-    "surfaceOffset": 0.3
+    "surfaceOffset": 0.3,
+    "wellSlopeStart": 16.5,
+    "wellSlopeEnd": 17.0,
+    "wellSlopeSurface": "art/porcile/erba_salita_pozzo",
+    "waterWheelGroundStart": 23.0,
+    "waterWheelGroundEnd": 24.5,
+    "waterWheelGroundSurface": "art/porcile/terra"
   }
 }

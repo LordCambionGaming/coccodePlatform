@@ -1524,8 +1524,11 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
             terrainImage(r, "art/porcile/" + material, x,
                          SY(y), tilePixels, tilePixels);
         }
-        terrainImage(r, "art/porcile/" + terrain.base, x,
-                     SY(terrain.baseY), tilePixels, tilePixels);
+        if (!terrain.base.empty())
+        {
+            terrainImage(r, "art/porcile/" + terrain.base, x,
+                         SY(terrain.baseY), tilePixels, tilePixels);
+        }
     }
 
     // Gli oggetti nascosti nel terreno restano nello stesso layer di prima.
@@ -1534,7 +1537,7 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
             pix(r, object.asset, SX(object.x), SY(object.y),
                 std::max(1, static_cast<int>(std::round(object.scale))), object.rotation);
 
-    // Superficie erbosa: alternanza delle due varianti e texture dedicata alle salite.
+    // Superficie: alternanza erbosa, texture delle salite o materiale locale JSON.
     for (int c = first; c <= first + visibleTiles; ++c)
     {
         const float left = tileLeft(c);
@@ -1542,31 +1545,28 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         const float lowerSurface = std::min(left, right);
         const float x = SX(c * tileSize);
         const float tilePixels = tileSize * scale;
-        const bool isSlope = std::fabs(left - right) >= 0.001f;
-        const LevelObjectData* materialOverride = nullptr;
-        for (const auto& candidate : _levelData.objects)
+        const float tileCenterX = (c + 0.5f) * tileSize;
+        const bool wheelGround = tileCenterX >= terrain.waterWheelGroundStart &&
+                                 tileCenterX < terrain.waterWheelGroundEnd;
+        const bool wellSlope = tileCenterX >= terrain.wellSlopeStart &&
+                               tileCenterX < terrain.wellSlopeEnd;
+        if (wellSlope)
         {
-            if (candidate.scope != "world" ||
-                candidate.type != "terrain-material" ||
-                c * tileSize >= candidate.x + candidate.width ||
-                (c + 1) * tileSize <= candidate.x)
-                continue;
-            if (candidate.behavior == "all" ||
-                (candidate.behavior == "slope-only" && isSlope))
-            {
-                materialOverride = &candidate;
-                break;
-            }
+            // Texture dedicata 16x48: copre un tile di dislivello piu'
+            // l'erba, ancorata alla quota alta come i tratti piani.
+            terrainImage(r, terrain.wellSlopeSurface, x,
+                         SY(std::max(left, right) + terrain.surfaceOffset),
+                         tilePixels, tilePixels * 3.0f, left > right);
         }
-
-        if (materialOverride)
+        else if (wheelGround)
         {
-            terrainImage(r, materialOverride->asset, x,
+            // Sotto la ruota resta terreno semplice, senza alterare la ruota
+            // ne' la geometria del ponte.
+            terrainImage(r, terrain.waterWheelGroundSurface, x,
                          SY(lowerSurface + terrain.surfaceOffset),
-                         tilePixels, tilePixels * 2.0f,
-                         isSlope && left > right);
+                         tilePixels, tilePixels * 2.0f, left > right);
         }
-        else if (!isSlope)
+        else if (std::fabs(left - right) < 0.001f)
         {
             const std::string& surface = (c % 3)
                 ? terrain.flatSurfaceA : terrain.flatSurfaceB;

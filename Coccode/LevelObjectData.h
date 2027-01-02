@@ -118,6 +118,13 @@ struct LevelTerrainStyle
     float bandAmplitude = 0.18f;
     float bandFrequency = 1.7f;
     float bandThickness = 4.0f;
+    // Local surface overrides for the mill level, expressed in world metres.
+    float wellSlopeStart = 16.5f;
+    float wellSlopeEnd = 17.0f;
+    std::string wellSlopeSurface = "art/porcile/erba";
+    float waterWheelGroundStart = 20.0f;
+    float waterWheelGroundEnd = 24.5f;
+    std::string waterWheelGroundSurface = "art/porcile/terra";
 };
 
 // Carica il catalogo comune di istanze e lo stile del terreno dal JSON.
