@@ -6,10 +6,19 @@ namespace notebook
 {
     bool Page::hasContent() const
     {
-        if (!strokes.empty()) return true;
-        return std::any_of(rows.begin(), rows.end(), [](const std::u32string& row) {
-            return row.find_first_not_of(U' ') != std::u32string::npos;
-        });
+        // Conserva anche le pagine con solo testo, senza disegni.
+        for (const auto& row : rows)
+        {
+            for (const char32_t ch : row)
+            {
+                if (ch != U' ' && ch != U'\t' && ch != U'\r' &&
+                    ch != U'\n' && ch != U'\v' && ch != U'\f')
+                    return true;
+            }
+        }
+
+        return std::any_of(strokes.begin(), strokes.end(),
+            [](const Stroke& stroke) { return !stroke.points.empty(); });
     }
 
     int Page::pointCount() const

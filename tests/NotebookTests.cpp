@@ -14,7 +14,7 @@ using namespace notebook;
 namespace
 {
     int failures = 0, checks = 0;
-    #define CHECK(x) do { ++checks; if (!(x)) { std::printf("FALLITO riga %d: %s\n", __LINE__, #x); } } while (0)
+    #define CHECK(x) do { ++checks; if (!(x)) { ++failures; std::printf("FALLITO riga %d: %s\\n", __LINE__, #x); } } while (0)
 
     void key(Controller& c, SDL_Keycode code)
     {
@@ -166,6 +166,27 @@ int main()
         closing.prepareToClose();
         CHECK(allBlank.pageCount() == 1);
         CHECK(!allBlank.current().hasContent());
+        CHECK(closing.dirty());
+    }
+
+    // Una pagina con solo testo (senza disegni) deve essere conservata.
+    {
+        Page written;
+        written.rows[0] = U"  Appunti scritti";
+        Notebook textOnly({ Page{}, written, Page{} }, 2);
+        CHECK(textOnly.pages()[1].hasContent());
+        CHECK(textOnly.removeEmptyPages());
+        CHECK(textOnly.pageCount() == 1);
+        CHECK(toUtf8(textOnly.current().rows[0]) == "  Appunti scritti");
+    }
+    {
+        Page written;
+        written.rows[3] = U"Testo soltanto";
+        Notebook textOnly({ Page{}, written }, 0);
+        Controller closing(textOnly);
+        closing.prepareToClose();
+        CHECK(textOnly.pageCount() == 1);
+        CHECK(toUtf8(textOnly.current().rows[3]) == "Testo soltanto");
         CHECK(closing.dirty());
     }
 
