@@ -7313,7 +7313,7 @@
       "type": "gate",
       "asset": "cancello",
       "x": 28.7,
-      "y": 2.5,
+      "y": 3,
       "width": 0.6,
       "height": 1,
       "depth": 7,
@@ -7327,7 +7327,7 @@
       "type": "pix",
       "asset": "lucchetto",
       "x": 28.7,
-      "y": 2.1,
+      "y": 2.6,
       "behavior": "world",
       "scale": 2,
       "condition": "gate_locked",
@@ -7948,7 +7948,7 @@
       "type": "hotspot",
       "asset": "",
       "x": 28.55,
-      "y": 2.5,
+      "y": 3,
       "height": 82,
       "label": "CANCELLO",
       "depth": 0,
@@ -8023,7 +8023,7 @@
       "type": "collision-box",
       "asset": "",
       "x": 28.5,
-      "y": 2.5,
+      "y": 3,
       "width": 0.4,
       "height": 6.5,
       "label": "CANCELLO MULINO",
@@ -9530,6 +9530,26 @@
       "height": 648,
       "range": 16,
       "color": "#FAF0D6"
+    },
+    {
+      "id": "well_slope_surface_material",
+      "type": "terrain-material",
+      "asset": "art/porcile/erba",
+      "x": 16.5,
+      "y": 0,
+      "width": 0.5,
+      "behavior": "slope-only",
+      "depth": 0
+    },
+    {
+      "id": "water_wheel_ground_material",
+      "type": "terrain-material",
+      "asset": "art/porcile/terra",
+      "x": 22.5,
+      "y": 0,
+      "width": 2,
+      "behavior": "all",
+      "depth": 0
     }
   ],
   "terrainStyle": {
