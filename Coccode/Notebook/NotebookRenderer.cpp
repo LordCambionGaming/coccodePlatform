@@ -57,8 +57,8 @@ namespace notebook
 
     void Renderer::cover(float scale, float time) const
     {
-        constexpr float BASE_X = layout::COVER.x - 30.0f;
-        constexpr float BASE_Y = layout::COVER.y - 20.0f;
+        const float BASE_X = layout::COVER.x - 30.0f;
+        const float BASE_Y = layout::COVER.y - 20.0f;
         constexpr float CENTER_X = 640.0f;
         constexpr float CENTER_Y = 360.0f;
 

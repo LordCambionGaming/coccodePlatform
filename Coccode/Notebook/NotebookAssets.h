@@ -34,6 +34,7 @@ namespace notebook
 
         // File che non si sono caricati (vuoto = tutto a posto).
         const std::vector<std::string>& missing() const { return _missing; }
+        SDL_Renderer* renderer() const { return _renderer; }
         static const char* file(Art art);
 
         void draw(Art art, float x, float y) const;        // angolo in alto a sinistra
