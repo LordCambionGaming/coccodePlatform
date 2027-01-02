@@ -9539,7 +9539,7 @@
     "flatSurfaceA": "art/porcile/erba",
     "flatSurfaceB": "art/porcile/erba2",
     "slopeSurface": "art/porcile/erba_salita",
-    "deepSoilY": 6.4,
+    "deepSoilY": 0.8,
     "soilOffset": 0.7,
     "baseY": 0.4,
     "surfaceOffset": 0.5,
