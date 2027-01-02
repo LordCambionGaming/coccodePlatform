@@ -9531,29 +9531,8 @@
       "range": 16,
       "color": "#FAF0D6"
     },
-    {
-      "id": "well_slope_surface",
-      "type": "terrain-material",
-      "scope": "world",
-      "asset": "art/porcile/erba",
-      "x": 16.5,
-      "y": 0,
-      "width": 0.5,
-      "height": 0,
-      "depth": -20
-    },
-    {
-      "id": "water_wheel_ground_surface",
-      "type": "terrain-material",
-      "scope": "world",
-      "asset": "art/porcile/terra",
-      "x": 20,
-      "y": 0,
-      "width": 4.5,
-      "height": 0,
-      "depth": -20
-    }
-  ],
+    
+    ],
   "terrainStyle": {
     "soil": "terra",
     "deepSoil": "terra_fonda",
