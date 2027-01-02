@@ -18,6 +18,9 @@ namespace notebook
 
         void handle(const SDL_Event& evt);
         void update(float dt);
+        // Da chiamare quando si chiude il taccuino: elimina le pagine vuote
+        // e marca il modello dirty affinché la modifica venga salvata.
+        void prepareToClose();
 
         const Notebook& book() const { return _book; }
         const TextCursor& cursor() const { return _cursor; }

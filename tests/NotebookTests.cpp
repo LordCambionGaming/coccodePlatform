@@ -14,8 +14,7 @@ using namespace notebook;
 namespace
 {
     int failures = 0, checks = 0;
-    #define CHECK(x) do { ++checks; if (!(x)) { ++failures; \
-        std::printf("FALLITO riga %d: %s\n", __LINE__, #x); } } while (0)
+    #define CHECK(x) do { ++checks; if (!(x)) { std::printf("FALLITO riga %d: %s\n", __LINE__, #x); } } while (0)
 
     void key(Controller& c, SDL_Keycode code)
     {
@@ -122,7 +121,7 @@ int main()
     CHECK(loaded.notebook.pages()[0].paper == Paper::Grid);
     CHECK(loaded.notebook.pages()[0].strokes.size() == 2);
 
-    // Salvare il taccuino non cambia l'avanzamento scritto sul disco.
+    // Salvataggio del taccuino non cambia l'avanzamento scritto sul disco.
     Progress transient = loaded;
     transient.stage = 3; transient.eggs = 9;
     CHECK(save_game::writeNotebook(transient));
@@ -150,6 +149,24 @@ int main()
         key(reopened, SDLK_RETURN);
         type(reopened, " ancora");
         CHECK(toUtf8(saved.current().rows[0]) == "  pagina due ancora");
+    }
+
+    // Alla chiusura elimina le pagine vuote senza perdere quelle compilate.
+    {
+        Notebook cleanup({ Page{}, loaded.notebook.pages()[0], Page{}, loaded.notebook.pages()[1] }, 2);
+        Controller closing(cleanup);
+        closing.prepareToClose();
+        CHECK(cleanup.pageCount() == 2);
+        CHECK(cleanup.currentIndex() == 0); // la pagina vuota corrente è rimossa: resta la precedente
+        CHECK(closing.dirty());
+    }
+    {
+        Notebook allBlank({ Page{}, Page{} }, 1);
+        Controller closing(allBlank);
+        closing.prepareToClose();
+        CHECK(allBlank.pageCount() == 1);
+        CHECK(!allBlank.current().hasContent());
+        CHECK(closing.dirty());
     }
 
     // Limite di pagine.

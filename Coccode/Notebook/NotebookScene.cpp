@@ -1,5 +1,4 @@
 #include "NotebookScene.h"
-#include "CoccodeActor.h"
 #include "CoccodeGame.h"
 #include "SaveGame.h"
 #include "Window.h"
@@ -17,7 +16,9 @@ NotebookScene::NotebookScene()
 
 NotebookScene::~NotebookScene()
 {
+    _controller.prepareToClose();
     save();
+    SDL_StopTextInput();
 }
 
 void NotebookScene::save()
@@ -42,14 +43,6 @@ void NotebookScene::update(float dt)
 void NotebookScene::render()
 {
     _renderer.render(_controller, _time);
-    if (_controller.onCover())
-    {
-        // In copertina c'e' il Coccode del gioco, al centro del medaglione.
-        coccode_actor::State coccode;
-        coccode.time = _time;
-        coccode_actor::drawCoccode(Game::instance()->window()->renderer(),
-                                   666.0f, 466.0f, 144.0f, coccode);
-    }
 }
 
 void NotebookScene::event(SDL_Event& evt)
@@ -59,6 +52,7 @@ void NotebookScene::event(SDL_Event& evt)
     if (_controller.closeRequested())
     {
         _closing = true;
+        _controller.prepareToClose();
         save();
         Game::instance()->popSceneLater();
     }

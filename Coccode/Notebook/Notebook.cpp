@@ -48,4 +48,45 @@ namespace notebook
         _current = pageCount() - 1;
         return true;
     }
+
+    bool Notebook::removeEmptyPages()
+    {
+        if (pageCount() <= 1) return false;
+
+        const bool hasAnyContent = std::any_of(_pages.begin(), _pages.end(),
+            [](const Page& page) { return page.hasContent(); });
+
+        // Non cancellare l'ultima pagina del quaderno: se sono tutte vuote,
+        // conserva quella attualmente aperta e il suo tipo di carta.
+        if (!hasAnyContent)
+        {
+            Page onlyPage;
+            onlyPage.paper = current().paper;
+            _pages.assign(1, std::move(onlyPage));
+            _current = 0;
+            return true;
+        }
+
+        const int oldCurrent = _current;
+        std::vector<Page> kept;
+        kept.reserve(_pages.size());
+        int newCurrent = -1;
+        int previousKept = -1;
+
+        for (int i = 0; i < pageCount(); ++i)
+        {
+            if (!_pages[i].hasContent()) continue;
+
+            const int newIndex = int(kept.size());
+            if (i < oldCurrent) previousKept = newIndex;
+            if (i == oldCurrent) newCurrent = newIndex;
+            kept.push_back(std::move(_pages[i]));
+        }
+
+        if (int(kept.size()) == pageCount()) return false;
+        _pages = std::move(kept);
+        _current = newCurrent >= 0 ? newCurrent
+                 : previousKept >= 0 ? previousKept : 0;
+        return true;
+    }
 }

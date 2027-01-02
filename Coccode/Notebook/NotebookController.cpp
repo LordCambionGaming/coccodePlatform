@@ -27,6 +27,12 @@ namespace notebook
         if (_messageTime == 0.0f) _message.clear();
     }
 
+    void Controller::prepareToClose()
+    {
+        stopDrag();
+        if (_book.removeEmptyPages()) changed();
+    }
+
     void Controller::handle(const SDL_Event& evt)
     {
         if (evt.type == SDL_MOUSEMOTION)

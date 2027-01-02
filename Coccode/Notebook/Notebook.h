@@ -61,6 +61,9 @@ namespace notebook
         bool previous() { return goTo(_current - 1); }
         // Aggiunge una pagina in fondo (stessa carta della corrente) e ci va.
         bool addPage();
+        // Alla chiusura elimina le pagine senza testo né disegni.
+        // Se il quaderno è interamente vuoto, ne conserva una.
+        bool removeEmptyPages();
 
     private:
         std::vector<Page> _pages;
