@@ -1542,7 +1542,19 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         const float lowerSurface = std::min(left, right);
         const float x = SX(c * tileSize);
         const float tilePixels = tileSize * scale;
-        if (std::fabs(left - right) < 0.001f)
+        const float tileCenterX = (c + 0.5f) * tileSize;
+        const bool wheelGround = tileCenterX >= terrain.waterWheelGroundStart &&
+                                 tileCenterX < terrain.waterWheelGroundEnd;
+        const bool wellSlope = tileCenterX >= terrain.wellSlopeStart &&
+                               tileCenterX < terrain.wellSlopeEnd;
+        if (wheelGround || wellSlope)
+        {
+            const std::string& surface = wheelGround
+                ? terrain.waterWheelGroundSurface : terrain.wellSlopeSurface;
+            terrainImage(r, surface, x, SY(lowerSurface + terrain.surfaceOffset),
+                         tilePixels, tilePixels * 2.0f, left > right);
+        }
+        else if (std::fabs(left - right) < 0.001f)
         {
             const std::string& surface = (c % 3)
                 ? terrain.flatSurfaceA : terrain.flatSurfaceB;
