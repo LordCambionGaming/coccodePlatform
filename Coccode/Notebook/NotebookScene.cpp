@@ -1,4 +1,5 @@
 #include "NotebookScene.h"
+#include "CoccodeActor.h"
 #include "CoccodeGame.h"
 #include "SaveGame.h"
 #include "Window.h"
@@ -44,6 +45,14 @@ void NotebookScene::update(float dt)
 void NotebookScene::render()
 {
     _renderer.render(_controller, _time);
+    if (_controller.onCover())
+    {
+        // Posa idle statica di Coccode: il personaggio resta sulla copertina,
+        // ma non avanza alcuna animazione.
+        coccode_actor::drawSprite(Game::instance()->window()->renderer(),
+                                  "coccode_cover", 666.0f, 466.0f,
+                                  144.0f, 1, _time);
+    }
 }
 
 void NotebookScene::event(SDL_Event& evt)

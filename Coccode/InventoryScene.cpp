@@ -1,4 +1,5 @@
 #include "InventoryScene.h"
+#include "CoccodeActor.h"
 #include "CoccodeGame.h"
 #include "Draw.h"
 #include "Notebook/NotebookAssets.h"
@@ -98,8 +99,15 @@ void InventoryScene::render()
         if (!used || items[i] != NOTEBOOK_ITEM) continue;
 
         // Usa la stessa copertina PNG del taccuino: niente icone o libri disegnati via codice.
-        _notebookAssets.stretch(notebook::Art::Cover,
-                                { s.x + 23, s.y + 10, s.w - 46, 108 });
+        const SDL_FRect cover{ s.x + 23, s.y + 10, s.w - 46, 108 };
+        _notebookAssets.stretch(notebook::Art::Cover, cover);
+
+        // La stessa sprite di Coccode presente sulla copertina del taccuino aperto.
+        // Coordinate e dimensioni mantengono le proporzioni della copertina originale.
+        coccode_actor::drawSprite(r, "coccode_cover",
+                                  cover.x + cover.w * 0.79f,
+                                  cover.y + cover.h * 0.71f,
+                                  cover.w * (144.0f / 440.0f), 1, 0.0f);
         draw::textCenter(r, s.x + s.w * 0.5f, s.y + 128, "TACCUINO", INK, 1.8f);
     }
 
