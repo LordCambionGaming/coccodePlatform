@@ -20,7 +20,7 @@ namespace notebook::layout
     inline const SDL_FRect ADD{ 950, 416, 266, 52 };
     inline const SDL_FRect CLEAR{ 950, 476, 266, 52 };
     inline const SDL_FRect TEAR{ 950, 536, 266, 52 };
-    inline const SDL_FRect CLOSE{ 950, 650, 266, 56 };
+    inline const SDL_FRect CLOSE{ 950, 638, 266, 56 };
 
     inline bool hit(const SDL_FRect& r, float x, float y)
     {
