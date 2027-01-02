@@ -1524,8 +1524,11 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
             terrainImage(r, "art/porcile/" + material, x,
                          SY(y), tilePixels, tilePixels);
         }
-        terrainImage(r, "art/porcile/" + terrain.base, x,
-                     SY(terrain.baseY), tilePixels, tilePixels);
+        if (!terrain.base.empty())
+        {
+            terrainImage(r, "art/porcile/" + terrain.base, x,
+                         SY(terrain.baseY), tilePixels, tilePixels);
+        }
     }
 
     // Gli oggetti nascosti nel terreno restano nello stesso layer di prima.

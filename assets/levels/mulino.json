@@ -9536,7 +9536,7 @@
   "terrainStyle": {
     "soil": "terra",
     "deepSoil": "terra_fonda",
-    "base": "strato",
+    "base": "",
     "flatSurfaceA": "art/porcile/erba",
     "flatSurfaceB": "art/porcile/erba2",
     "slopeSurface": "art/porcile/erba_salita",
