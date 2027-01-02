@@ -1534,7 +1534,19 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
             pix(r, object.asset, SX(object.x), SY(object.y),
                 std::max(1, static_cast<int>(std::round(object.scale))), object.rotation);
 
-    // Superficie erbosa: alternanza delle due varianti e texture dedicata alle salite.
+    // Materiali locali definiti nel JSON (senza alterare la geometria del terreno).
+    auto surfaceMaterialAt = [&](float worldX) -> const std::string* {
+        for (const auto& object : _levelData.objects)
+        {
+            if (object.type != "terrain-material" || object.scope != "world")
+                continue;
+            if (worldX >= object.x && worldX < object.x + object.width)
+                return &object.asset;
+        }
+        return nullptr;
+    };
+
+    // Superficie: alternanza erbosa, texture delle salite o materiale locale JSON.
     for (int c = first; c <= first + visibleTiles; ++c)
     {
         const float left = tileLeft(c);
@@ -1542,7 +1554,14 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         const float lowerSurface = std::min(left, right);
         const float x = SX(c * tileSize);
         const float tilePixels = tileSize * scale;
-        if (std::fabs(left - right) < 0.001f)
+        const std::string* localMaterial = surfaceMaterialAt((c + 0.5f) * tileSize);
+        if (localMaterial)
+        {
+            terrainImage(r, *localMaterial, x,
+                         SY(lowerSurface + terrain.surfaceOffset),
+                         tilePixels, tilePixels * 2.0f, left > right);
+        }
+        else if (std::fabs(left - right) < 0.001f)
         {
             const std::string& surface = (c % 3)
                 ? terrain.flatSurfaceA : terrain.flatSurfaceB;
