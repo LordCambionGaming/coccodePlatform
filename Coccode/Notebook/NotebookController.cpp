@@ -122,8 +122,7 @@ namespace notebook
         using namespace layout;
         if (_onCover)
         {
-            if (hit(CLOSE, x, y)) _close = true;
-            else if (hit(COVER, x, y)) _onCover = false;
+            if (hit(COVER, x, y)) _onCover = false;
             return;
         }
         if (hit(CLEAR, x, y))
