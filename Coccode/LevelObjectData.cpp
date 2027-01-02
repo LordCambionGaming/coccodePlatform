@@ -377,6 +377,12 @@ LevelTerrainStyle loadLevelTerrainStyle(const std::string& path)
     style.bandAmplitude = numberField(tail, "bandAmplitude", style.bandAmplitude, false);
     style.bandFrequency = numberField(tail, "bandFrequency", style.bandFrequency, false);
     style.bandThickness = numberField(tail, "bandThickness", style.bandThickness, false);
+    style.wellSlopeStart = numberField(tail, "wellSlopeStart", style.wellSlopeStart, false);
+    style.wellSlopeEnd = numberField(tail, "wellSlopeEnd", style.wellSlopeEnd, false);
+    style.wellSlopeSurface = stringField(tail, "wellSlopeSurface", style.wellSlopeSurface);
+    style.waterWheelGroundStart = numberField(tail, "waterWheelGroundStart", style.waterWheelGroundStart, false);
+    style.waterWheelGroundEnd = numberField(tail, "waterWheelGroundEnd", style.waterWheelGroundEnd, false);
+    style.waterWheelGroundSurface = stringField(tail, "waterWheelGroundSurface", style.waterWheelGroundSurface);
     if (style.tileSize <= 0.0f)
         throw std::runtime_error("Level JSON: tileSize del terreno non valido");
     return style;
