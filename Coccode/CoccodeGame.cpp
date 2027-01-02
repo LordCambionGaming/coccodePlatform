@@ -42,7 +42,7 @@ void CoccodeGame::dispatchEvent(SDL_Event& evt)
                            GameHUDScene::isBackpackButton(float(evt.button.x),
                                                           float(evt.button.y));
         // Non durante un trascinamento (es. fiammiferi dell'enigma).
-        if (click || (key && SDL_GetMouseState(nullptr, nullptr) == 0))
+        if (hud.visible && (click || (key && SDL_GetMouseState(nullptr, nullptr) == 0)))
         {
             pushScene(new InventoryScene());
             return;
