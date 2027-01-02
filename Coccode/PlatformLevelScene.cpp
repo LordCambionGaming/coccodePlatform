@@ -2539,8 +2539,6 @@ void PlatformLevelScene::render()
     const FormSpec form = formSpec(_animal);
     const float px = SX(pos.x);
     const float feetY = SY(pos.y - form.halfH);
-    // Piccolo offset esclusivamente visivo: la capsula fisica resta invariata.
-    const float spriteFeetY = feetY + 4.0f * _zoom;
     coccode_actor::State actor;
     actor.time = _time;
     actor.walk = _walk;
@@ -2558,13 +2556,13 @@ void PlatformLevelScene::render()
                      (_animal ? 22.0f : 28.0f) * _zoom);
     if (_returning)
         actor.time = _time * 0.5f;
-    coccode_actor::drawCoccode(r, px, spriteFeetY, SPRITE_H * _zoom, actor);
+    coccode_actor::drawCoccode(r, px, feetY, SPRITE_H * _zoom, actor);
     if (_eggCollected)
     {
         const LevelObjectData* carriedEgg = findObject("carried_egg_visual");
         if (carriedEgg)
             art(r, carriedEgg->asset.c_str(), carriedEgg->stateIndex, carriedEgg->frameCount,
-                px + carriedEgg->offsetX * _zoom, spriteFeetY + carriedEgg->offsetY * _zoom,
+                px + carriedEgg->offsetX * _zoom, feetY + carriedEgg->offsetY * _zoom,
                 carriedEgg->width * _zoom, carriedEgg->height * _zoom, carriedEgg->rotation);
     }
     {
