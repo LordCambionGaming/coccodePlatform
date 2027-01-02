@@ -7313,7 +7313,7 @@
       "type": "gate",
       "asset": "cancello",
       "x": 28.7,
-      "y": 2.5,
+      "y": 3,
       "width": 0.6,
       "height": 1,
       "depth": 7,
@@ -7327,7 +7327,7 @@
       "type": "pix",
       "asset": "lucchetto",
       "x": 28.7,
-      "y": 2.1,
+      "y": 2.85,
       "behavior": "world",
       "scale": 2,
       "condition": "gate_locked",
@@ -9530,6 +9530,28 @@
       "height": 648,
       "range": 16,
       "color": "#FAF0D6"
+    },
+    {
+      "id": "well_slope_surface",
+      "type": "terrain-material",
+      "scope": "world",
+      "asset": "art/porcile/erba",
+      "x": 16.5,
+      "y": 0,
+      "width": 0.5,
+      "height": 0,
+      "depth": -20
+    },
+    {
+      "id": "water_wheel_ground_surface",
+      "type": "terrain-material",
+      "scope": "world",
+      "asset": "art/porcile/terra",
+      "x": 20,
+      "y": 0,
+      "width": 4.5,
+      "height": 0,
+      "depth": -20
     }
   ],
   "terrainStyle": {
