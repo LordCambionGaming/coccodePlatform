@@ -18,6 +18,8 @@ namespace
     constexpr draw::Col MATCH_EMPTY{100, 88, 80, 255};
     constexpr draw::Col MATCH_FILLED{232, 182, 108, 255};
     constexpr draw::Col MATCH_MARK{214, 62, 44, 255};
+    constexpr draw::Col LEATHER{150, 90, 48, 255};
+    const SDL_FRect BACKPACK{1150, 14, 114, 42};
 
     Sprite* hudSprite(bool egg)
     {
@@ -40,6 +42,12 @@ GameHUDScene::GameHUDScene()
     : Scene(RectF(0, 0, 1280, 720), Point(1, 1))
 {
     setBlocking(false);
+}
+
+bool GameHUDScene::isBackpackButton(float x, float y)
+{
+    return x >= BACKPACK.x && x <= BACKPACK.x + BACKPACK.w &&
+           y >= BACKPACK.y && y <= BACKPACK.y + BACKPACK.h;
 }
 
 void GameHUDScene::render()
@@ -67,6 +75,10 @@ void GameHUDScene::render()
                 draw::roundedRect(renderer, x[i], 60, 13, 13, 6, MATCH_MARK);
         }
     }
+
+    draw::roundedRect(renderer, BACKPACK.x, BACKPACK.y, BACKPACK.w, BACKPACK.h, 12, LEATHER);
+    draw::textCenter(renderer, BACKPACK.x + BACKPACK.w * 0.5f, BACKPACK.y + 14,
+                     "ZAINO (I)", CREAM, 1.6f);
 
     if (!data.objective.empty())
     {

@@ -1,5 +1,7 @@
 #pragma once
 #include "Game.h"
+#include "Inventory.h"
+#include "Notebook/Notebook.h"
 #include <array>
 #include <string>
 #include <vector>
@@ -36,6 +38,7 @@ struct Progress
     int stage = 0;                 // 0 villaggio, 1 bosco, 2 cutscene, 3 oltre
     bool introSeen = false;        // intro gia' vista
     bool delivering = false;       // uovo da portare al nido nell'hub
+    notebook::Notebook notebook;   // taccuino del giocatore (tutti i livelli)
 };
 
 // Gioco Coccode: hub RPG (pollaio) -> mappa mondo -> livelli platform.
@@ -46,9 +49,12 @@ class lordcambion::CoccodeGame : public Game
 public:
     CoccodeGame();
     virtual void init() override;
+    // Apre lo zaino sopra il livello (tasto I o pulsante dell'HUD).
+    virtual void dispatchEvent(SDL_Event& evt) override;
 
     Progress progress;
     GameHUDData hud;
+    Inventory backpack; // oggetti che restano con Coccode in ogni livello
     int sfxVolume = 70; // solo effetti, nessuna musica
     bool muted = false;
     std::vector<LevelDef> levels;

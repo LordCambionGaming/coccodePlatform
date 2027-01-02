@@ -3,6 +3,7 @@
 #include "Scene.h"
 #include "MenuScene.h"
 #include "HubScene.h"
+#include "InventoryScene.h"
 #include <cstdlib>
 #include "SaveGame.h"
 #include "Window.h"
@@ -24,6 +25,30 @@ CoccodeGame::CoccodeGame()
         { "La serra",       "Orto",    "ENIGMA 005 - DA SCRIVERE", 56.0f },
         { "Acqua e semi",   "Orto",    "ENIGMA 006 - DA SCRIVERE", 60.0f },
     };
+    backpack.add(InventoryScene::NOTEBOOK_ITEM);
+}
+
+void CoccodeGame::dispatchEvent(SDL_Event& evt)
+{
+    // Solo durante un livello: in cima alla pila c'e' l'HUD di gioco.
+    // Nessun codice nelle singole scene: vale per tutti i livelli.
+    if (!_scenes.empty() && _scenesToPop == 0 &&
+        dynamic_cast<GameHUDScene*>(_scenes.back()))
+    {
+        const bool key = evt.type == SDL_KEYDOWN && !evt.key.repeat &&
+                         evt.key.keysym.sym == SDLK_i;
+        const bool click = evt.type == SDL_MOUSEBUTTONDOWN &&
+                           evt.button.button == SDL_BUTTON_LEFT && hud.visible &&
+                           GameHUDScene::isBackpackButton(float(evt.button.x),
+                                                          float(evt.button.y));
+        // Non durante un trascinamento (es. fiammiferi dell'enigma).
+        if (click || (key && SDL_GetMouseState(nullptr, nullptr) == 0))
+        {
+            pushScene(new InventoryScene());
+            return;
+        }
+    }
+    Game::dispatchEvent(evt);
 }
 
 void CoccodeGame::pushGameplayScene(Scene* scene)
