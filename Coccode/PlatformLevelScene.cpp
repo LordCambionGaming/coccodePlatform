@@ -1496,19 +1496,24 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
     const int first = static_cast<int>(std::floor(_camX / tileSize));
     const int visibleTiles = static_cast<int>(std::ceil(1280.0f / (scale * tileSize))) + 2;
 
+    auto tileLeft = [&](int c) {
+        return groundY(std::clamp(c * tileSize, worldBounds->x + 0.01f,
+                                  worldBounds->x + worldBounds->width - 0.01f));
+    };
+    auto tileRight = [&](int c) {
+        return groundY(std::clamp((c + 1) * tileSize, worldBounds->x + 0.01f,
+                                  worldBounds->x + worldBounds->width - 0.01f));
+    };
+
+    // Prima gli strati di terra e la base, sotto gli elementi sepolti.
     for (int c = first; c <= first + visibleTiles; ++c)
     {
-        const float wx = c * tileSize;
-        const float left = groundY(std::clamp(wx, worldBounds->x + 0.01f,
-                                               worldBounds->x + worldBounds->width - 0.01f));
-        const float right = groundY(std::clamp(wx + tileSize, worldBounds->x + 0.01f,
-                                                worldBounds->x + worldBounds->width - 0.01f));
+        const float left = tileLeft(c);
+        const float right = tileRight(c);
         const float lowerSurface = std::min(left, right);
-        const float x = SX(wx);
+        const float x = SX(c * tileSize);
         const float tilePixels = tileSize * scale;
-
-        for (float y = lowerSurface - terrain.soilOffset;
-             y > worldBottom; y -= tileSize)
+        for (float y = lowerSurface - terrain.soilOffset; y > worldBottom; y -= tileSize)
         {
             const std::string& material = y < terrain.deepSoilY
                 ? terrain.deepSoil : terrain.soil;
@@ -1517,7 +1522,22 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         }
         terrainImage(r, "art/porcile/" + terrain.base, x,
                      SY(terrain.baseY), tilePixels, tilePixels);
+    }
 
+    // Gli oggetti nascosti nel terreno restano nello stesso layer di prima.
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world" && object.type == "ground-find" && object.visible)
+            pix(r, object.asset, SX(object.x), SY(object.y),
+                std::max(1, static_cast<int>(std::round(object.scale))), object.rotation);
+
+    // Superficie erbosa: alternanza delle due varianti e texture dedicata alle salite.
+    for (int c = first; c <= first + visibleTiles; ++c)
+    {
+        const float left = tileLeft(c);
+        const float right = tileRight(c);
+        const float lowerSurface = std::min(left, right);
+        const float x = SX(c * tileSize);
+        const float tilePixels = tileSize * scale;
         if (std::fabs(left - right) < 0.001f)
         {
             const std::string& surface = (c % 3)
@@ -1530,6 +1550,48 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
             terrainImage(r, terrain.slopeSurface, x,
                          SY(lowerSurface + terrain.surfaceOffset),
                          tilePixels, tilePixels * 2.0f, right > left);
+        }
+    }
+
+    // Supporti e assi del ponte: logica e parametri restano quelli esistenti.
+    auto colorFromHex = [](const std::string& value) {
+        const char* hex = value.c_str();
+        const unsigned long rgb = std::strtoul(
+            value.size() && value[0] == '#' ? hex + 1 : hex, nullptr, 16);
+        return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
+                    Uint8(rgb & 255), 255 };
+    };
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "world" || !object.visible) continue;
+        if (object.type == "bridge-support")
+        {
+            const float x = SX(object.x);
+            const float top = SY(object.y + object.height);
+            const float bottom = SY(object.y);
+            const float topInset = object.phase;
+            const float outerWidth = object.thickness;
+            const float innerWidth = outerWidth * std::clamp(object.parallax, 0.05f, 1.0f);
+            const float outerHeight = std::max(0.0f, bottom - top - topInset);
+            const float innerHeight = outerHeight * std::clamp(object.range, 0.05f, 1.0f);
+            draw::rect(r, x - outerWidth * 0.5f, top + topInset, outerWidth,
+                       outerHeight, colorFromHex(object.color));
+            draw::rect(r, x - innerWidth * 0.5f, top + topInset, innerWidth,
+                       innerHeight, colorFromHex(object.color2));
+        }
+        else if (object.type == "bridge")
+        {
+            const float step = object.spacing;
+            const float outerHeight = object.range;
+            const float innerHeight = object.phase;
+            const Col outer = colorFromHex(object.color);
+            const Col inner = colorFromHex(object.color2);
+            for (float wx = object.x; wx < object.x + object.width - 0.01f; wx += step)
+            {
+                draw::rect(r, SX(wx), SY(object.y), step * scale + 1, outerHeight, outer);
+                draw::rect(r, SX(wx) + 2, SY(object.y) + 2,
+                           step * scale - 3, innerHeight, inner);
+            }
         }
     }
 }
