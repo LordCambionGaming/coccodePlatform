@@ -7,6 +7,13 @@
 #include <string>
 #include <system_error>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 // Salvataggio in un piccolo file di testo nella cartella
 // dell'utente, cosi' resta anche se si aggiorna il gioco.
 namespace save_game
@@ -50,11 +57,36 @@ namespace save_game
         if (!f) return false;
         const bool written = SDL_RWwrite(f, data.data(), 1, data.size()) == data.size();
         const bool closed = SDL_RWclose(f) == 0;
-        if (!written || !closed) return false;
+        if (!written || !closed)
+        {
+            std::error_code cleanupError;
+            std::filesystem::remove(std::filesystem::u8path(temporary), cleanupError);
+            return false;
+        }
+
+        const auto temporaryPath = std::filesystem::u8path(temporary);
+        const auto targetPath = std::filesystem::u8path(target);
+#ifdef _WIN32
+        // std::filesystem::rename non sostituisce in modo affidabile un file
+        // gia' esistente su Windows: il salvataggio falliva dal secondo update.
+        if (!MoveFileExW(temporaryPath.c_str(), targetPath.c_str(),
+                         MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        {
+            std::error_code cleanupError;
+            std::filesystem::remove(temporaryPath, cleanupError);
+            return false;
+        }
+#else
         std::error_code error;
-        std::filesystem::rename(std::filesystem::u8path(temporary),
-                                std::filesystem::u8path(target), error);
-        return !error;
+        std::filesystem::rename(temporaryPath, targetPath, error);
+        if (error)
+        {
+            std::error_code cleanupError;
+            std::filesystem::remove(temporaryPath, cleanupError);
+            return false;
+        }
+#endif
+        return true;
     }
 
     inline std::string progressLine(const Progress& g)
