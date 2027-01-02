@@ -48,7 +48,22 @@ find_package(SDL2_mixer REQUIRED)
 # lordcambioncore ridotto ai soli file necessari (vedi PULIZIA_MANIFEST.md)
 add_subdirectory(core)
 
+# Taccuino del giocatore: modello e input (senza finestra) e disegno.
+set(NOTEBOOK_SOURCES
+    Coccode/Notebook/Notebook.cpp
+    Coccode/Notebook/NotebookSerializer.cpp
+    Coccode/Notebook/TextCursor.cpp
+    Coccode/Notebook/DrawingTools.cpp
+    Coccode/Notebook/NotebookController.cpp
+)
+
 add_executable(Coccode
+    ${NOTEBOOK_SOURCES}
+    Coccode/Notebook/NotebookAssets.cpp
+    Coccode/Notebook/NotebookFont.cpp
+    Coccode/Notebook/NotebookRenderer.cpp
+    Coccode/Notebook/NotebookScene.cpp
+    Coccode/InventoryScene.cpp
     Coccode/main.cpp
     Coccode/CoccodeGame.cpp
     Coccode/CoccodeGame.h
@@ -97,6 +112,28 @@ target_include_directories(Coccode PRIVATE
     ${BOX2D_INCLUDE_DIR}
 )
 target_compile_definitions(Coccode PRIVATE BOX2D_UTILS $<$<CONFIG:Debug>:DEBUG>)
+
+# Test del taccuino (facoltativi): -DCOCCODE_BUILD_TESTS=ON poi ctest.
+option(COCCODE_BUILD_TESTS "Compila i test del taccuino" OFF)
+if(COCCODE_BUILD_TESTS)
+    enable_testing()
+    add_executable(NotebookTests tests/NotebookTests.cpp ${NOTEBOOK_SOURCES})
+    target_include_directories(NotebookTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/Coccode)
+    target_link_libraries(NotebookTests PRIVATE lordcambioncore)
+    add_test(NAME NotebookTests COMMAND NotebookTests)
+
+    # Carica tutte le texture e disegna ogni schermata con un renderer software.
+    add_executable(NotebookRenderTests tests/NotebookRenderTests.cpp ${NOTEBOOK_SOURCES}
+        Coccode/Notebook/NotebookAssets.cpp
+        Coccode/Notebook/NotebookFont.cpp
+        Coccode/Notebook/NotebookRenderer.cpp)
+    target_include_directories(NotebookRenderTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/Coccode)
+    target_link_libraries(NotebookRenderTests PRIVATE lordcambioncore)
+    add_test(NAME NotebookRenderTests COMMAND NotebookRenderTests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endif()
 
 # I fogli sprite (Coccode e animali) devono stare vicino all'eseguibile
 add_custom_command(TARGET Coccode POST_BUILD

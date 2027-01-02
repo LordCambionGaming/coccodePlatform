@@ -11,4 +11,5 @@ class lordcambion::GameHUDScene : public Scene
 public:
     GameHUDScene();
     void render() override;
+    static bool isBackpackButton(float x, float y);
 };

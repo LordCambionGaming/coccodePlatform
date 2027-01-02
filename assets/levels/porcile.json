@@ -2306,7 +2306,7 @@
       "type": "ui-button",
       "scope": "puzzle_ui",
       "x": 1020,
-      "y": 390,
+      "y": 480,
       "width": 220,
       "height": 52,
       "behavior": "confirm"
@@ -2316,20 +2316,43 @@
       "type": "ui-button",
       "scope": "puzzle_ui",
       "x": 1020,
-      "y": 300,
+      "y": 420,
       "width": 220,
       "height": 52,
       "behavior": "clear"
     },
     {
-      "id": "puzzle_hint",
+      "id": "puzzle_hint_button_1",
       "type": "ui-button",
       "scope": "puzzle_ui",
+      "behavior": "puzzle-hint",
+      "stateIndex": 0,
       "x": 1020,
-      "y": 210,
+      "y": 205,
       "width": 220,
-      "height": 52,
-      "behavior": "hint"
+      "height": 52
+    },
+    {
+      "id": "puzzle_hint_button_2",
+      "type": "ui-button",
+      "scope": "puzzle_ui",
+      "behavior": "puzzle-hint",
+      "stateIndex": 1,
+      "x": 1020,
+      "y": 265,
+      "width": 220,
+      "height": 52
+    },
+    {
+      "id": "puzzle_hint_button_3",
+      "type": "ui-button",
+      "scope": "puzzle_ui",
+      "behavior": "puzzle-hint",
+      "stateIndex": 2,
+      "x": 1020,
+      "y": 325,
+      "width": 220,
+      "height": 52
     },
     {
       "id": "puzzle_exit",
@@ -2355,7 +2378,7 @@
       "offsetY": 20,
       "spacing": 54,
       "range": 22,
-      "promptHeight": 30,
+      "promptHeight": 85,
       "scale": 2.6,
       "color": "#285A55"
     },
@@ -2365,11 +2388,11 @@
       "scope": "puzzle_ui",
       "asset": "",
       "x": 40,
-      "y": 390,
+      "y": 0,
       "label": "PRIMA I SOLI MAIALI:",
       "requiredHints": 1,
       "color": "#FFF0CD",
-      "scale": 1.35
+      "scale": 1.15
     },
     {
       "id": "hint_1_line_2",
@@ -2377,11 +2400,11 @@
       "scope": "puzzle_ui",
       "asset": "",
       "x": 40,
-      "y": 412,
+      "y": 0,
       "label": "3 TAGLI, 7 ZONE",
       "requiredHints": 1,
       "color": "#FFF0CD",
-      "scale": 1.35
+      "scale": 1.15
     },
     {
       "id": "hint_2_line_1",
@@ -2389,11 +2412,11 @@
       "scope": "puzzle_ui",
       "asset": "",
       "x": 40,
-      "y": 444,
+      "y": 0,
       "label": "I TAGLI FORMANO UN",
       "requiredHints": 2,
       "color": "#FFF0CD",
-      "scale": 1.35
+      "scale": 1.15
     },
     {
       "id": "hint_2_line_2",
@@ -2401,11 +2424,11 @@
       "scope": "puzzle_ui",
       "asset": "",
       "x": 40,
-      "y": 466,
+      "y": 0,
       "label": "TRIANGOLO AL CENTRO",
       "requiredHints": 2,
       "color": "#FFF0CD",
-      "scale": 1.35
+      "scale": 1.15
     },
     {
       "id": "hint_3_line_1",
@@ -2413,11 +2436,11 @@
       "scope": "puzzle_ui",
       "asset": "",
       "x": 40,
-      "y": 498,
+      "y": 0,
       "label": "QUEL TRIANGOLO DEVE",
       "requiredHints": 3,
       "color": "#FFF0CD",
-      "scale": 1.35
+      "scale": 1.15
     },
     {
       "id": "hint_3_line_2",
@@ -2425,47 +2448,47 @@
       "scope": "puzzle_ui",
       "asset": "",
       "x": 40,
-      "y": 520,
+      "y": 0,
       "label": "AVERE IL SUO MAIALE",
       "requiredHints": 3,
       "color": "#FFF0CD",
-      "scale": 1.35
+      "scale": 1.15
     },
     {
       "id": "fence_instruction_1",
       "type": "ui-text",
       "scope": "puzzle_ui",
       "asset": "",
-      "x": 1016,
-      "y": 490,
+      "x": 1010,
+      "y": 565,
       "label": "PALETTO, PALETTO:",
       "requiredHints": 0,
       "color": "#FFF0CD",
-      "scale": 1.7
+      "scale": 1.15
     },
     {
       "id": "fence_instruction_2",
       "type": "ui-text",
       "scope": "puzzle_ui",
       "asset": "",
-      "x": 1016,
-      "y": 514,
+      "x": 1010,
+      "y": 588,
       "label": "STACCIONATA.",
       "requiredHints": 0,
       "color": "#FFF0CD",
-      "scale": 1.7
+      "scale": 1.15
     },
     {
       "id": "fence_instruction_3",
       "type": "ui-text",
       "scope": "puzzle_ui",
       "asset": "",
-      "x": 1016,
-      "y": 538,
+      "x": 1010,
+      "y": 611,
       "label": "CLICK SOPRA: TOGLI",
       "requiredHints": 0,
       "color": "#FFF0CD",
-      "scale": 1.7
+      "scale": 1.15
     },
     {
       "id": "puzzle_msg_need_hint",
@@ -2562,16 +2585,6 @@
       "height": 46,
       "label": "DIVIDI IL PORCILE",
       "offsetY": 15,
-      "behavior": "center-label"
-    },
-    {
-      "id": "world_controls_hint",
-      "type": "ui-text",
-      "scope": "world_ui",
-      "asset": "",
-      "x": 640,
-      "y": 698,
-      "label": "A/D MUOVI   SPAZIO SALTA E PLANA   T FORMA   E AGISCI",
       "behavior": "center-label"
     },
     {
@@ -2708,6 +2721,26 @@
       "width": 264,
       "height": 600,
       "visible": true
+    },
+    {
+      "id": "puzzle_notebook_tab_clues",
+      "type": "ui-button",
+      "scope": "puzzle_ui",
+      "behavior": "puzzle-tab-clues",
+      "x": 40,
+      "y": 120,
+      "width": 108,
+      "height": 38
+    },
+    {
+      "id": "puzzle_notebook_tab_hints",
+      "type": "ui-button",
+      "scope": "puzzle_ui",
+      "behavior": "puzzle-tab-hints",
+      "x": 156,
+      "y": 120,
+      "width": 108,
+      "height": 38
     }
   ],
   "terrainStyle": {

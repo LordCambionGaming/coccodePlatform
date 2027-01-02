@@ -122,7 +122,9 @@ Sprite* SpriteFactory::get(const std::string& id)
 
 	// Coccode: un foglio solo, 12 frame in fila.
 	// idle 0-1, corsa 2-5, salto 6, caduta 7-8, planata 9-10, atterraggio 11.
-	if (id == "coccode_idle")
+	if (id == "coccode_cover")
+		return new Sprite(_spriteSheets["coccode"], _autoTiles["coccode"][0][0]);
+	else if (id == "coccode_idle")
 		return new AnimatedSprite(_spriteSheets["coccode"],
 			framesInRow(_autoTiles["coccode"], 0, 0, 2), 2, { 0, 0, 0, 1 });
 	else if (id == "coccode_run")

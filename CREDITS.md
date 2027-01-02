@@ -15,5 +15,8 @@ Crediti rimasti, per asset e librerie esterne:
 - **Box2D**: libreria esterna per la fisica, non inclusa in questo
   progetto.
 
+Le sprite del taccuino in `assets/taccuino/`, alfabeto compreso, sono
+nostre: le disegna da zero `tools/make_taccuino.py`.
+
 Coccode, la mappa a tile, gli uccellini a V e il codice del gioco sono
 nostri.

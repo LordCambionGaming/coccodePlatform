@@ -8206,7 +8206,7 @@
       "label": "E",
       "color": "#18181C",
       "color2": "#F6D365",
-      "scale": 1.65
+      "scale": 1.455
     },
     {
       "id": "house_toast_panel",
@@ -8643,20 +8643,6 @@
       "scope": "world_ui",
       "asset": "",
       "label": "NON C'E' SPAZIO PER COCCODE"
-    },
-    {
-      "id": "toast_form_chicken",
-      "type": "ui-message",
-      "scope": "world_ui",
-      "asset": "",
-      "label": "FORMA POLLO"
-    },
-    {
-      "id": "toast_form_coccode",
-      "type": "ui-message",
-      "scope": "world_ui",
-      "asset": "",
-      "label": "FORMA COCCODE"
     },
     {
       "id": "toast_gate_open",
@@ -9547,21 +9533,15 @@
     }
   ],
   "terrainStyle": {
-    "groundColor": "#D69A5C",
-    "groundBandColor": "#B07048",
-    "grassColor": "#7ED321",
-    "grassHighlightColor": "#B8F046",
-    "outlineColor": "#18120E",
-    "dripCellScale": 0.55,
-    "dripMin": 6,
-    "dripRange": 20,
-    "dripWidth": 0.7,
-    "grassBaseHeight": 16,
-    "grassGapStart": 20,
-    "grassGapEnd": 24.5,
-    "bandBase": 0.15,
-    "bandAmplitude": 0.18,
-    "bandFrequency": 1.7,
-    "bandThickness": 4
+    "soil": "terra",
+    "deepSoil": "terra_fonda",
+    "base": "strato",
+    "flatSurfaceA": "art/porcile/erba",
+    "flatSurfaceB": "art/porcile/erba2",
+    "slopeSurface": "art/porcile/erba_salita",
+    "deepSoilY": 0.8,
+    "soilOffset": 0.7,
+    "baseY": 0.4,
+    "surfaceOffset": 0.3
   }
 }

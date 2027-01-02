@@ -11,6 +11,7 @@ obj/
 *.vcxproj.user
 .vs/
 .venv-aider
+out/
 
 # Platform specific
 .DS_Store

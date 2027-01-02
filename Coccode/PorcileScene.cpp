@@ -532,13 +532,22 @@ void PorcileScene::puzzleClick(float mx, float my)
                 return inside(mx, my, { object.x, object.y, object.width, object.height });
         return false;
     };
+    if (hitButton("puzzle_notebook_tab_clues")) { _notebookTab = 0; return; }
+    if (hitButton("puzzle_notebook_tab_hints")) { _notebookTab = 1; return; }
     if (hitButton("puzzle_exit")) { _puzzleOpen = false; return; }
     if (hitButton("puzzle_clear")) { _count = 0; _first = -1; return; }
-    if (hitButton("puzzle_hint"))
+    static const char* hintButtonIds[] = {
+        "puzzle_hint_button_1", "puzzle_hint_button_2", "puzzle_hint_button_3"
+    };
+    for (int i = 0; i < 3; ++i)
     {
-        const int found = _feather[0] + _feather[1] + _feather[2];
+        if (!hitButton(hintButtonIds[i])) continue;
+        // I suggerimenti si sbloccano in ordine e ogni pulsante si usa una sola volta.
+        if (i < _hints) return;
+        if (i > _hints) return;
+        const int found = int(_feather[0]) + int(_feather[1]) + int(_feather[2]);
         if (_hints >= found) showMessage("puzzle_msg_need_hint");
-        else _hints++;
+        else ++_hints;
         return;
     }
     if (hitButton("puzzle_confirm"))
@@ -997,7 +1006,7 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
                                    object.x + object.offsetX, object.y + object.offsetY);
             break;
         }
-    if (notebook)
+    if (notebook && _notebookTab == 0)
     {
         for (int i = 0; i < 5; i++)
         {
@@ -1026,16 +1035,63 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
                      clue ? clue->scale : 1.8f);
         }
     }
+    // Le due linguette condividono il taccuino: gli indizi non invadono la zona dei comandi.
     for (const auto& object : _levelData.objects)
     {
-        if (object.scope != "puzzle_ui" || object.type != "ui-button" || !object.visible)
+        if (object.scope != "puzzle_ui" || object.type != "ui-button" ||
+            (object.id != "puzzle_notebook_tab_clues" &&
+             object.id != "puzzle_notebook_tab_hints") || !object.visible)
             continue;
-        _puzzleUI.renderButton(r, object);
+        const bool active = (object.id == "puzzle_notebook_tab_clues" && _notebookTab == 0) ||
+                            (object.id == "puzzle_notebook_tab_hints" && _notebookTab == 1);
+        _puzzleUI.renderButton(r, object, {}, active ? 1.0f : 0.72f);
+    }
+    if (notebook && _notebookTab == 1)
+    {
+        const int found = int(_feather[0]) + int(_feather[1]) + int(_feather[2]);
+        const int available = std::max(0, found - _hints);
+        text(r, notebook->x + 20, notebook->y + 112,
+             "PIUME DISPONIBILI: " + std::to_string(available), DBROWN, 1.45f);
+        for (int i = 0; i < 3; ++i)
+        {
+            const float y = notebook->y + 150.0f + i * 145.0f;
+            const std::string heading = "INDIZIO " + std::to_string(i + 1);
+            text(r, notebook->x + 20, y, heading,
+                 i < _hints ? DBROWN : Col{ 135, 120, 98, 255 }, 1.5f);
+            if (i < _hints)
+            {
+                const std::string firstId = "hint_" + std::to_string(i + 1) + "_line_1";
+                const std::string secondId = "hint_" + std::to_string(i + 1) + "_line_2";
+                for (const auto& hint : _levelData.objects)
+                {
+                    if (hint.id == firstId) text(r, notebook->x + 20, y + 28, hint.label, DBROWN, 1.15f);
+                    else if (hint.id == secondId) text(r, notebook->x + 20, y + 50, hint.label, DBROWN, 1.15f);
+                }
+            }
+            else
+                text(r, notebook->x + 20, y + 30, "BLOCCATO", Col{ 135, 120, 98, 255 }, 1.15f);
+        }
     }
     for (const auto& object : _levelData.objects)
-        if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
-            object.visible && _hints >= object.requiredHints)
+    {
+        if (object.scope != "puzzle_ui" || object.type != "ui-button" || !object.visible ||
+            object.id == "puzzle_notebook_tab_clues" ||
+            object.id == "puzzle_notebook_tab_hints")
+            continue;
+        const bool consumedHint = object.id == "puzzle_hint_button_1" ||
+            object.id == "puzzle_hint_button_2" || object.id == "puzzle_hint_button_3";
+        const float buttonOpacity = consumedHint && object.stateIndex < _hints ? 0.22f : 1.0f;
+        _puzzleUI.renderButton(r, object, {}, buttonOpacity);
+    }
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != "puzzle_ui" || object.type != "ui-text" || !object.visible)
+            continue;
+        if (object.id.rfind("hint_", 0) == 0 || object.id == "puzzle_hint_label")
+            continue;
+        if (_hints >= object.requiredHints)
             _puzzleUI.renderText(r, object);
+    }
     if (_msgTime > 0)
     {
         for (const auto& object : _levelData.objects)
@@ -1055,6 +1111,7 @@ void PorcileScene::render()
     auto& hud = CoccodeGame::game()->hud;
     hud.eggs = CoccodeGame::game()->progress.eggs;
     hud.feathers = feathers;
+    hud.showFeathers = true;
     hud.objective = "RISOLVI L ENIGMA DEL RECINTO";
     hud.showMatchProgress = false;
     hud.visible = !_pause.open && !_puzzleOpen && _name.empty();

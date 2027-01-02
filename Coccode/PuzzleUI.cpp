@@ -1,6 +1,7 @@
 #include "PuzzleUI.h"
 #include <SDL_image.h>
 #include <cstdlib>
+#include <algorithm>
 
 PuzzleUI::~PuzzleUI()
 {
@@ -35,11 +36,12 @@ void PuzzleUI::renderPanel(SDL_Renderer* renderer, const LevelObjectData& object
     SDL_Texture* texture = loadTexture(renderer, object.asset);
     if (!texture)
     {
+        draw::Col fill = color(object.color);
+        fill.a = static_cast<Uint8>(fill.a * std::clamp(object.opacity, 0.0f, 1.0f));
         if (object.range > 0.0f)
             draw::roundedRect(renderer, object.x, object.y, object.width, object.height,
-                              object.range, color(object.color));
-        else draw::rect(renderer, object.x, object.y, object.width, object.height,
-                        color(object.color));
+                              object.range, fill);
+        else draw::rect(renderer, object.x, object.y, object.width, object.height, fill);
         return;
     }
     int tw = 0, th = 0;
@@ -50,6 +52,10 @@ void PuzzleUI::renderPanel(SDL_Renderer* renderer, const LevelObjectData& object
                           object.x + object.width };
     const float dy[4] = { object.y, object.y + border, object.y + object.height - border,
                           object.y + object.height };
+    Uint8 previousAlpha = 255;
+    SDL_GetTextureAlphaMod(texture, &previousAlpha);
+    SDL_SetTextureAlphaMod(texture, static_cast<Uint8>(
+        previousAlpha * std::clamp(object.opacity, 0.0f, 1.0f)));
     for (int row = 0; row < 3; ++row)
         for (int col = 0; col < 3; ++col)
         {
@@ -57,20 +63,23 @@ void PuzzleUI::renderPanel(SDL_Renderer* renderer, const LevelObjectData& object
             const SDL_FRect dst{ dx[col], dy[row], dx[col + 1] - dx[col], dy[row + 1] - dy[row] };
             SDL_RenderCopyF(renderer, texture, &src, &dst);
         }
+    SDL_SetTextureAlphaMod(texture, previousAlpha);
 }
 
 void PuzzleUI::renderButton(SDL_Renderer* renderer, const LevelObjectData& object,
-                            const std::string&)
+                            const std::string&, float opacity)
 {
     // Le etichette e lo stile dei comandi sono un contratto condiviso:
     // le scene forniscono solo azione, posizione e stato (es. indice indizio).
-    enum class Role { Exit, Reset, Hint, Confirm, Unknown };
+    enum class Role { Exit, Reset, Hint, Confirm, ClueTab, HintTab, Unknown };
     Role role = Role::Unknown;
     const std::string& action = object.behavior;
     if (action == "exit" || action == "puzzle-exit") role = Role::Exit;
     else if (action == "clear" || action == "puzzle-reset") role = Role::Reset;
     else if (action == "hint" || action == "puzzle-hint") role = Role::Hint;
     else if (action == "confirm" || action == "puzzle-answer") role = Role::Confirm;
+    else if (action == "puzzle-tab-clues") role = Role::ClueTab;
+    else if (action == "puzzle-tab-hints") role = Role::HintTab;
 
     if (role == Role::Unknown) return;
 
@@ -85,19 +94,23 @@ void PuzzleUI::renderButton(SDL_Renderer* renderer, const LevelObjectData& objec
             label += " " + std::to_string(object.stateIndex + 1);
         break;
     case Role::Confirm: label = "CONFERMA"; break;
+    case Role::ClueTab: label = "APPUNTI"; break;
+    case Role::HintTab: label = "INDIZI"; break;
     default: return;
     }
 
     // Geometria uniforme: il JSON conserva soltanto la posizione.
-    constexpr float buttonWidth = 220.0f;
-    constexpr float buttonHeight = 52.0f;
+    const float buttonWidth = object.width > 0.0f ? object.width : 220.0f;
+    const float buttonHeight = object.height > 0.0f ? object.height : 52.0f;
     LevelObjectData style = object;
     style.width = buttonWidth;
     style.height = buttonHeight;
-    style.asset = role == Role::Confirm ? "bottone_arancio" : "bottone";
+    style.asset = (role == Role::Confirm || role == Role::ClueTab || role == Role::HintTab) &&
+                  opacity >= 0.95f ? "bottone_arancio" : "bottone";
     style.color = "#F5DEAA";
     style.color2 = "#402D20";
     style.range = 12.0f;
+    style.opacity = std::clamp(opacity, 0.0f, 1.0f);
     style.scale = 1.6f;
     style.offsetY = buttonHeight * 0.5f;
 
@@ -130,7 +143,8 @@ void PuzzleUI::renderTextCentered(SDL_Renderer* renderer, const LevelObjectData&
 void PuzzleUI::renderTextCenteredAt(SDL_Renderer* renderer, const LevelObjectData& object,
                                     const std::string& value, float centerX, float y)
 {
-    const draw::Col textColor = color(object.color2, color(object.color));
+    draw::Col textColor = color(object.color2, color(object.color));
+    textColor.a = static_cast<Uint8>(textColor.a * std::clamp(object.opacity, 0.0f, 1.0f));
     draw::textCenter(renderer, centerX, y, value, textColor,
                      object.scale > 0.0f ? object.scale : 2.0f);
 }

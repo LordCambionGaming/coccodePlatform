@@ -72,6 +72,27 @@ namespace
         return float(n % 1000) / 1000.0f;
     }
 
+    // Texture del terreno condivise con il Porcile (PNG originali, senza copie).
+    SDL_Texture* terrainTexture(SDL_Renderer* renderer, const std::string& asset)
+    {
+        static std::map<std::string, SDL_Texture*> cache;
+        SDL_Texture*& texture = cache[asset];
+        if (!texture)
+            texture = IMG_LoadTexture(renderer, ("assets/" + asset + ".png").c_str());
+        return texture;
+    }
+
+    void terrainImage(SDL_Renderer* renderer, const std::string& asset,
+                      float x, float y, float width, float height, bool flip = false)
+    {
+        if (SDL_Texture* texture = terrainTexture(renderer, asset))
+        {
+            const SDL_FRect destination{ x, y, width, height };
+            SDL_RenderCopyExF(renderer, texture, nullptr, &destination, 0.0,
+                              nullptr, flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+        }
+    }
+
     // Sprite chieste alla factory e tenute qui, una per nome.
     Sprite* cachedSprite(const std::string& id)
     {
@@ -528,7 +549,6 @@ bool PlatformLevelScene::tryTransform()
     createPlayerBody(pos.x, feetY, vel);
     _penetration = 0.0f;
     _particles.burst(pos.x * PPM, -pos.y * PPM, 26, CREAM, 170, 4, 200);
-    toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
     LOG_INFO(false, "Forma ", _animal ? "POLLO" : "COCCODE",
              " halfH=", newForm.halfH, " raggio=", newForm.radius,
              " piedi=(", pos.x, ",", feetY, ")");
@@ -1465,7 +1485,79 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
 {
     auto SX = [&](float wx) { return (wx - _camX) * scale + 640.0f; };
     auto SY = [&](float wy) { return 360.0f - (wy - _camY) * scale; };
-    const auto& terrainStyle = _levelData.terrainStyle;
+    const auto& terrain = _levelData.terrainStyle;
+    const LevelObjectData* worldBounds = findObject("mulino_world_bounds");
+    if (!worldBounds) throw std::runtime_error("mulino_world_bounds mancante nel JSON");
+
+    // Il Mulino usa le stesse texture originali del Porcile. La geometria
+    // continua a provenire da groundY(): qui cambiano soltanto i materiali.
+    const float tileSize = _levelData.tileMeters;
+    // Estende gli strati fino al bordo inferiore realmente visibile,
+    // con un tile di margine per evitare che la camera mostri il fondale.
+    const float visibleWorldBottom = _camY - 360.0f / scale;
+    const float visibleWorldLeft = _camX - 640.0f / scale;
+    const int first = static_cast<int>(std::floor(visibleWorldLeft / tileSize));
+    const int visibleTiles = static_cast<int>(std::ceil(1280.0f / (scale * tileSize))) + 2;
+
+    auto tileLeft = [&](int c) {
+        return groundY(std::clamp(c * tileSize, worldBounds->x + 0.01f,
+                                  worldBounds->x + worldBounds->width - 0.01f));
+    };
+    auto tileRight = [&](int c) {
+        return groundY(std::clamp((c + 1) * tileSize, worldBounds->x + 0.01f,
+                                  worldBounds->x + worldBounds->width - 0.01f));
+    };
+
+    // Prima gli strati di terra e la base, sotto gli elementi sepolti.
+    for (int c = first; c <= first + visibleTiles; ++c)
+    {
+        const float left = tileLeft(c);
+        const float right = tileRight(c);
+        const float lowerSurface = std::min(left, right);
+        const float x = SX(c * tileSize);
+        const float tilePixels = tileSize * scale;
+        for (float y = lowerSurface - terrain.soilOffset;
+             y > visibleWorldBottom - tileSize; y -= tileSize)
+        {
+            const std::string& material = y < terrain.deepSoilY
+                ? terrain.deepSoil : terrain.soil;
+            terrainImage(r, "art/porcile/" + material, x,
+                         SY(y), tilePixels, tilePixels);
+        }
+        terrainImage(r, "art/porcile/" + terrain.base, x,
+                     SY(terrain.baseY), tilePixels, tilePixels);
+    }
+
+    // Gli oggetti nascosti nel terreno restano nello stesso layer di prima.
+    for (const auto& object : _levelData.objects)
+        if (object.scope == "world" && object.type == "ground-find" && object.visible)
+            pix(r, object.asset, SX(object.x), SY(object.y),
+                std::max(1, static_cast<int>(std::round(object.scale))), object.rotation);
+
+    // Superficie erbosa: alternanza delle due varianti e texture dedicata alle salite.
+    for (int c = first; c <= first + visibleTiles; ++c)
+    {
+        const float left = tileLeft(c);
+        const float right = tileRight(c);
+        const float lowerSurface = std::min(left, right);
+        const float x = SX(c * tileSize);
+        const float tilePixels = tileSize * scale;
+        if (std::fabs(left - right) < 0.001f)
+        {
+            const std::string& surface = (c % 3)
+                ? terrain.flatSurfaceA : terrain.flatSurfaceB;
+            terrainImage(r, surface, x, SY(left + terrain.surfaceOffset),
+                         tilePixels, tilePixels * 2.0f);
+        }
+        else
+        {
+            terrainImage(r, terrain.slopeSurface, x,
+                         SY(lowerSurface + terrain.surfaceOffset),
+                         tilePixels, tilePixels * 2.0f, left > right);
+        }
+    }
+
+    // Supporti e assi del ponte: logica e parametri restano quelli esistenti.
     auto colorFromHex = [](const std::string& value) {
         const char* hex = value.c_str();
         const unsigned long rgb = std::strtoul(
@@ -1473,76 +1565,6 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         return Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
                     Uint8(rgb & 255), 255 };
     };
-    const Col ink = colorFromHex(terrainStyle.outlineColor);
-    const Col groundColor = colorFromHex(terrainStyle.groundColor);
-    const Col bandColor = colorFromHex(terrainStyle.groundBandColor);
-    const Col grassColor = colorFromHex(terrainStyle.grassColor);
-    const Col grassHighlightColor = colorFromHex(terrainStyle.grassHighlightColor);
-    constexpr int STEP = 2;
-    constexpr int N = 1280 / STEP;
-    float top[N], bottom[N];
-    bool grass[N];
-    const LevelObjectData* worldBounds = findObject("mulino_world_bounds");
-    if (!worldBounds) throw std::runtime_error("mulino_world_bounds mancante nel JSON");
-    const float worldRight = worldBounds->x + worldBounds->width;
-    for (int i = 0; i < N; i++)
-    {
-        const float wx = _camX + (i * STEP - 640.0f) / scale;
-        top[i] = std::floor(SY(groundY(std::clamp(wx, 0.01f, worldRight - 0.01f))));
-        const float u = wx / terrainStyle.dripCellScale;
-        const int cell = int(std::floor(u));
-        const float t = (u - cell) * 2.0f - 1.0f;
-        const float len = terrainStyle.dripMin +
-                          hash01(cell + 300) * terrainStyle.dripRange;
-        const float drip = std::fabs(t) < terrainStyle.dripWidth
-            ? len * std::sqrt(1.0f -
-                (t / terrainStyle.dripWidth) * (t / terrainStyle.dripWidth)) : 0.0f;
-        bottom[i] = top[i] + terrainStyle.grassBaseHeight + drip;
-        grass[i] = wx < terrainStyle.grassGapStart ||
-                   wx >= terrainStyle.grassGapEnd;
-    }
-    for (int i = 0; i < N; i++)
-    {
-        const float x = float(i * STEP);
-        const float wx = _camX + (x - 640.0f) / scale;
-        draw::rect(r, x, top[i], STEP, 720 - top[i], groundColor);
-        const float band = std::floor(SY(terrainStyle.bandBase +
-            std::sin(wx * terrainStyle.bandFrequency) * terrainStyle.bandAmplitude));
-        if (band > top[i])
-        {
-            draw::rect(r, x, band, STEP, 720 - band, bandColor);
-            draw::rect(r, x, band, STEP, terrainStyle.bandThickness, ink);
-        }
-    }
-    // Gli oggetti nascosti nel terreno sono istanze del catalogo JSON.
-    for (const auto& object : _levelData.objects)
-        if (object.scope == "world" && object.type == "ground-find" && object.visible)
-            pix(r, object.asset, SX(object.x), SY(object.y),
-                std::max(1, static_cast<int>(std::round(object.scale))), object.rotation);
-    // Prima tutto il nero, poi il verde: il contorno gira attorno alle gocce.
-    for (int i = 0; i < N; i++)
-    {
-        if (!grass[i])
-            continue;
-        float lo = bottom[i], hi = top[i];
-        for (int k = std::max(0, i - 2); k <= std::min(N - 1, i + 2); k++)
-        {
-            if (!grass[k])
-                continue;
-            lo = std::max(lo, bottom[k]);
-            hi = std::min(hi, top[k]);
-        }
-        draw::rect(r, float(i * STEP), hi - 5, STEP, lo - hi + 9, ink);
-    }
-    for (int i = 0; i < N; i++)
-    {
-        if (!grass[i])
-            continue;
-        const float x = float(i * STEP);
-        draw::rect(r, x, top[i] - 1, STEP, bottom[i] - top[i] + 1, grassColor);
-        draw::rect(r, x, top[i] - 1, STEP, 6, grassHighlightColor);
-    }
-    // Supporti e assi del ponte sono definiti come oggetti nel JSON.
     for (const auto& object : _levelData.objects)
     {
         if (object.scope != "world" || !object.visible) continue;
@@ -2052,7 +2074,6 @@ void PlatformLevelScene::event(SDL_Event& evt)
                 { oldPosition.x, (HOUSE_WORLD_HEIGHT - feetY) / HOUSE_PPM },
                 { newForm.halfH, newForm.radius, newForm.centerOffset },
                 oldVelocity);
-            toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
         }
         else
             tryTransform();
@@ -2306,6 +2327,7 @@ void PlatformLevelScene::render()
     auto& hud = CoccodeGame::game()->hud;
     hud.eggs = CoccodeGame::game()->progress.eggs;
     hud.feathers = _piume;
+    hud.showFeathers = true;
     hud.showMatchProgress = true;
     hud.visible = !_pause.open && !_puzzleOpen;
     for (int i = 0; i < 4; ++i) hud.matchesFound[i] = _matchFound[i];

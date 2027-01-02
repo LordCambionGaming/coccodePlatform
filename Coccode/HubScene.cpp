@@ -365,10 +365,10 @@ void HubScene::updateGate(float dt)
     if (gateIt == _levelData.objects.end() || gateObject == _levelData.objects.end())
         throw std::runtime_error("Oggetti del cancelletto mancanti nel JSON");
     const bool day = progress.introSeen && progress.stage < 2 && !progress.delivering;
-    const bool near = std::fabs(_px - (gateObject->x + gateObject->width / 2)) <
+    const bool playerNearGate = std::fabs(_px - (gateObject->x + gateObject->width / 2)) <
                       gateObject->interactionRange && feet > gateObject->y - gateObject->interactionOffsetY;
     const bool inside = hitsGate(_px, feet, _animal, *gateIt);
-    const float target = inside || (day && near) ? 1.0f : 0.0f;
+    const float target = inside || (day && playerNearGate) ? 1.0f : 0.0f;
     _gate = std::clamp(_gate + (target > _gate ? gateObject->speed : -gateObject->speed) * dt, 0.0f, 1.0f);
 }
 
@@ -648,9 +648,10 @@ void HubScene::render()
     auto& hud = CoccodeGame::game()->hud;
     hud.eggs = CoccodeGame::game()->progress.eggs;
     hud.feathers = 0;
+    hud.showFeathers = false;
     hud.objective = "ESPLORA IL POLLAIO";
     hud.showMatchProgress = false;
-    hud.visible = false;
+    hud.visible = !intro && CoccodeGame::game()->progress.stage != 2;
     if (!intro)
     {
         renderWorld(r);
