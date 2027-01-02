@@ -144,14 +144,17 @@ namespace notebook
         const bool confirm = state.confirmingClear();
         wideButton(CLEAR, confirm ? Art::ButtonWideAlert : Art::ButtonWide, Art::IconClear,
                    confirm ? "SICURO? CLICCA" : "SVUOTA PAGINA", confirm ? WHITE : INK_TEXT);
+        const bool confirmTear = state.confirmingTear();
+        wideButton(TEAR, confirmTear ? Art::ButtonWideAlert : Art::ButtonWide, Art::IconClear,
+                   confirmTear ? "SICURO? CLICCA" : "STRAPPA FOGLIO", confirmTear ? WHITE : INK_TEXT);
         wideButton(CLOSE, Art::ButtonClose, Art::IconClose, "CHIUDI (ESC)", INK_TEXT);
 
         const std::string& message = state.message();
         if (!message.empty())
         {
-            _assets.center(Art::Message, 1083, 576);
+            _assets.center(Art::Message, 1083, 612);
             const float scale = std::min(0.85f, 276.0f / (message.size() * CHAR_W));
-            drawHandTextCentered(_assets, 1083, 576, message, INK_TEXT, scale);
+            drawHandTextCentered(_assets, 1083, 612, message, INK_TEXT, scale);
         }
     }
 

@@ -28,7 +28,8 @@ namespace notebook
         int inkColor() const { return _pen.color; }
         bool onCover() const { return _onCover; }
         bool closeRequested() const { return _close; }
-        bool confirmingClear() const { return _confirmTime > 0.0f; }
+        bool confirmingClear() const { return _confirmAction == ConfirmAction::Clear && _confirmTime > 0.0f; }
+        bool confirmingTear() const { return _confirmAction == ConfirmAction::Tear && _confirmTime > 0.0f; }
         bool mouseDown() const { return _dragging != nullptr; }
         float mouseX() const { return _mouseX; }
         float mouseY() const { return _mouseY; }
@@ -47,9 +48,12 @@ namespace notebook
         void type(const char* utf8);
         void turnTo(int index);
         void addPage();
+        void tearPage();
         void stopDrag();
         void changed() { _dirty = true; _idle = 0.0f; }
         void say(const std::string& text) { _message = text; _messageTime = 2.5f; }
+
+        enum class ConfirmAction { None, Clear, Tear };
 
         Notebook& _book;
         TextCursor _cursor;
@@ -61,5 +65,6 @@ namespace notebook
         float _messageTime = 0, _confirmTime = 0, _idle = 0;
         float _mouseX = 0, _mouseY = 0;
         bool _onCover = true, _close = false, _dirty = false, _pageTurned = false;
+        ConfirmAction _confirmAction = ConfirmAction::None;
     };
 }

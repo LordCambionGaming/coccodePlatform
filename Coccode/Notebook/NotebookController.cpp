@@ -24,6 +24,7 @@ namespace notebook
         _idle += dt;
         _messageTime = std::max(0.0f, _messageTime - dt);
         _confirmTime = std::max(0.0f, _confirmTime - dt);
+        if (_confirmTime == 0.0f) _confirmAction = ConfirmAction::None;
         if (_messageTime == 0.0f) _message.clear();
     }
 
@@ -90,6 +91,32 @@ namespace notebook
         changed();
     }
 
+    void Controller::tearPage()
+    {
+        stopDrag();
+        if (_book.pageCount() <= 1)
+        {
+            _confirmTime = 0.0f;
+            _confirmAction = ConfirmAction::None;
+            say("NON PUOI STRAPPARE L'ULTIMO FOGLIO");
+            return;
+        }
+        if (_confirmAction != ConfirmAction::Tear || _confirmTime <= 0.0f)
+        {
+            _confirmAction = ConfirmAction::Tear;
+            _confirmTime = 2.5f;
+            return;
+        }
+        if (_book.removeCurrentPage())
+        {
+            _cursor.toEndOfText(_book.current());
+            _confirmTime = 0.0f;
+            _confirmAction = ConfirmAction::None;
+            _pageTurned = true;
+            changed();
+        }
+    }
+
     void Controller::click(float x, float y)
     {
         using namespace layout;
@@ -102,17 +129,28 @@ namespace notebook
         if (hit(CLEAR, x, y))
         {
             if (!_book.current().hasContent()) say("LA PAGINA E' GIA' VUOTA");
-            else if (!confirmingClear()) _confirmTime = 2.5f; // serve un secondo click
+            else if (!confirmingClear())
+            {
+                _confirmAction = ConfirmAction::Clear;
+                _confirmTime = 2.5f; // serve un secondo click
+            }
             else
             {
                 _book.current().clearContent();
                 _cursor.toEndOfText(_book.current());
                 _confirmTime = 0.0f;
+                _confirmAction = ConfirmAction::None;
                 changed();
             }
             return;
         }
+        if (hit(TEAR, x, y))
+        {
+            tearPage();
+            return;
+        }
         _confirmTime = 0.0f;
+        _confirmAction = ConfirmAction::None;
 
         if (hit(PAGE, x, y))
         {
@@ -170,6 +208,7 @@ namespace notebook
         }
         if (_dragging) return;
         _confirmTime = 0.0f;
+        _confirmAction = ConfirmAction::None;
         Page& page = _book.current();
         if (enter) { if (_cursor.newLine(page)) changed(); }
         else if (k == SDLK_BACKSPACE) { if (_cursor.backspace(page)) changed(); }

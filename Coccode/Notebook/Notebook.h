@@ -61,6 +61,8 @@ namespace notebook
         bool previous() { return goTo(_current - 1); }
         // Aggiunge una pagina in fondo (stessa carta della corrente) e ci va.
         bool addPage();
+        // Strappa la pagina corrente, anche se vuota. Il quaderno conserva sempre almeno una pagina.
+        bool removeCurrentPage();
         // Alla chiusura elimina le pagine senza testo né disegni.
         // Se il quaderno è interamente vuoto, ne conserva una.
         bool removeEmptyPages();

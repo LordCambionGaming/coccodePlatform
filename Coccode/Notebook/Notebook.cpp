@@ -58,6 +58,14 @@ namespace notebook
         return true;
     }
 
+    bool Notebook::removeCurrentPage()
+    {
+        if (pageCount() <= 1) return false;
+        _pages.erase(_pages.begin() + _current);
+        if (_current >= pageCount()) _current = pageCount() - 1;
+        return true;
+    }
+
     bool Notebook::removeEmptyPages()
     {
         if (pageCount() <= 1) return false;

@@ -171,6 +171,30 @@ int main()
         CHECK(!reopened.current().hasContent());
     }
 
+    // "Strappa foglio" rimuove anche una pagina vuota, ma richiede conferma.
+    {
+        Notebook tearBook;
+        Controller tearing(tearBook);
+        key(tearing, SDLK_RETURN); // apre il taccuino
+        type(tearing, "pagina da conservare");
+        click(tearing, layout::ADD);
+        CHECK(tearBook.pageCount() == 2 && tearBook.currentIndex() == 1);
+        CHECK(!tearBook.current().hasContent());
+
+        click(tearing, layout::TEAR);
+        CHECK(tearBook.pageCount() == 2 && tearing.confirmingTear());
+        click(tearing, layout::TEAR);
+        CHECK(tearBook.pageCount() == 1 && tearBook.currentIndex() == 0);
+        CHECK(toUtf8(tearBook.current().rows[0]) == "pagina da conservare");
+        CHECK(tearing.dirty());
+
+        // L'ultima pagina non si può strappare: il quaderno non resta mai senza fogli.
+        click(tearing, layout::TEAR);
+        click(tearing, layout::TEAR);
+        CHECK(tearBook.pageCount() == 1);
+        CHECK(tearing.message() == "NON PUOI STRAPPARE L'ULTIMO FOGLIO");
+    }
+
     // Limite di pagine.
     for (int i = 0; i < MAX_PAGES + 5; ++i) click(c, layout::ADD);
     CHECK(book.pageCount() == MAX_PAGES);
