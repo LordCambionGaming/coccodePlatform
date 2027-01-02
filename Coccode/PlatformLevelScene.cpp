@@ -1549,12 +1549,12 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
                                tileCenterX < terrain.wellSlopeEnd;
         if (wellSlope)
         {
-            // La collisione del pozzo (tipo 6) sale di un tile in un tile:
-            // la texture 16x32 va quindi compressa in altezza a un tile
-            // e ancorata al bordo superiore reale della pendenza.
+            // Mantiene il rapporto originale 16x32 della texture: la pendenza
+            // resta inclinata. Il bordo superiore segue la quota alta reale;
+            // l'estensione inferiore si sovrappone al terreno per evitare gap.
             terrainImage(r, terrain.wellSlopeSurface, x,
                          SY(std::max(left, right) + terrain.surfaceOffset),
-                         tilePixels, tilePixels, left > right);
+                         tilePixels, tilePixels * 2.0f, left > right);
         }
         else if (wheelGround)
         {
