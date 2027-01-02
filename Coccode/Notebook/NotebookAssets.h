@@ -38,6 +38,7 @@ namespace notebook
 
         void draw(Art art, float x, float y) const;        // angolo in alto a sinistra
         void center(Art art, float cx, float cy) const;    // misura naturale
+        void drawScaledOutlined(Art art, float x, float y, float scale, bool outline) const;
         void stretch(Art art, const SDL_FRect& area) const;
         void region(Art art, const SDL_Rect& source, const SDL_FRect& area) const;
         void tint(Art art, SDL_Color color) const;         // bianco = colori originali

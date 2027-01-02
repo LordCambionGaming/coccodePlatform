@@ -35,6 +35,7 @@ void NotebookScene::update(float dt)
 {
     _time += dt;
     _controller.update(dt);
+    _renderer.update(_controller, dt);
     // Salvataggio automatico: dopo una pausa o al cambio pagina.
     if (_controller.dirty() && !_controller.mouseDown() &&
         (_controller.pageTurned() || _controller.idleTime() > 1.5f))

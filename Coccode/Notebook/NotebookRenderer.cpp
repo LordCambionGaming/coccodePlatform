@@ -22,11 +22,21 @@ namespace notebook
         float midY(const SDL_FRect& r) { return r.y + r.h * 0.5f; }
     }
 
+    void Renderer::update(const Controller& state, float dt)
+    {
+        const bool hovered = state.onCover() &&
+            layout::hit(layout::COVER, state.mouseX(), state.mouseY());
+        const float target = hovered ? 1.05f : 1.0f;
+        const float step = 0.05f * std::max(0.0f, dt) / 0.15f;
+        if (_coverScale < target) _coverScale = std::min(target, _coverScale + step);
+        else if (_coverScale > target) _coverScale = std::max(target, _coverScale - step);
+    }
+
     void Renderer::render(const Controller& state, float time) const
     {
         _assets.stretch(Art::Backdrop, { 0, 0, 1280, 720 });
         if (state.onCover())
-            cover();
+            cover(_coverScale);
         else
         {
             paper(state);
@@ -44,9 +54,10 @@ namespace notebook
         drawHandTextCentered(_assets, midX(area) + 14, midY(area), label, ink, 0.95f);
     }
 
-    void Renderer::cover() const
+    void Renderer::cover(float scale) const
     {
-        _assets.draw(Art::Cover, layout::COVER.x - 30, layout::COVER.y - 20);
+        _assets.drawScaledOutlined(Art::Cover, layout::COVER.x - 30,
+                                    layout::COVER.y - 20, scale, scale > 1.001f);
     }
 
     void Renderer::paper(const Controller& state) const

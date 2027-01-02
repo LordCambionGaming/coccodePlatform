@@ -82,6 +82,45 @@ namespace notebook
         stretch(art, { cx - s.x * 0.5f, cy - s.y * 0.5f, s.x, s.y });
     }
 
+    void Assets::drawScaledOutlined(Art art, float x, float y, float scale, bool outline) const
+    {
+        SDL_Texture* image = texture(art);
+        if (!image) return;
+
+        const SDL_FPoint natural = size(art);
+        const float width = natural.x * scale;
+        const float height = natural.y * scale;
+        const SDL_FRect area{ x + (natural.x - width) * 0.5f,
+                              y + (natural.y - height) * 0.5f, width, height };
+
+        if (outline)
+        {
+            Uint8 oldR = 255, oldG = 255, oldB = 255, oldA = 255;
+            SDL_GetTextureColorMod(image, &oldR, &oldG, &oldB);
+            SDL_GetTextureAlphaMod(image, &oldA);
+            SDL_SetTextureColorMod(image, 255, 255, 255);
+            SDL_SetTextureAlphaMod(image, 230);
+
+            constexpr float EDGE = 2.0f;
+            const SDL_FPoint offsets[] = {
+                { -EDGE, 0 }, { EDGE, 0 }, { 0, -EDGE }, { 0, EDGE },
+                { -EDGE, -EDGE }, { EDGE, -EDGE }, { -EDGE, EDGE }, { EDGE, EDGE }
+            };
+            for (const SDL_FPoint& offset : offsets)
+            {
+                SDL_FRect halo = area;
+                halo.x += offset.x;
+                halo.y += offset.y;
+                SDL_RenderCopyF(_renderer, image, nullptr, &halo);
+            }
+
+            SDL_SetTextureColorMod(image, oldR, oldG, oldB);
+            SDL_SetTextureAlphaMod(image, oldA);
+        }
+
+        SDL_RenderCopyF(_renderer, image, nullptr, &area);
+    }
+
     void Assets::stretch(Art art, const SDL_FRect& area) const
     {
         if (texture(art)) SDL_RenderCopyF(_renderer, texture(art), nullptr, &area);

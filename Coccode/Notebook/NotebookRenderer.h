@@ -12,11 +12,12 @@ namespace notebook
     public:
         explicit Renderer(SDL_Renderer* r) : _assets(r) {}
 
+        void update(const Controller& state, float dt);
         void render(const Controller& state, float time) const;
         const Assets& assets() const { return _assets; }
 
     private:
-        void cover() const;
+        void cover(float scale) const;
         void paper(const Controller& state) const;
         void content(const Controller& state, float time) const;
         void toolbar(const Controller& state) const;
@@ -25,5 +26,6 @@ namespace notebook
                         SDL_Color ink) const;
 
         Assets _assets;
+        float _coverScale = 1.0f;
     };
 }
