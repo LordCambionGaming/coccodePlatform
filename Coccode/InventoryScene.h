@@ -1,5 +1,6 @@
 #pragma once
 #include "Scene.h"
+#include "Notebook/NotebookAssets.h"
 #include <string>
 
 namespace lordcambion { class InventoryScene; }
@@ -18,6 +19,7 @@ private:
     void use(const std::string& item);
     void close();
 
+    notebook::Assets _notebookAssets;
     int _selected = 0;
     float _mouseX = 0, _mouseY = 0;
     bool _closing = false;

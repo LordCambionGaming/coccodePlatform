@@ -1,7 +1,7 @@
 #include "InventoryScene.h"
 #include "CoccodeGame.h"
 #include "Draw.h"
-#include "Notebook/NotebookScene.h"
+#include "Notebook/NotebookAssets.h"
 #include "Window.h"
 
 using namespace lordcambion;
@@ -25,7 +25,8 @@ namespace
 }
 
 InventoryScene::InventoryScene()
-    : Scene(RectF(0, 0, 1280, 720), Point(1, 1))
+    : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
+      _notebookAssets(Game::instance()->window()->renderer())
 {
     setBlocking(true);
 }
@@ -94,12 +95,11 @@ void InventoryScene::render()
                           used && (i == _selected || hit(s, _mouseX, _mouseY)) ? GOLD : DARK_LEATHER);
         draw::roundedRect(r, s.x, s.y, s.w, s.h, 15, used ? CREAM : draw::Col{ 190, 150, 105, 255 });
         if (!used || items[i] != NOTEBOOK_ITEM) continue;
-        // Icona del quaderno.
-        draw::roundedRect(r, s.x + 36, s.y + 22, 66, 86, 8, CREAM);
-        draw::roundedRect(r, s.x + 30, s.y + 18, 66, 86, 8, DARK_LEATHER);
-        draw::rect(r, s.x + 40, s.y + 18, 5, 86, GOLD);
-        draw::egg(r, s.x + 68, s.y + 58, 16, true);
-        draw::textCenter(r, s.x + s.w * 0.5f, s.y + 124, "TACCUINO", INK, 1.8f);
+
+        // Usa la stessa copertina PNG del taccuino: niente icone o libri disegnati via codice.
+        _notebookAssets.stretch(notebook::Art::Cover,
+                                { s.x + 23, s.y + 10, s.w - 46, 108 });
+        draw::textCenter(r, s.x + s.w * 0.5f, s.y + 128, "TACCUINO", INK, 1.8f);
     }
 
     draw::roundedRect(r, CLOSE.x, CLOSE.y, CLOSE.w, CLOSE.h, 14, CREAM);
