@@ -59,6 +59,7 @@ set(NOTEBOOK_SOURCES
 
 add_executable(Coccode
     ${NOTEBOOK_SOURCES}
+    Coccode/Notebook/NotebookAssets.cpp
     Coccode/Notebook/NotebookFont.cpp
     Coccode/Notebook/NotebookRenderer.cpp
     Coccode/Notebook/NotebookScene.cpp
@@ -121,6 +122,17 @@ if(COCCODE_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/Coccode)
     target_link_libraries(NotebookTests PRIVATE lordcambioncore)
     add_test(NAME NotebookTests COMMAND NotebookTests)
+
+    # Carica tutte le texture e disegna ogni schermata con un renderer software.
+    add_executable(NotebookRenderTests tests/NotebookRenderTests.cpp ${NOTEBOOK_SOURCES}
+        Coccode/Notebook/NotebookAssets.cpp
+        Coccode/Notebook/NotebookFont.cpp
+        Coccode/Notebook/NotebookRenderer.cpp)
+    target_include_directories(NotebookRenderTests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/Coccode)
+    target_link_libraries(NotebookRenderTests PRIVATE lordcambioncore)
+    add_test(NAME NotebookRenderTests COMMAND NotebookRenderTests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endif()
 
 # I fogli sprite (Coccode e animali) devono stare vicino all'eseguibile
