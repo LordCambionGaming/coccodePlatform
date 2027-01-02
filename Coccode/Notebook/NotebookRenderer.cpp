@@ -1,6 +1,7 @@
 #include "NotebookRenderer.h"
 #include "NotebookFont.h"
 #include "NotebookLayout.h"
+#include "CoccodeActor.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -36,7 +37,7 @@ namespace notebook
     {
         _assets.stretch(Art::Backdrop, { 0, 0, 1280, 720 });
         if (state.onCover())
-            cover(_coverScale);
+            cover(_coverScale, time);
         else
         {
             paper(state);
@@ -54,10 +55,21 @@ namespace notebook
         drawHandTextCentered(_assets, midX(area) + 14, midY(area), label, ink, 0.95f);
     }
 
-    void Renderer::cover(float scale) const
+    void Renderer::cover(float scale, float time) const
     {
-        _assets.drawScaledOutlined(Art::Cover, layout::COVER.x - 30,
-                                    layout::COVER.y - 20, scale, scale > 1.001f);
+        constexpr float BASE_X = layout::COVER.x - 30.0f;
+        constexpr float BASE_Y = layout::COVER.y - 20.0f;
+        constexpr float CENTER_X = 640.0f;
+        constexpr float CENTER_Y = 360.0f;
+
+        _assets.drawScaledOutlined(Art::Cover, BASE_X, BASE_Y, scale, scale > 1.001f);
+
+        // Coccode fa parte visivamente della copertina: usa lo stesso pivot
+        // e la stessa scala, cosi' segue l'hover senza disallinearsi.
+        const float cx = CENTER_X + (666.0f - CENTER_X) * scale;
+        const float feetY = CENTER_Y + (466.0f - CENTER_Y) * scale;
+        coccode_actor::drawSprite(_assets.renderer(), "coccode_cover",
+                                  cx, feetY, 144.0f * scale, 1, time);
     }
 
     void Renderer::paper(const Controller& state) const

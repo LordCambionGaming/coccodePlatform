@@ -17,7 +17,7 @@ namespace notebook
         const Assets& assets() const { return _assets; }
 
     private:
-        void cover(float scale) const;
+        void cover(float scale, float time) const;
         void paper(const Controller& state) const;
         void content(const Controller& state, float time) const;
         void toolbar(const Controller& state) const;
