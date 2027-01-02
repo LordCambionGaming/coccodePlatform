@@ -9533,12 +9533,12 @@
     }
   ],
   "terrainStyle": {
-    "soil": "terra",
-    "deepSoil": "terra_fonda",
-    "base": "strato",
-    "flatSurfaceA": "art/porcile/erba",
-    "flatSurfaceB": "art/porcile/erba2",
-    "slopeSurface": "art/porcile/erba_salita",
+    "soil": "__texture_disabled__",
+    "deepSoil": "__texture_disabled__",
+    "base": "__texture_disabled__",
+    "flatSurfaceA": "__texture_disabled__",
+    "flatSurfaceB": "__texture_disabled__",
+    "slopeSurface": "__texture_disabled__",
     "deepSoilY": 0.8,
     "soilOffset": 0.7,
     "baseY": 0.4,
