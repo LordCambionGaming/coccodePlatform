@@ -836,16 +836,30 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
 
         if (trigger)
         {
+            const LevelObjectData* promptPanel = nullptr;
+            const LevelObjectData* promptKey = nullptr;
             for (const auto& object : _levelData.objects)
             {
-                if (object.scope == "world_ui" && object.type == "ui-panel" &&
-                    object.behavior == "interaction-prompt" && object.visible)
-                    panel(r, object.asset, trigger->x - cam + object.offsetX,
-                          trigger->y + object.offsetY, object.width, object.height);
-                else if (object.scope == "world_ui" && object.type == "ui-text" &&
-                         object.behavior == "interaction-key" && object.visible)
-                    textCenter(r, trigger->x - cam + object.offsetX,
-                               trigger->y + object.offsetY, object.label, YELLOW, 1.8f);
+                if (object.scope != "world_ui" || !object.visible)
+                    continue;
+                if (object.type == "ui-panel" &&
+                    object.behavior == "interaction-prompt")
+                    promptPanel = &object;
+                else if (object.type == "ui-text" &&
+                         object.behavior == "interaction-key")
+                    promptKey = &object;
+            }
+
+            if (promptPanel && promptKey)
+            {
+                _outlinedTextStyle.render(
+                    r, promptKey->label,
+                    trigger->x - cam + promptPanel->offsetX,
+                    trigger->y + promptPanel->offsetY,
+                    promptPanel->width, promptPanel->height, 1.8f, YELLOW,
+                    promptKey->offsetX - promptPanel->offsetX -
+                        promptPanel->width * 0.5f,
+                    promptKey->offsetY - promptPanel->offsetY);
             }
         }
     }

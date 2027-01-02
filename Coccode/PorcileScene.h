@@ -5,6 +5,7 @@
 #include "PigPuzzle.h"
 #include "PuzzleUI.h"
 #include "LevelData.h"
+#include "OutlinedTextStyle.h"
 #include "Controllers/PlatformController.h"
 #include "Physics/PlatformPhysics.h"
 #include <string>
@@ -19,6 +20,7 @@ class lordcambion::PorcileScene : public Scene
 private:
     PauseMenu _pause;
     PuzzleUI _puzzleUI;
+    OutlinedTextStyle _outlinedTextStyle;
     LevelData _levelData;
     PlatformPhysics _physics{};
     float _x = 90, _y = 560, _vx = 0, _vy = 0, _camX = 0, _coyote = 0;

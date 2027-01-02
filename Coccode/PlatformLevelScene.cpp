@@ -1328,6 +1328,32 @@ void PlatformLevelScene::toastConfigured(const std::string& id)
     _toastTime = 0.0f;
 }
 
+void PlatformLevelScene::renderToast(SDL_Renderer* r, const std::string& scope)
+{
+    if (!r || _toastTime <= 0.0f || _toast.empty())
+        return;
+
+    const LevelObjectData* panel = nullptr;
+    const LevelObjectData* textStyle = nullptr;
+    for (const auto& object : _levelData.objects)
+    {
+        if (object.scope != scope || !object.visible)
+            continue;
+        if (object.type == "ui-panel" && object.behavior == "toast-panel")
+            panel = &object;
+        else if (object.type == "ui-text" && object.behavior == "toast-text")
+            textStyle = &object;
+    }
+
+    if (!panel || !textStyle)
+        return;
+
+    const float scale = textStyle->scale > 0.0f ? textStyle->scale : 2.0f;
+    _outlinedTextStyle.renderCentered(
+        r, _toast, panel->x + panel->width * 0.5f, panel->y,
+        panel->width, panel->height, scale, draw::YELLOW);
+}
+
 void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
 {
     auto colorFromHex = [](const std::string& value) {
@@ -1424,21 +1450,7 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
     }
     lighting(r, interiorLights);
 
-    if (_toastTime > 0.0f)
-        for (const auto& object : _levelData.objects)
-        {
-            if (object.scope != "house_interior" || !object.visible) continue;
-            if (object.type == "ui-panel" && object.behavior == "toast-panel")
-            {
-                Col color = colorFromHex(object.color);
-                color.a = Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f);
-                roundedRect(r, object.x, object.y, object.width, object.height,
-                            object.range, color);
-            }
-            else if (object.type == "ui-text" && object.behavior == "toast-text")
-                textCenter(r, object.x, object.y, _toast,
-                           colorFromHex(object.color), object.scale);
-        }
+    renderToast(r, "house_interior");
     const LevelObjectData* promptStyle = nullptr;
     for (const auto& object : _levelData.objects)
         if (object.scope == "house_interior" && object.type == "ui-prompt" &&
@@ -1451,16 +1463,14 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
                 !target.visible) continue;
             const float range = target.interactionRange;
             if (std::fabs(_houseX - target.x) >= range) continue;
-            Col panelColor = colorFromHex(promptStyle->color);
-            panelColor.a = Uint8(std::clamp(promptStyle->opacity, 0.0f, 1.0f) * 255.0f);
             const float y = FLOOR_Y - target.promptHeight - promptStyle->promptHeight +
                             promptStyle->offsetY;
-            roundedRect(r, target.x + promptStyle->offsetX, y,
-                        promptStyle->width, promptStyle->height,
-                        promptStyle->thickness, panelColor);
-            textCenter(r, target.x + promptStyle->offsetX + promptStyle->width * 0.5f,
-                       y + promptStyle->height * 0.265f, promptStyle->label,
-                       colorFromHex(promptStyle->color2), promptStyle->scale);
+            _outlinedTextStyle.render(
+                r, promptStyle->label,
+                target.x + promptStyle->offsetX, y,
+                promptStyle->width, promptStyle->height,
+                promptStyle->scale > 0.0f ? promptStyle->scale : 1.8f,
+                draw::YELLOW);
             break;
         }
 }
@@ -1731,10 +1741,8 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         const float x = SX(target->x) + prompt.offsetX;
         const float y = SY(target->y) +
             (prompt.behavior == "hotspot" ? -target->height + prompt.offsetY : prompt.offsetY) + bob;
-        roundedRect(r, x, y, prompt.width, prompt.height, 10,
-                    Col{ 24, 24, 28, 215 });
-        textCenter(r, x + prompt.width * 0.5f,
-                   y + prompt.height * 0.265f, prompt.label, YELLOW, 1.8f);
+        _outlinedTextStyle.render(
+            r, prompt.label, x, y, prompt.width, prompt.height, 1.8f, YELLOW);
     }
 
 }
@@ -2683,28 +2691,7 @@ void PlatformLevelScene::render()
 #endif
 
     if (_toastTime > 0.0f && !_puzzleOpen)
-        for (const auto& object : _levelData.objects)
-        {
-            if (object.scope != "world_ui" || !object.visible) continue;
-            if (object.type == "ui-panel" && object.behavior == "toast-panel")
-            {
-                const char* hex = object.color.c_str();
-                const unsigned long rgb = std::strtoul(
-                    object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
-                roundedRect(r, object.x, object.y, object.width, object.height,
-                    object.range, Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
-                        Uint8(rgb & 255), Uint8(std::clamp(object.opacity, 0.0f, 1.0f) * 255.0f) });
-            }
-            else if (object.type == "ui-text" && object.behavior == "toast-text")
-            {
-                const char* hex = object.color.c_str();
-                const unsigned long rgb = std::strtoul(
-                    object.color.size() && object.color[0] == '#' ? hex + 1 : hex, nullptr, 16);
-                textCenter(r, object.x, object.y, _toast,
-                    Col{ Uint8((rgb >> 16) & 255), Uint8((rgb >> 8) & 255),
-                         Uint8(rgb & 255), 255 }, object.scale);
-            }
-        }
+        renderToast(r, "world_ui");
     renderDialogue(r);
     if (_puzzleOpen)
         renderPuzzle(r);

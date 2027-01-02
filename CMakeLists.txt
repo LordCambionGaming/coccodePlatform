@@ -86,6 +86,8 @@ add_executable(Coccode
     Coccode/LevelObject.h
     Coccode/LevelObjectData.cpp
     Coccode/LevelObjectData.h
+    Coccode/OutlinedTextStyle.cpp
+    Coccode/OutlinedTextStyle.h
     Coccode/PlatformLevelScene.cpp
     Coccode/PlatformLevelScene.h
     Coccode/Draw.h

@@ -5,6 +5,7 @@
 #include "MatchPuzzle.h"
 #include "PuzzleUI.h"
 #include "LevelData.h"
+#include "OutlinedTextStyle.h"
 #include "Physics/PlatformPhysics.h"
 #include <string>
 #include <vector>
@@ -74,6 +75,7 @@ private:
     bool _gateUnlocked = false;
     PauseMenu _pause;
     PuzzleUI _puzzleUI;
+    OutlinedTextStyle _outlinedTextStyle;
     bool _returning = false;   // ritorno automatico con l'uovo
     bool _leaving = false;
 
@@ -154,6 +156,7 @@ private:
     void exitHouse();
     void updateHouse(float dt);
     void renderHouseInterior(SDL_Renderer* r);
+    void renderToast(SDL_Renderer* r, const std::string& scope);
     void openPuzzle();
     void closePuzzle();
     void puzzleMouseDown(float mx, float my, int clicks = 1);
