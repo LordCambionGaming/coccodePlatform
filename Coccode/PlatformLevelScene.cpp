@@ -1493,7 +1493,8 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
     // continua a provenire da groundY(): qui cambiano soltanto i materiali.
     const float tileSize = terrain.tileSize;
     const float worldBottom = worldBounds->y;
-    const int first = static_cast<int>(std::floor(_camX / tileSize));
+    const float visibleWorldLeft = _camX - 640.0f / scale;
+    const int first = static_cast<int>(std::floor(visibleWorldLeft / tileSize));
     const int visibleTiles = static_cast<int>(std::ceil(1280.0f / (scale * tileSize))) + 2;
 
     auto tileLeft = [&](int c) {
@@ -1549,7 +1550,7 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         {
             terrainImage(r, terrain.slopeSurface, x,
                          SY(lowerSurface + terrain.surfaceOffset),
-                         tilePixels, tilePixels * 2.0f, right > left);
+                         tilePixels, tilePixels * 2.0f, left > right);
         }
     }
 
