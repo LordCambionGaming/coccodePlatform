@@ -9542,6 +9542,6 @@
     "deepSoilY": 0.8,
     "soilOffset": 0.7,
     "baseY": 0.4,
-    "surfaceOffset": 0.0
+    "surfaceOffset": 0.3
   }
 }
