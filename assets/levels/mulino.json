@@ -8645,20 +8645,6 @@
       "label": "NON C'E' SPAZIO PER COCCODE"
     },
     {
-      "id": "toast_form_chicken",
-      "type": "ui-message",
-      "scope": "world_ui",
-      "asset": "",
-      "label": "FORMA POLLO"
-    },
-    {
-      "id": "toast_form_coccode",
-      "type": "ui-message",
-      "scope": "world_ui",
-      "asset": "",
-      "label": "FORMA COCCODE"
-    },
-    {
       "id": "toast_gate_open",
       "type": "ui-message",
       "scope": "world_ui",

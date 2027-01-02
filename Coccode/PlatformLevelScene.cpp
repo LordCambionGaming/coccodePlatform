@@ -528,7 +528,6 @@ bool PlatformLevelScene::tryTransform()
     createPlayerBody(pos.x, feetY, vel);
     _penetration = 0.0f;
     _particles.burst(pos.x * PPM, -pos.y * PPM, 26, CREAM, 170, 4, 200);
-    toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
     LOG_INFO(false, "Forma ", _animal ? "POLLO" : "COCCODE",
              " halfH=", newForm.halfH, " raggio=", newForm.radius,
              " piedi=(", pos.x, ",", feetY, ")");
