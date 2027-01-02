@@ -1491,7 +1491,7 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
 
     // Il Mulino usa le stesse texture originali del Porcile. La geometria
     // continua a provenire da groundY(): qui cambiano soltanto i materiali.
-    const float tileSize = terrain.tileSize;
+    const float tileSize = _levelData.tileMeters;
     const float worldBottom = worldBounds->y;
     const float visibleWorldLeft = _camX - 640.0f / scale;
     const int first = static_cast<int>(std::floor(visibleWorldLeft / tileSize));
