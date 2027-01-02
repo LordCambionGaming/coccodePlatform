@@ -60,8 +60,11 @@ void GameHUDScene::render()
 
     sprite(renderer, hudSprite(true), 18, 14, 38, 38);
     draw::text(renderer, 60, 26, "x " + std::to_string(std::max(0, data.eggs)), INK, 2.4f);
-    sprite(renderer, hudSprite(false), 115, 16, 34, 34);
-    draw::text(renderer, 154, 26, "x " + std::to_string(std::max(0, data.feathers)), INK, 2.4f);
+    if (data.showFeathers)
+    {
+        sprite(renderer, hudSprite(false), 115, 16, 34, 34);
+        draw::text(renderer, 154, 26, "x " + std::to_string(std::max(0, data.feathers)), INK, 2.4f);
+    }
 
     if (data.showMatchProgress)
     {

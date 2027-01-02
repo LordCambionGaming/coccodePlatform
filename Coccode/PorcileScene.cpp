@@ -1111,6 +1111,7 @@ void PorcileScene::render()
     auto& hud = CoccodeGame::game()->hud;
     hud.eggs = CoccodeGame::game()->progress.eggs;
     hud.feathers = feathers;
+    hud.showFeathers = true;
     hud.objective = "RISOLVI L ENIGMA DEL RECINTO";
     hud.showMatchProgress = false;
     hud.visible = !_pause.open && !_puzzleOpen && _name.empty();

@@ -2306,6 +2306,7 @@ void PlatformLevelScene::render()
     auto& hud = CoccodeGame::game()->hud;
     hud.eggs = CoccodeGame::game()->progress.eggs;
     hud.feathers = _piume;
+    hud.showFeathers = true;
     hud.showMatchProgress = true;
     hud.visible = !_pause.open && !_puzzleOpen;
     for (int i = 0; i < 4; ++i) hud.matchesFound[i] = _matchFound[i];
