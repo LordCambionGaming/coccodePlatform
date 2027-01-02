@@ -2,6 +2,7 @@
 #include "CoccodeGame.h"
 #include "Draw.h"
 #include "Notebook/NotebookAssets.h"
+#include "Notebook/NotebookScene.h"
 #include "Window.h"
 
 using namespace lordcambion;
