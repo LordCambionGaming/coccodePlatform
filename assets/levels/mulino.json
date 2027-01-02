@@ -7313,7 +7313,7 @@
       "type": "gate",
       "asset": "cancello",
       "x": 28.7,
-      "y": 3,
+      "y": 2.5,
       "width": 0.6,
       "height": 2,
       "scale": 2,
@@ -9547,8 +9547,8 @@
     "surfaceOffset": 0.3,
     "wellSlopeStart": 16.5,
     "wellSlopeEnd": 17.0,
-    "wellSlopeSurface": "art/porcile/erba",
-    "waterWheelGroundStart": 20.0,
+    "wellSlopeSurface": "art/porcile/erba_salita",
+    "waterWheelGroundStart": 23.0,
     "waterWheelGroundEnd": 24.5,
     "waterWheelGroundSurface": "art/porcile/terra"
   }
