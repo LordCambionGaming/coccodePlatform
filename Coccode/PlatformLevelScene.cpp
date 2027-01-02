@@ -2051,7 +2051,6 @@ void PlatformLevelScene::event(SDL_Event& evt)
                 { oldPosition.x, (HOUSE_WORLD_HEIGHT - feetY) / HOUSE_PPM },
                 { newForm.halfH, newForm.radius, newForm.centerOffset },
                 oldVelocity);
-            toastConfigured(_animal ? "toast_form_chicken" : "toast_form_coccode");
         }
         else
             tryTransform();
