@@ -1,0 +1,42 @@
+# Build artifacts
+build/
+bin/
+obj/
+
+# IDE files
+.vscode/
+.idea/
+*.user
+*.suo
+*.vcxproj.user
+.vs/
+.venv-aider
+
+# Platform specific
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.swp
+*~
+keybindings.cfg
+game_settings.cfg
+audio_settings.cfg
+language.cfg
+saves/quick_save.json
+saves/quick_save.json.tmp
+
+# Logs
+*.log
+
+# Don't ignore these important directories
+!src/
+!include/
+!data/
+!assets/
+!CMakeLists.txt
+!README.md
+!.github/
+.aider*
+coccode-villaggio.patch

@@ -1,0 +1,40 @@
+#include "FilledSprite.h"
+#include "Game.h"
+#include <iostream>
+
+using namespace lordcambion;
+
+FilledSprite::FilledSprite(SDL_Texture* spritesheet, const RectI& rect, Vec2Df tileSize)
+	: Sprite(spritesheet, rect)
+{
+	_tileSize = tileSize;
+}
+
+void FilledSprite::render(
+	SDL_Renderer* renderer,
+	const RectF& drawRect,
+	Transform camera,
+	const Point& pixelUnitSize,
+	float angle,
+	SDL_RendererFlip flip,
+	bool fit)
+{
+	if (_tileSize.x == 0 || _tileSize.y == 0)
+		_tileSize = _rect.size / pixelUnitSize;
+
+	SDL_Rect srcRect = _rect.toSDL();
+
+	if (angle)
+	{
+		std::cerr << "FilledSprite::draw() -> rotation not supported for filled sprites\n";
+		return;
+	}
+
+	for (float y = drawRect.pos.y; y < drawRect.pos.y + drawRect.size.y; y+= _tileSize.y)
+		for (float x = drawRect.pos.x; x < drawRect.pos.x + drawRect.size.x; x += _tileSize.x)
+		{
+			RectF tileRect({ x,y }, { x + _tileSize.x,y + _tileSize.y }, drawRect.yUp);
+			SDL_FRect drawRectTile = RectF(camera(tileRect.tl()), camera(tileRect.br())).toSDLf();
+			SDL_RenderCopyExF(renderer, _spritesheet, &srcRect, &drawRectTile, 0, 0, flip);
+		}
+}
