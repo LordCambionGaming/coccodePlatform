@@ -1547,11 +1547,21 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
                                  tileCenterX < terrain.waterWheelGroundEnd;
         const bool wellSlope = tileCenterX >= terrain.wellSlopeStart &&
                                tileCenterX < terrain.wellSlopeEnd;
-        if (wheelGround || wellSlope)
+        if (wellSlope)
         {
-            const std::string& surface = wheelGround
-                ? terrain.waterWheelGroundSurface : terrain.wellSlopeSurface;
-            terrainImage(r, surface, x, SY(lowerSurface + terrain.surfaceOffset),
+            // La collisione del pozzo (tipo 6) sale di un tile in un tile:
+            // la texture 16x32 va quindi compressa in altezza a un tile
+            // e ancorata al bordo superiore reale della pendenza.
+            terrainImage(r, terrain.wellSlopeSurface, x,
+                         SY(std::max(left, right) + terrain.surfaceOffset),
+                         tilePixels, tilePixels, left > right);
+        }
+        else if (wheelGround)
+        {
+            // Sotto la ruota resta terreno semplice, senza alterare la ruota
+            // ne' la geometria del ponte.
+            terrainImage(r, terrain.waterWheelGroundSurface, x,
+                         SY(lowerSurface + terrain.surfaceOffset),
                          tilePixels, tilePixels * 2.0f, left > right);
         }
         else if (std::fabs(left - right) < 0.001f)
