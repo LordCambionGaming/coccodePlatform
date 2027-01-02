@@ -8202,12 +8202,7 @@
       "height": 36,
       "promptHeight": 40,
       "offsetX": -24,
-      "thickness": 10,
-      "opacity": 0.8431372549019608,
-      "label": "E",
-      "color": "#18181C",
-      "color2": "#F6D365",
-      "scale": 1.8
+      "label": "E"
     },
     {
       "id": "house_toast_panel",
@@ -8217,22 +8212,7 @@
       "behavior": "toast-panel",
       "x": 390,
       "y": 92,
-      "width": 500,
-      "height": 46,
-      "range": 12,
-      "color": "#18181C",
-      "opacity": 0.803921568627451
-    },
-    {
-      "id": "house_toast_text",
-      "type": "ui-text",
-      "scope": "house_interior",
-      "asset": "",
-      "behavior": "toast-text",
-      "x": 640,
-      "y": 106,
-      "color": "#F6D365",
-      "scale": 2
+      "width": 500
     },
     {
       "id": "mulino_hud_egg_icon",
@@ -8779,22 +8759,7 @@
       "behavior": "toast-panel",
       "x": 440,
       "y": 92,
-      "width": 400,
-      "height": 46,
-      "range": 12,
-      "color": "#18181C",
-      "opacity": 0.803921568627451
-    },
-    {
-      "id": "mulino_world_toast_text",
-      "type": "ui-text",
-      "scope": "world_ui",
-      "asset": "",
-      "behavior": "toast-text",
-      "x": 640,
-      "y": 106,
-      "color": "#F6D365",
-      "scale": 2
+      "width": 400
     },
     {
       "id": "puzzle_hint_button_1",

@@ -3,6 +3,7 @@
 #include "Draw.h"
 #include "PauseMenu.h"
 #include "LevelData.h"
+#include "OutlinedTextStyle.h"
 #include <string>
 #include <vector>
 
@@ -21,8 +22,8 @@ private:
         int frameSize = 0;
         std::vector<std::string> lines, alternateLines, humanLines;
         float homeX = 0, homeY = 0, phase = 0, range = 34, speed = 0.45f;
-        float renderSize = 78, shadowSize = 24, feetOffset = 44, interactionRange = 105, promptOffsetY = -34, promptScale = 3;
-        std::string promptColor, promptLabel;
+        float renderSize = 78, shadowSize = 24, feetOffset = 44, interactionRange = 105, promptOffsetY = -29;
+        std::string promptLabel;
         bool walking = false;
     };
     float _px = 0, _py = 0, _playerFeetOffset = 52.0f; // posizione e ingombro dal JSON
@@ -43,6 +44,7 @@ private:
     bool _dogBarking = false;
     bool _dogWalking = false;
     PauseMenu _pause;
+    OutlinedTextStyle _outlinedTextStyle;
     LevelData _levelData;
     int _deliverStep = 0;          // 0 libero, 1-2 cammina al nido
     float _doneT = 0.0f;

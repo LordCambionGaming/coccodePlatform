@@ -1333,25 +1333,14 @@ void PlatformLevelScene::renderToast(SDL_Renderer* r, const std::string& scope)
     if (!r || _toastTime <= 0.0f || _toast.empty())
         return;
 
-    const LevelObjectData* panel = nullptr;
-    const LevelObjectData* textStyle = nullptr;
     for (const auto& object : _levelData.objects)
-    {
-        if (object.scope != scope || !object.visible)
-            continue;
-        if (object.type == "ui-panel" && object.behavior == "toast-panel")
-            panel = &object;
-        else if (object.type == "ui-text" && object.behavior == "toast-text")
-            textStyle = &object;
-    }
-
-    if (!panel || !textStyle)
-        return;
-
-    const float scale = textStyle->scale > 0.0f ? textStyle->scale : 2.0f;
-    _outlinedTextStyle.renderCentered(
-        r, _toast, panel->x + panel->width * 0.5f, panel->y,
-        panel->width, panel->height, scale, draw::YELLOW);
+        if (object.scope == scope && object.type == "ui-panel" &&
+            object.behavior == "toast-panel" && object.visible)
+        {
+            _outlinedTextStyle.renderNotification(
+                r, _toast, object.x + object.width * 0.5f, object.y);
+            return;
+        }
 }
 
 void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
@@ -1465,12 +1454,10 @@ void PlatformLevelScene::renderHouseInterior(SDL_Renderer* r)
             if (std::fabs(_houseX - target.x) >= range) continue;
             const float y = FLOOR_Y - target.promptHeight - promptStyle->promptHeight +
                             promptStyle->offsetY;
-            _outlinedTextStyle.render(
+            _outlinedTextStyle.renderPrompt(
                 r, promptStyle->label,
                 target.x + promptStyle->offsetX, y,
-                promptStyle->width, promptStyle->height,
-                promptStyle->scale > 0.0f ? promptStyle->scale : 1.8f,
-                draw::YELLOW);
+                promptStyle->width, promptStyle->height);
             break;
         }
 }
@@ -1741,8 +1728,8 @@ void PlatformLevelScene::renderPuzzleWorld(SDL_Renderer* r, float scale)
         const float x = SX(target->x) + prompt.offsetX;
         const float y = SY(target->y) +
             (prompt.behavior == "hotspot" ? -target->height + prompt.offsetY : prompt.offsetY) + bob;
-        _outlinedTextStyle.render(
-            r, prompt.label, x, y, prompt.width, prompt.height, 1.8f, YELLOW);
+        _outlinedTextStyle.renderPrompt(
+            r, prompt.label, x, y, prompt.width, prompt.height);
     }
 
 }

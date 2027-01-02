@@ -131,8 +131,6 @@ HubScene::HubScene() : Scene(RectF(0, 0, 1280, 720), Point(1, 1)),
             npc.feetOffset = object.offsetY;
             npc.interactionRange = object.interactionRange;
             npc.promptOffsetY = object.promptOffsetY;
-            npc.promptScale = object.scale;
-            npc.promptColor = object.color;
             npc.promptLabel = object.promptLabel;
             _npcs.push_back(std::move(npc));
         }
@@ -1085,8 +1083,9 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             if (std::hypot(_px - n.x, _py - n.y) < n.interactionRange && _talkNpc < 0 &&
                 !CoccodeGame::game()->progress.delivering &&
                 std::hypot(_px - _dogX, _py + 50 - _dogY) > std::hypot(_px - n.x, _py - n.y))
-                textCenter(r, n.x, n.y + n.promptOffsetY, n.promptLabel,
-                           colorFromHex(n.promptColor), n.promptScale);
+                _outlinedTextStyle.renderPrompt(
+                    r, n.promptLabel, n.x - 24.0f, n.y + n.promptOffsetY,
+                    48.0f, 36.0f);
     for (const auto& object : _levelData.objects)
         if (object.scope == "world_front" && object.type == "sprite" && object.visible)
             spr(r, object.asset, object.x, object.y, object.width, object.height, object.flipX);
@@ -1232,9 +1231,11 @@ void HubScene::renderWorld(SDL_Renderer* r, int down)
             heldEgg->width, heldEgg->height, heldEgg->flipX);
     if (_doneT > 0.0f)
     {
-        drawPanel("hub_done_panel");
+        const LevelObjectData* panel = findUI("hub_done_panel");
         const LevelObjectData* doneText = findUI("hub_done_text");
-        if (doneText) drawText("hub_done_text", doneText->label);
+        if (panel && panel->visible && doneText && doneText->visible)
+            _outlinedTextStyle.renderNotification(
+                r, doneText->label, panel->x + panel->width * 0.5f, panel->y);
     }
 
 }

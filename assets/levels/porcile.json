@@ -2557,22 +2557,9 @@
       "id": "puzzle_message_panel",
       "type": "ui-panel",
       "scope": "puzzle_ui",
-      "asset": "etichetta",
       "x": 290,
-      "y": 320,
-      "width": 700,
-      "height": 56
-    },
-    {
-      "id": "puzzle_message_text",
-      "type": "ui-text",
-      "scope": "puzzle_ui",
-      "asset": "",
-      "x": 640,
-      "y": 340,
-      "behavior": "runtime-message",
-      "color": "#FFF0CD",
-      "scale": 1.8
+      "y": 325,
+      "width": 700
     },
     {
       "id": "world_title_panel",
@@ -2591,7 +2578,6 @@
       "id": "world_interaction_panel",
       "type": "ui-panel",
       "scope": "world_ui",
-      "asset": "etichetta",
       "x": 0,
       "y": 0,
       "width": 48,
@@ -2608,7 +2594,6 @@
       "x": 0,
       "y": 0,
       "label": "E",
-      "offsetY": -119,
       "behavior": "interaction-key"
     },
     {

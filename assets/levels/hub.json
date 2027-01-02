@@ -887,11 +887,9 @@
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
       "interactionRange": 105,
-      "promptOffsetY": -34,
+      "promptOffsetY": -29,
       "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
       "dialogueHumanLine2": "Non capisci. Con T diventi pollo.",
-      "scale": 3,
-      "color": "#F6D365",
       "promptLabel": "E"
     },
     {
@@ -916,11 +914,9 @@
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
       "interactionRange": 105,
-      "promptOffsetY": -34,
+      "promptOffsetY": -29,
       "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
       "dialogueHumanLine2": "Non capisci. Con T diventi pollo.",
-      "scale": 3,
-      "color": "#F6D365",
       "promptLabel": "E"
     },
     {
@@ -945,11 +941,9 @@
       "dialogueAltLine1": "Un uovo e' tornato, ma ne mancano altri.",
       "dialogueAltLine2": "Al porcile di Setola c'e' parapiglia: va' a vedere.",
       "interactionRange": 105,
-      "promptOffsetY": -34,
+      "promptOffsetY": -29,
       "dialogueHumanLine1": "COCCO-COCCO! COCCODE'! CO-CO-COCCODE'!",
       "dialogueHumanLine2": "Non capisci. Con T diventi pollo.",
-      "scale": 3,
-      "color": "#F6D365",
       "promptLabel": "E"
     },
     {
@@ -1816,11 +1810,8 @@
       "scope": "hub_ui",
       "asset": "",
       "x": 340,
-      "y": 90,
-      "width": 600,
-      "height": 60,
-      "range": 14,
-      "color": "#F8E8C4"
+      "y": 92,
+      "width": 600
     },
     {
       "id": "hub_done_text",
@@ -1829,10 +1820,7 @@
       "asset": "",
       "x": 640,
       "y": 110,
-      "label": "UOVO NEL NIDO! SENTI LE GALLINE",
-      "behavior": "center",
-      "color": "#4A3024",
-      "scale": 2.4
+      "label": "UOVO NEL NIDO! SENTI LE GALLINE"
     },
     {
       "id": "hub_cutscene_2_0",

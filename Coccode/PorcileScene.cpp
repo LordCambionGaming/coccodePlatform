@@ -852,14 +852,11 @@ void PorcileScene::renderWorld(SDL_Renderer* r)
 
             if (promptPanel && promptKey)
             {
-                _outlinedTextStyle.render(
+                _outlinedTextStyle.renderPrompt(
                     r, promptKey->label,
                     trigger->x - cam + promptPanel->offsetX,
                     trigger->y + promptPanel->offsetY,
-                    promptPanel->width, promptPanel->height, 1.8f, YELLOW,
-                    promptKey->offsetX - promptPanel->offsetX -
-                        promptPanel->width * 0.5f,
-                    promptKey->offsetY - promptPanel->offsetY);
+                    promptPanel->width, promptPanel->height);
             }
         }
     }
@@ -1111,11 +1108,8 @@ void PorcileScene::renderPuzzle(SDL_Renderer* r)
         for (const auto& object : _levelData.objects)
             if (object.scope == "puzzle_ui" && object.type == "ui-panel" &&
                 object.id == "puzzle_message_panel" && object.visible)
-                _puzzleUI.renderPanel(r, object);
-        for (const auto& object : _levelData.objects)
-            if (object.scope == "puzzle_ui" && object.type == "ui-text" &&
-                object.behavior == "runtime-message" && object.visible)
-                _puzzleUI.renderTextCentered(r, object, _msg);
+                _outlinedTextStyle.renderNotification(
+                    r, _msg, object.x + object.width * 0.5f, object.y);
     }
 }
 
