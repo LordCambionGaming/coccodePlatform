@@ -9533,21 +9533,16 @@
     }
   ],
   "terrainStyle": {
-    "groundColor": "#D69A5C",
-    "groundBandColor": "#B07048",
-    "grassColor": "#7ED321",
-    "grassHighlightColor": "#B8F046",
-    "outlineColor": "#18120E",
-    "dripCellScale": 0.55,
-    "dripMin": 6,
-    "dripRange": 20,
-    "dripWidth": 0.7,
-    "grassBaseHeight": 16,
-    "grassGapStart": 20,
-    "grassGapEnd": 24.5,
-    "bandBase": 0.15,
-    "bandAmplitude": 0.18,
-    "bandFrequency": 1.7,
-    "bandThickness": 4
+    "soil": "terra",
+    "deepSoil": "terra_fonda",
+    "base": "strato",
+    "flatSurfaceA": "art/porcile/erba",
+    "flatSurfaceB": "art/porcile/erba2",
+    "slopeSurface": "art/porcile/erba_salita",
+    "deepSoilY": 6.4,
+    "soilOffset": 0.7,
+    "baseY": 0.4,
+    "surfaceOffset": 0.5,
+    "tileSize": 0.8
   }
 }
