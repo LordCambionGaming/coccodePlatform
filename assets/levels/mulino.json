@@ -9531,9 +9531,8 @@
       "height": 648,
       "range": 16,
       "color": "#FAF0D6"
-    },
-    
-    ],
+    }
+  ],
   "terrainStyle": {
     "soil": "terra",
     "deepSoil": "terra_fonda",
@@ -9547,7 +9546,7 @@
     "surfaceOffset": 0.3,
     "wellSlopeStart": 16.5,
     "wellSlopeEnd": 17.0,
-    "wellSlopeSurface": "art/porcile/erba_salita",
+    "wellSlopeSurface": "art/porcile/erba_salita_pozzo",
     "waterWheelGroundStart": 23.0,
     "waterWheelGroundEnd": 24.5,
     "waterWheelGroundSurface": "art/porcile/terra"

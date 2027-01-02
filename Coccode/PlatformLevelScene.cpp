@@ -1549,12 +1549,11 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
                                tileCenterX < terrain.wellSlopeEnd;
         if (wellSlope)
         {
-            // La texture parte dalla quota bassa reale della salita, così
-            // il piede resta appoggiato al terreno. L'altezza maggiore
-            // accentua la diagonale senza cambiare la collisione.
+            // Texture dedicata 16x48: copre un tile di dislivello piu'
+            // l'erba, ancorata alla quota alta come i tratti piani.
             terrainImage(r, terrain.wellSlopeSurface, x,
-                         SY(lowerSurface + terrain.surfaceOffset),
-                         tilePixels, tilePixels * 2.5f, left > right);
+                         SY(std::max(left, right) + terrain.surfaceOffset),
+                         tilePixels, tilePixels * 3.0f, left > right);
         }
         else if (wheelGround)
         {
