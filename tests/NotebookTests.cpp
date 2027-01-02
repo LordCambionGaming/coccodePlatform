@@ -14,7 +14,7 @@ using namespace notebook;
 namespace
 {
     int failures = 0, checks = 0;
-    #define CHECK(x) do { ++checks; if (!(x)) { ++failures; std::printf("FALLITO riga %d: %s\\n", __LINE__, #x); } } while (0)
+    #define CHECK(x) do { ++checks; if (!(x)) { ++failures; std::printf("FALLITO riga %d: %s\n", __LINE__, #x); } } while (0)
 
     void key(Controller& c, SDL_Keycode code)
     {
