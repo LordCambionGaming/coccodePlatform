@@ -19,7 +19,6 @@ namespace notebook
             "message", "font",
             "btn_tool", "btn_tool_on", "btn_lines", "btn_lines_on", "btn_grid",
             "btn_grid_on", "btn_arrow", "btn_wide", "btn_wide_alert", "btn_close",
-            "btn_open",
             "icon_pencil", "icon_pen", "icon_eraser", "icon_prev", "icon_next",
             "icon_add", "icon_clear", "icon_close",
             "ink_0", "ink_1", "ink_2", "ink_3", "ink_selected",

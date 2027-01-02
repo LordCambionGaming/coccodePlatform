@@ -8,7 +8,6 @@ namespace notebook::layout
     constexpr float PAGE_X = 196, PAGE_Y = 40;
     inline const SDL_FRect PAGE{ PAGE_X, PAGE_Y, float(PAGE_W), float(PAGE_H) };
     inline const SDL_FRect COVER{ 420, 60, 440, 600 };
-    inline const SDL_FRect OPEN{ 530, 560, 220, 56 };
 
     inline const SDL_FRect WRITE{ 950, 66, 82, 66 };
     inline const SDL_FRect PEN{ 1042, 66, 82, 66 };

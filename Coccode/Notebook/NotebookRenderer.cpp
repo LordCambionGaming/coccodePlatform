@@ -47,7 +47,6 @@ namespace notebook
     void Renderer::cover() const
     {
         _assets.draw(Art::Cover, layout::COVER.x - 30, layout::COVER.y - 20);
-        _assets.center(Art::ButtonOpen, midX(layout::OPEN), midY(layout::OPEN));
         wideButton(layout::CLOSE, Art::ButtonClose, Art::IconClose, "CHIUDI (ESC)", INK_TEXT);
     }
 

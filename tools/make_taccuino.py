@@ -567,9 +567,9 @@ def cover():
     ell(c, cx, cy, r, r, None, INK, 3.4, .6)
 
     # etichetta cucita in basso
-    box(c, mid - 166, Y + 460, 332, 34, 9, vgrad(Y + 460, Y + 494, CREAM, PAPER_D), lw=2.4)
-    stitches(c, mid - 160, Y + 465, 320, 24, 6, GOLD_D, (5, 5), 1.4)
-    lettering(c, "APPUNTI, MAPPE E SEGRETI", mid, Y + 482.5, .82, INK, None, lw=2.3, gap=2.6)
+    box(c, mid - 130, Y + 478, 260, 52, 13, vgrad(Y + 478, Y + 530, CREAM, PAPER_D), lw=2.6)
+    stitches(c, mid - 123, Y + 485, 246, 38, 9, GOLD_D, (6, 5), 1.6)
+    lettering(c, "DI COCCODE", mid, Y + 513.5, 1.35, INK, None, lw=2.4, gap=3)
 
     # cinturino con bottone
     box(c, X + W - 60, Y + 296, 82, 42, 12, vgrad(Y + 296, Y + 338, LEATHER, LEATHER_D), lw=3)
@@ -746,18 +746,6 @@ def buttons():
     button("btn_wide.png", 266, 52, *off)
     button("btn_wide_alert.png", 266, 52, "ee7a5c", RED_D, ring=GOLD_L)
     button("btn_close.png", 266, 56, *off)
-
-    def sparkles(c, x, y, w, h):
-        sparkle(c, x + 18, y + h / 2, 8)
-        sparkle(c, x + w - 18, y + h / 2, 8)
-
-    surf, c = canvas(220 + PAD * 2, 56 + PAD * 2)
-    box(c, PAD, PAD + 5, 220, 56, 16, GOLD_D, lw=2.4)
-    box(c, PAD, PAD, 220, 56, 16, vgrad(PAD, PAD + 56, "fff3d2", "efc66a"), lw=2.8)
-    stitches(c, PAD + 6, PAD + 6, 208, 44, 11, GOLD_D, (6, 5), 1.6)
-    sparkles(c, PAD, PAD, 220, 56)
-    lettering(c, "APRI (INVIO)", PAD + 110, PAD + 36, 1.2, INK, None, lw=2.4, gap=2.6)
-    save(surf, "btn_open.png")
 
 
 def icons():

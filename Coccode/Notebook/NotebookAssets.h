@@ -13,7 +13,7 @@ namespace notebook
         Backdrop, Cover, Book, PageBlank, RulesLines, RulesGrid, Binding, Header,
         Bookmark, DecorSeal, Case, PageTag, Message, Font,
         ButtonTool, ButtonToolOn, ButtonLines, ButtonLinesOn, ButtonGrid, ButtonGridOn,
-        ButtonArrow, ButtonWide, ButtonWideAlert, ButtonClose, ButtonOpen,
+        ButtonArrow, ButtonWide, ButtonWideAlert, ButtonClose,
         IconPencil, IconPen, IconEraser, IconPrevious, IconNext, IconAdd, IconClear,
         IconClose,
         Ink0, Ink1, Ink2, Ink3, InkSelected, // le boccette seguono INK_COLORS
