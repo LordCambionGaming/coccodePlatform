@@ -151,43 +151,24 @@ int main()
         CHECK(toUtf8(saved.current().rows[0]) == "  pagina due ancora");
     }
 
-    // Alla chiusura elimina le pagine vuote senza perdere quelle compilate.
+    // Una nuova pagina vuota creata dal giocatore deve sopravvivere alla chiusura
+    // e al ciclo di serializzazione/ricaricamento.
     {
-        Notebook cleanup({ Page{}, loaded.notebook.pages()[0], Page{}, loaded.notebook.pages()[1] }, 2);
-        Controller closing(cleanup);
-        closing.prepareToClose();
-        CHECK(cleanup.pageCount() == 2);
-        CHECK(cleanup.currentIndex() == 0); // la pagina vuota corrente è rimossa: resta la precedente
-        CHECK(closing.dirty());
-    }
-    {
-        Notebook allBlank({ Page{}, Page{} }, 1);
-        Controller closing(allBlank);
-        closing.prepareToClose();
-        CHECK(allBlank.pageCount() == 1);
-        CHECK(!allBlank.current().hasContent());
-        CHECK(closing.dirty());
-    }
+        Notebook withNewPage;
+        Controller editing(withNewPage);
+        key(editing, SDLK_RETURN); // apre il taccuino
+        click(editing, layout::ADD);
+        CHECK(withNewPage.pageCount() == 2 && withNewPage.currentIndex() == 1);
+        CHECK(!withNewPage.current().hasContent());
+        CHECK(editing.dirty());
 
-    // Una pagina con solo testo (senza disegni) deve essere conservata.
-    {
-        Page written;
-        written.rows[0] = U"  Appunti scritti";
-        Notebook textOnly({ Page{}, written, Page{} }, 2);
-        CHECK(textOnly.pages()[1].hasContent());
-        CHECK(textOnly.removeEmptyPages());
-        CHECK(textOnly.pageCount() == 1);
-        CHECK(toUtf8(textOnly.current().rows[0]) == "  Appunti scritti");
-    }
-    {
-        Page written;
-        written.rows[3] = U"Testo soltanto";
-        Notebook textOnly({ Page{}, written }, 0);
-        Controller closing(textOnly);
-        closing.prepareToClose();
-        CHECK(textOnly.pageCount() == 1);
-        CHECK(toUtf8(textOnly.current().rows[3]) == "Testo soltanto");
-        CHECK(closing.dirty());
+        editing.prepareToClose();
+        CHECK(withNewPage.pageCount() == 2 && withNewPage.currentIndex() == 1);
+        CHECK(editing.dirty());
+
+        const Notebook reopened = deserialize(serialize(withNewPage));
+        CHECK(reopened.pageCount() == 2 && reopened.currentIndex() == 1);
+        CHECK(!reopened.current().hasContent());
     }
 
     // Limite di pagine.

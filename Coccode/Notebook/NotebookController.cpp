@@ -29,8 +29,9 @@ namespace notebook
 
     void Controller::prepareToClose()
     {
+        // Le pagine vuote possono essere state create volontariamente dal giocatore.
+        // Non eliminarle alla chiusura: addPage() le ha già marcate dirty.
         stopDrag();
-        if (_book.removeEmptyPages()) changed();
     }
 
     void Controller::handle(const SDL_Event& evt)
