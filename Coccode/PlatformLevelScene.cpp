@@ -1549,12 +1549,12 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
                                tileCenterX < terrain.wellSlopeEnd;
         if (wellSlope)
         {
-            // Mantiene il rapporto originale 16x32 della texture: la pendenza
-            // resta inclinata. Il bordo superiore segue la quota alta reale;
-            // l'estensione inferiore si sovrappone al terreno per evitare gap.
+            // La texture parte dalla quota bassa reale della salita, così
+            // il piede resta appoggiato al terreno. L'altezza maggiore
+            // accentua la diagonale senza cambiare la collisione.
             terrainImage(r, terrain.wellSlopeSurface, x,
-                         SY(std::max(left, right) + terrain.surfaceOffset),
-                         tilePixels, tilePixels * 2.0f, left > right);
+                         SY(lowerSurface + terrain.surfaceOffset),
+                         tilePixels, tilePixels * 2.5f, left > right);
         }
         else if (wheelGround)
         {
