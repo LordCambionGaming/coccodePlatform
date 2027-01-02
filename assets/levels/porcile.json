@@ -2588,19 +2588,6 @@
       "behavior": "center-label"
     },
     {
-      "id": "world_controls_hint",
-      "type": "ui-panel",
-      "scope": "world_ui",
-      "asset": "pannello",
-      "x": 210,
-      "y": 658,
-      "width": 860,
-      "height": 48,
-      "label": "A/D MUOVI   SPAZIO SALTA E PLANA   T FORMA   E AGISCI",
-      "offsetY": 16,
-      "behavior": "center-label"
-    },
-    {
       "id": "world_interaction_panel",
       "type": "ui-panel",
       "scope": "world_ui",
