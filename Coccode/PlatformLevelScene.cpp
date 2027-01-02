@@ -1542,7 +1542,31 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         const float lowerSurface = std::min(left, right);
         const float x = SX(c * tileSize);
         const float tilePixels = tileSize * scale;
-        if (std::fabs(left - right) < 0.001f)
+        const bool isSlope = std::fabs(left - right) >= 0.001f;
+        const LevelObjectData* materialOverride = nullptr;
+        for (const auto& candidate : _levelData.objects)
+        {
+            if (candidate.scope != "world" ||
+                candidate.type != "terrain-material" ||
+                c * tileSize >= candidate.x + candidate.width ||
+                (c + 1) * tileSize <= candidate.x)
+                continue;
+            if (candidate.behavior == "all" ||
+                (candidate.behavior == "slope-only" && isSlope))
+            {
+                materialOverride = &candidate;
+                break;
+            }
+        }
+
+        if (materialOverride)
+        {
+            terrainImage(r, materialOverride->asset, x,
+                         SY(lowerSurface + terrain.surfaceOffset),
+                         tilePixels, tilePixels * 2.0f,
+                         isSlope && left > right);
+        }
+        else if (!isSlope)
         {
             const std::string& surface = (c % 3)
                 ? terrain.flatSurfaceA : terrain.flatSurfaceB;
