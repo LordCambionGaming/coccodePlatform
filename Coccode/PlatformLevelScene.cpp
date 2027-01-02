@@ -1492,7 +1492,9 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
     // Il Mulino usa le stesse texture originali del Porcile. La geometria
     // continua a provenire da groundY(): qui cambiano soltanto i materiali.
     const float tileSize = _levelData.tileMeters;
-    const float worldBottom = worldBounds->y;
+    // Estende gli strati fino al bordo inferiore realmente visibile,
+    // con un tile di margine per evitare che la camera mostri il fondale.
+    const float visibleWorldBottom = _camY - 360.0f / scale;
     const float visibleWorldLeft = _camX - 640.0f / scale;
     const int first = static_cast<int>(std::floor(visibleWorldLeft / tileSize));
     const int visibleTiles = static_cast<int>(std::ceil(1280.0f / (scale * tileSize))) + 2;
@@ -1514,7 +1516,8 @@ void PlatformLevelScene::renderGround(SDL_Renderer* r, float scale)
         const float lowerSurface = std::min(left, right);
         const float x = SX(c * tileSize);
         const float tilePixels = tileSize * scale;
-        for (float y = lowerSurface - terrain.soilOffset; y > worldBottom; y -= tileSize)
+        for (float y = lowerSurface - terrain.soilOffset;
+             y > visibleWorldBottom - tileSize; y -= tileSize)
         {
             const std::string& material = y < terrain.deepSoilY
                 ? terrain.deepSoil : terrain.soil;
@@ -2536,6 +2539,8 @@ void PlatformLevelScene::render()
     const FormSpec form = formSpec(_animal);
     const float px = SX(pos.x);
     const float feetY = SY(pos.y - form.halfH);
+    // Piccolo offset esclusivamente visivo: la capsula fisica resta invariata.
+    const float spriteFeetY = feetY + 4.0f * _zoom;
     coccode_actor::State actor;
     actor.time = _time;
     actor.walk = _walk;
@@ -2553,13 +2558,13 @@ void PlatformLevelScene::render()
                      (_animal ? 22.0f : 28.0f) * _zoom);
     if (_returning)
         actor.time = _time * 0.5f;
-    coccode_actor::drawCoccode(r, px, feetY, SPRITE_H * _zoom, actor);
+    coccode_actor::drawCoccode(r, px, spriteFeetY, SPRITE_H * _zoom, actor);
     if (_eggCollected)
     {
         const LevelObjectData* carriedEgg = findObject("carried_egg_visual");
         if (carriedEgg)
             art(r, carriedEgg->asset.c_str(), carriedEgg->stateIndex, carriedEgg->frameCount,
-                px + carriedEgg->offsetX * _zoom, feetY + carriedEgg->offsetY * _zoom,
+                px + carriedEgg->offsetX * _zoom, spriteFeetY + carriedEgg->offsetY * _zoom,
                 carriedEgg->width * _zoom, carriedEgg->height * _zoom, carriedEgg->rotation);
     }
     {
